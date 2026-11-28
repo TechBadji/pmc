@@ -1,6 +1,6 @@
 """
 Jeu de démonstration « SUNU Re » : un CEO (CEOSRE, le Directeur Général) et
-45 collaborateurs SRE1…SRE45, tous avec une photo de portrait, mot de passe
+45 collaborateurs SRE1…SRE45, sans photo, mot de passe
 123456, campagne « Novembre 2026 ».
 
 Organisation reprise de l'organigramme du client (2026-11-09) : deux directions
@@ -200,7 +200,7 @@ SKILLS = {
 
 
 class Command(BaseCommand):
-    help = "Crée l'entreprise de démonstration SUNU Re (CEO + 45 collaborateurs, directions, référentiels, photos)."
+    help = "Crée l'entreprise de démonstration SUNU Re (CEO + 45 collaborateurs, directions, référentiels, sans photo)."
 
     def add_arguments(self, parser):
         parser.add_argument("--roster", help="Fichier JSON des noms réels (non versionné).")
@@ -213,9 +213,6 @@ class Command(BaseCommand):
                 roster = json.loads(Path(options["roster"]).read_text(encoding="utf-8"))
             except (OSError, ValueError) as exc:
                 raise CommandError(f"Fichier --roster illisible : {exc}")
-        absent = [p for p in FEMALE_POOL + MALE_POOL if not (PORTRAITS / f"{p}.jpg").exists()]
-        if absent:
-            raise CommandError(f"Portraits introuvables dans {PORTRAITS} : {', '.join(absent)}.")
 
         people = [(CEO_LOGIN, "Directeur Général", "DG", "M", None)] + LEADERS
         n = len(LEADERS) + 1
@@ -273,17 +270,10 @@ class Command(BaseCommand):
         if first:
             company.admin_first_name, company.admin_last_name = first, last or ""
 
-        pools = {"F": iter(FEMALE_POOL), "M": iter(MALE_POOL)}
-        for login, _, _, sex, _ in people:
-            user = users[login]
-            photo = next(pools[sex])
-            # Un portrait de démo ou une vraie photo (`_photo`, posée hors dépôt) est gardé.
-            if any(tag in (user.avatar.name or "") for tag in ("_portrait", "_photo")):
-                continue
-            if user.avatar:
-                user.avatar.delete(save=False)
-            user.avatar.save(f"{login}_portrait.jpg",
-                             ContentFile((PORTRAITS / f"{photo}.jpg").read_bytes()), save=True)
+        # Sans photo à la demande du client (2026-11-28) : on retire celles déjà posées.
+        for login, _, _, _, _ in people:
+            if users[login].avatar:
+                users[login].avatar.delete(save=True)
 
         for code, (hard, soft) in SKILLS.items():
             dept = departments[code]
