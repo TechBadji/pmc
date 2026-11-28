@@ -82,6 +82,8 @@
     "keepLeaveHelp": "Réponses anonymes aux questions 3 et 4, présentées sans note.",
     "noKeepLeave": "Aucune réponse à cette question.",
     "questionLabel": "Question {{n}}",
-    "sameAnswers": "{{count}} collaborateurs ont donné cette réponse"
+    "sameAnswers": "{{count}} collaborateurs ont donné cette réponse",
+    "q1Title": "Ma recommandation",
+    "q2Title": "Ma raison et l'amélioration souhaitée"
   }
 }

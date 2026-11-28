@@ -82,6 +82,8 @@
     "keepLeaveHelp": "Anonymous answers to questions 3 and 4, shown without scores.",
     "noKeepLeave": "No answer to this question.",
     "questionLabel": "Question {{n}}",
-    "sameAnswers": "{{count}} employees gave this answer"
+    "sameAnswers": "{{count}} employees gave this answer",
+    "q1Title": "My recommendation",
+    "q2Title": "My reason and the improvement I'd like"
   }
 }

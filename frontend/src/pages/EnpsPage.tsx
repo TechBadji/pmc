@@ -111,6 +111,9 @@ export default function EnpsPage() {
       {readOnly && <Alert severity="info">{t("enps.closed")}</Alert>}
 
       <Paper elevation={0} sx={{ p: { xs: 2, md: 3 }, border: "1px solid", borderColor: problems.score ? "error.main" : "divider" }}>
+        <Typography variant="overline" color="primary" fontWeight={800} sx={{ textTransform: "none", letterSpacing: 0.5, display: "block", lineHeight: 1.6 }}>
+          {t("enps.questionLabel", { n: 1 })} — {t("enps.q1Title")}
+        </Typography>
         <Typography fontWeight={700} sx={{ mb: 2 }}>
           1. {t("enps.q1")}
         </Typography>
@@ -164,6 +167,9 @@ export default function EnpsPage() {
       </Paper>
 
       <Paper elevation={0} sx={{ p: { xs: 2, md: 3 }, border: "1px solid", borderColor: problems.reason ? "error.main" : "divider" }}>
+        <Typography variant="overline" color="primary" fontWeight={800} sx={{ textTransform: "none", letterSpacing: 0.5, display: "block", lineHeight: 1.6 }}>
+          {t("enps.questionLabel", { n: 2 })} — {t("enps.q2Title")}
+        </Typography>
         <Typography fontWeight={700} sx={{ mb: 2 }}>
           2. {t("enps.q2")}
         </Typography>
