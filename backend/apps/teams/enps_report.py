@@ -209,6 +209,25 @@ def _summary(rows):
     }
 
 
+def _most_cited(texts):
+    groups = {}
+    for t in texts:
+        key = " ".join(t.lower().split())
+        groups.setdefault(key, [t, 0])[1] += 1
+    return max(groups.values(), key=lambda g: (g[1], g[0])) if groups else None
+
+
+def _top_keep_leave(rows):
+    out = []
+    keep = _most_cited([r.keep_text for r in rows if r.keep_text])
+    leave = _most_cited([r.leave_text for r in rows if r.leave_text])
+    if keep:
+        out.append(f"<b>À préserver (question 3).</b> Le plus cité : « {escape(keep[0])} » ({keep[1]} réponse(s)).")
+    if leave:
+        out.append(f"<b>À changer (question 4).</b> Le plus cité : « {escape(leave[0])} » ({leave[1]} réponse(s)).")
+    return out
+
+
 def enps_level(value):
     return "excellent" if value >= 40 else "bon" if value >= 10 else "à améliorer" if value >= 0 else "critique"
 
@@ -244,7 +263,8 @@ def build_enps_report(company, campaign, team, prepared_for):
                    "eNPS", f"{scope.name} — {campaign.name}", prepared_for, f"{scope.name} · {headcount} personnes", campaign, "eNPS")
     _intro(b, [
         f"Ce rapport présente l'eNPS (employee Net Promoter Score) de <b>{escape(scope.label)}</b> sur la campagne "
-        f"« {escape(campaign.name)} ». Chaque répondant a donné une note de 0 à 10 et expliqué sa note.",
+        f"« {escape(campaign.name)} ». Chaque répondant a donné une note de 0 à 10, expliqué sa note, puis indiqué ce qu'il "
+        "emporterait de l'organisation s'il la quittait et ce qu'il y laisserait.",
         "L'eNPS mesure l'adhésion des collaborateurs : seraient-ils prêts à recommander leur organisation comme un endroit "
         "où il fait bon travailler ? C'est un indicateur simple, comparable d'une campagne à l'autre, de l'engagement et du risque de départ.",
     ], [f"Les réponses sont anonymes ; aucun résultat n'est publié en dessous de {threshold} répondants et les commentaires sont reproduits sans nom.",
@@ -279,7 +299,7 @@ def build_enps_report(company, campaign, team, prepared_for):
             f"<b>Répartition.</b> {fmt_pct(round(s['pct']['promoter']))} de promoteurs, {fmt_pct(round(s['pct']['passive']))} de neutres, "
             f"{fmt_pct(round(s['pct']['detractor']))} de détracteurs.",
             "<b>Évolution.</b> " + (f"{_signed(delta)} point(s) depuis la campagne précédente." if delta is not None else "Première mesure publiée : pas encore de comparaison."),
-        ])
+        ] + _top_keep_leave(rows))
 
     b.h1("Méthodologie", "Quatre questions, trois catégories, un seuil d'anonymat")
     b.bullets([
@@ -343,8 +363,10 @@ def build_enps_report(company, campaign, team, prepared_for):
     leave = sorted((r.leave_text for r in rows if r.leave_text), key=str.lower)
     if keep or leave:
         b.h1("Ce qu'il faut préserver, ce qu'il faut changer", "Ce que les collaborateurs emporteraient, ce qu'ils laisseraient")
-        for title, items in (("Ce que j'emporterais avec moi", keep), ("Ce que je laisserais derrière moi", leave)):
+        for title, question, items in (("Question 3 — Ce que j'emporterais avec moi", QUESTION_3, keep),
+                                       ("Question 4 — Ce que je laisserais derrière moi", QUESTION_4, leave)):
             b.h2(f"{title} — {len(items)} réponse(s)")
+            b.bullets([f"<i>{escape(question)}</i>"])
             if not items:
                 b.bullets(["Aucune réponse à cette question."])
                 continue
