@@ -2,7 +2,7 @@
   "enps": {
     "tab": "eNPS",
     "title": "eNPS — Employee Net Promoter Score",
-    "intro": "Deux questions, une réponse par campagne. Votre réponse est anonyme : la direction ne lit que des répartitions et des commentaires sans nom, et seulement quand assez de collaborateurs ont répondu.",
+    "intro": "Quatre questions, une réponse par campagne. Votre réponse est anonyme : la direction ne lit que des répartitions et des commentaires sans nom, et seulement quand assez de collaborateurs ont répondu.",
     "campaign": "Campagne",
     "q1": "Sur une échelle de 0 à 10, quelle est la probabilité que vous recommandiez votre organisation comme un endroit où il fait bon travailler ?",
     "q2": "Quelle est la principale raison de votre note et quelle amélioration vous inciterait à recommander davantage notre organisation ?",
@@ -66,6 +66,22 @@
       "atBenchmark": "= entreprise",
       "notPublishedTitle": "Non publiées (moins de {{min}} répondants)",
       "source": "Source : questionnaire eNPS ID-PMC. eNPS = % de promoteurs (9-10) − % de détracteurs (0-6). Réponses anonymes."
-    }
+    },
+    "q3Title": "Ce que j'emporterais avec moi",
+    "q3": "Si vous deviez, pour une raison quelconque, rejoindre une autre organisation, quelles bonnes pratiques, habitudes, valeurs, routines, méthodes de travail, outils ou acquis de votre organisation actuelle souhaiteriez-vous emporter avec vous ?",
+    "q4Title": "Ce que je laisserais derrière moi",
+    "q4": "À l'inverse, quelles pratiques, habitudes, routines, méthodes de travail, attitudes ou modes de fonctionnement de votre organisation actuelle souhaiteriez-vous laisser derrière vous et ne pas retrouver dans votre nouvel environnement professionnel ?",
+    "q3Placeholder": "Les pratiques, valeurs, outils… que vous emporteriez",
+    "q4Placeholder": "Les pratiques, habitudes, attitudes… que vous laisseriez derrière vous",
+    "missingKeep": "Répondez à la question 3 : ce que vous emporteriez avec vous.",
+    "missingLeave": "Répondez à la question 4 : ce que vous laisseriez derrière vous.",
+    "keepTitle": "Ce qu'ils emporteraient avec eux",
+    "leaveTitle": "Ce qu'ils laisseraient derrière eux",
+    "keepHelp": "Les pratiques et valeurs à préserver, selon les collaborateurs.",
+    "leaveHelp": "Les pratiques et habitudes à faire évoluer, selon les collaborateurs.",
+    "keepLeaveHelp": "Réponses anonymes aux questions 3 et 4, présentées sans note.",
+    "noKeepLeave": "Aucune réponse à cette question.",
+    "questionLabel": "Question {{n}}",
+    "sameAnswers": "{{count}} collaborateurs ont donné cette réponse"
   }
 }

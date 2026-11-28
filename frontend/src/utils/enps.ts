@@ -30,6 +30,8 @@ export interface EnpsSummary {
   average?: number;
   distribution?: number[];
   comments?: { score: number; category: EnpsCategory; text: string }[];
+  keep?: string[];
+  leave?: string[];
   team?: number;
   team_name?: string;
 }
@@ -44,5 +46,7 @@ export interface EnpsAnswer {
   campaign: number;
   score: number;
   reason: string;
+  keep_text: string;
+  leave_text: string;
   updated_at: string;
 }

@@ -369,6 +369,10 @@ class EnpsResponse(models.Model):
     team = models.ForeignKey("core.Department", null=True, blank=True, on_delete=models.SET_NULL, related_name="enps_responses")
     score = models.PositiveSmallIntegerField("Note (0 à 10)")
     reason = models.TextField("Raison et amélioration souhaitée")
+    # Q3 et Q4 : ce que la personne emporterait si elle partait, et ce
+    # qu'elle laisserait derrière elle. Vides pour les réponses antérieures.
+    keep_text = models.TextField("Ce que j'emporterais avec moi", blank=True, default="")
+    leave_text = models.TextField("Ce que je laisserais derrière moi", blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

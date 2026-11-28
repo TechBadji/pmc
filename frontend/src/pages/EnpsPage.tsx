@@ -15,11 +15,13 @@ export default function EnpsPage() {
   const [answers, setAnswers] = useState<EnpsAnswer[]>([]);
   const [score, setScore] = useState<number | null>(null);
   const [reason, setReason] = useState("");
+  const [keep, setKeep] = useState("");
+  const [leave, setLeave] = useState("");
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [problems, setProblems] = useState<{ score?: string; reason?: string }>({});
+  const [problems, setProblems] = useState<{ score?: string; reason?: string; keep?: string; leave?: string }>({});
 
   useEffect(() => {
     Promise.all([
@@ -42,6 +44,8 @@ export default function EnpsPage() {
   useEffect(() => {
     setScore(existing?.score ?? null);
     setReason(existing?.reason ?? "");
+    setKeep(existing?.keep_text ?? "");
+    setLeave(existing?.leave_text ?? "");
     setDirty(false);
     setSaved(false);
     setProblems({});
@@ -52,11 +56,13 @@ export default function EnpsPage() {
     const next: typeof problems = {};
     if (score === null) next.score = t("enps.missingScore");
     if (reason.trim().length < 3) next.reason = t("enps.missingReason");
+    if (keep.trim().length < 3) next.keep = t("enps.missingKeep");
+    if (leave.trim().length < 3) next.leave = t("enps.missingLeave");
     setProblems(next);
-    if (next.score || next.reason || campaignId === "") return;
+    if (next.score || next.reason || next.keep || next.leave || campaignId === "") return;
     setSaving(true);
     try {
-      const body = { campaign: campaignId, score, reason: reason.trim() };
+      const body = { campaign: campaignId, score, reason: reason.trim(), keep_text: keep.trim(), leave_text: leave.trim() };
       const r = existing
         ? await apiClient.put<EnpsAnswer>(`/enps-responses/${existing.id}/`, body)
         : await apiClient.post<EnpsAnswer>("/enps-responses/", body);
@@ -179,6 +185,39 @@ export default function EnpsPage() {
           }}
         />
       </Paper>
+
+      {(
+        [
+          { n: 3, title: "enps.q3Title", q: "enps.q3", ph: "enps.q3Placeholder", value: keep, set: setKeep, key: "keep" },
+          { n: 4, title: "enps.q4Title", q: "enps.q4", ph: "enps.q4Placeholder", value: leave, set: setLeave, key: "leave" },
+        ] as const
+      ).map((f) => (
+        <Paper key={f.key} elevation={0} sx={{ p: { xs: 2, md: 3 }, border: "1px solid", borderColor: problems[f.key] ? "error.main" : "divider" }}>
+          <Typography variant="overline" color="primary" fontWeight={800} sx={{ textTransform: "none", letterSpacing: 0.5, display: "block", lineHeight: 1.6 }}>
+            {t("enps.questionLabel", { n: f.n })} — {t(f.title)}
+          </Typography>
+          <Typography fontWeight={700} sx={{ mb: 2 }}>
+            {f.n}. {t(f.q)}
+          </Typography>
+          <TextField
+            multiline
+            minRows={3}
+            fullWidth
+            disabled={readOnly}
+            value={f.value}
+            placeholder={t(f.ph)}
+            inputProps={{ maxLength: 2000 }}
+            error={!!problems[f.key]}
+            helperText={problems[f.key] || `${f.value.length} / 2000`}
+            onChange={(e) => {
+              f.set(e.target.value);
+              setDirty(true);
+              setSaved(false);
+              if (e.target.value.trim().length >= 3) setProblems((p) => ({ ...p, [f.key]: undefined }));
+            }}
+          />
+        </Paper>
+      ))}
 
       {error && <Alert severity="error">{error}</Alert>}
       {saved && <Alert severity="success">{t("enps.saved")}</Alert>}

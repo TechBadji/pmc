@@ -40,6 +40,11 @@ QUESTION_1 = ("Sur une échelle de 0 à 10, quelle est la probabilité que vous 
               "comme un endroit où il fait bon travailler ?")
 QUESTION_2 = ("Quelle est la principale raison de votre note et quelle amélioration vous inciterait à recommander "
               "davantage notre organisation ?")
+QUESTION_3 = ("Si vous deviez, pour une raison quelconque, rejoindre une autre organisation, quelles bonnes pratiques, habitudes, "
+              "valeurs, routines, méthodes de travail, outils ou acquis de votre organisation actuelle souhaiteriez-vous emporter avec vous ?")
+QUESTION_4 = ("À l'inverse, quelles pratiques, habitudes, routines, méthodes de travail, attitudes ou modes de fonctionnement de votre "
+              "organisation actuelle souhaiteriez-vous laisser derrière vous et ne pas retrouver dans votre nouvel environnement professionnel ?")
+MAX_KEEP_LEAVE = 20
 CATEGORY_LABEL = {"promoter": "Promoteurs (9-10)", "passive": "Neutres (7-8)", "detractor": "Détracteurs (0-6)"}
 MAX_VERBATIMS = 15
 CAT_COLOR = {"detractor": colors.HexColor("#D7263D"), "passive": colors.HexColor("#E3A008"), "promoter": colors.HexColor("#2E9E44")}
@@ -246,7 +251,7 @@ def build_enps_report(company, campaign, team, prepared_for):
         "Il est destiné à la Direction Générale, à l'encadrement concerné et à la fonction RH."])
 
     ai = strategic_summary("eNPS (employee Net Promoter Score)", scope.label, campaign.name, {
-        "questions": [QUESTION_1, QUESTION_2],
+        "questions": [QUESTION_1, QUESTION_2, QUESTION_3, QUESTION_4],
         "grille": "promoteurs 9-10, neutres 7-8, détracteurs 0-6 ; eNPS = % promoteurs − % détracteurs (de −100 à +100) ; "
                   "lecture : 40 et plus excellent, 10 à 39 bon, 0 à 9 à améliorer, négatif critique",
         "anonymat": f"réponses anonymes, publiées à partir de {threshold} répondants",
@@ -254,6 +259,8 @@ def build_enps_report(company, campaign, team, prepared_for):
         "repartition_pct": {CATEGORY_LABEL[k]: round(v, 1) for k, v in s["pct"].items()},
         "historique": {c.name: h["enps"] for c, h in history},
         "commentaires": {CATEGORY_LABEL[k]: [f"{r.score}/10 — {r.reason}" for r in v[:25]] for k, v in by_category.items()},
+        "ce_qu_ils_emporteraient": [r.keep_text for r in rows if r.keep_text][:40],
+        "ce_qu_ils_laisseraient": [r.leave_text for r in rows if r.leave_text][:40],
     })
 
     b.h1("Synthèse exécutive", ai.headline if ai else f"Un eNPS {enps_level(s['enps'])} de {_signed(s['enps'])}")
@@ -274,10 +281,12 @@ def build_enps_report(company, campaign, team, prepared_for):
             "<b>Évolution.</b> " + (f"{_signed(delta)} point(s) depuis la campagne précédente." if delta is not None else "Première mesure publiée : pas encore de comparaison."),
         ])
 
-    b.h1("Méthodologie", "Deux questions, trois catégories, un seuil d'anonymat")
+    b.h1("Méthodologie", "Quatre questions, trois catégories, un seuil d'anonymat")
     b.bullets([
         f"<b>Question 1.</b> {escape(QUESTION_1)}",
         f"<b>Question 2.</b> {escape(QUESTION_2)}",
+        f"<b>Question 3 — Ce que j'emporterais avec moi.</b> {escape(QUESTION_3)}",
+        f"<b>Question 4 — Ce que je laisserais derrière moi.</b> {escape(QUESTION_4)}",
         "<b>Catégories.</b> Détracteurs : notes de 0 à 6 · Neutres ou passifs : 7 et 8 · Promoteurs : 9 et 10.",
         "<b>Calcul.</b> eNPS = % de promoteurs − % de détracteurs. Le résultat va de −100 à +100 ; les neutres comptent dans le total sans ajouter ni retirer.",
         "<b>Lecture.</b> 40 et plus : excellent · 10 à 39 : bon · 0 à 9 : à améliorer · négatif : critique.",
@@ -308,11 +317,11 @@ def build_enps_report(company, campaign, team, prepared_for):
             hidden = [(d, n) for d, n, h in teams if not h]
             b.h1("Lecture par direction", "Où l'adhésion est forte, où elle se fragilise")
             if published:
-                rows = [(d.name, f"{n} / {User.objects.filter(department=d, is_active=True).count()} répondants", h)
-                        for d, n, h in published]
+                chart_rows = [(d.name, f"{n} / {User.objects.filter(department=d, is_active=True).count()} répondants", h)
+                              for d, n, h in published]
                 note = "directions classées de la plus forte à la plus faible adhésion ; repère en pointillés : eNPS de l'entreprise"
-                for start in range(0, len(rows), ROWS_PER_CHART):
-                    chunk = rows[start:start + ROWS_PER_CHART]
+                for start in range(0, len(chart_rows), ROWS_PER_CHART):
+                    chunk = chart_rows[start:start + ROWS_PER_CHART]
                     title = "eNPS par direction" + (" (suite)" if start else "")
                     b.figure_block(title, EnpsDirectionsChart(chunk, s["enps"], first_rank=start + 1), note=note)
             if hidden:
@@ -329,6 +338,24 @@ def build_enps_report(company, campaign, team, prepared_for):
         shown = items[:MAX_VERBATIMS]
         b.bullets([f"<b>{r.score}/10</b> — « {escape(r.reason)} »" for r in shown]
                   + ([f"<i>… et {len(items) - len(shown)} autre(s) commentaire(s).</i>"] if len(items) > len(shown) else []))
+
+    keep = sorted((r.keep_text for r in rows if r.keep_text), key=str.lower)
+    leave = sorted((r.leave_text for r in rows if r.leave_text), key=str.lower)
+    if keep or leave:
+        b.h1("Ce qu'il faut préserver, ce qu'il faut changer", "Ce que les collaborateurs emporteraient, ce qu'ils laisseraient")
+        for title, items in (("Ce que j'emporterais avec moi", keep), ("Ce que je laisserais derrière moi", leave)):
+            b.h2(f"{title} — {len(items)} réponse(s)")
+            if not items:
+                b.bullets(["Aucune réponse à cette question."])
+                continue
+            groups = {}
+            for t in items:
+                key = " ".join(t.lower().split())
+                groups.setdefault(key, [t, 0])[1] += 1
+            ranked = sorted(groups.values(), key=lambda g: (-g[1], g[0].lower()))
+            shown = ranked[:MAX_KEEP_LEAVE]
+            b.bullets([f"« {escape(t)} »" + (f" <b>× {n}</b>" if n > 1 else "") for t, n in shown]
+                      + ([f"<i>… et {len(ranked) - len(shown)} autre(s) réponse(s) différente(s).</i>"] if len(ranked) > len(shown) else []))
 
     recs = []
     if s["pct"]["detractor"] >= 20:

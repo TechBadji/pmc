@@ -51,10 +51,12 @@ class TwoFactorTests(TestCase):
         self.assertEqual(len(mail.outbox), 1)
         self.assertIn("access", self.code({"challenge": r.data["challenge"], "code": "121212"}).data)
 
-    def test_no_dev_code_by_default(self):
+    @override_settings(TWO_FACTOR_DEV_CODE="")
+    def test_no_dev_code_when_unset(self):
         r = self.login("AWA1")
         self.assertIsNone(r.data["dev_code"])
-        self.assertEqual(self.code({"challenge": r.data["challenge"], "code": "121212"}).status_code, 400) if self.sent_code() != "121212" else None
+        if self.sent_code() != "121212":
+            self.assertEqual(self.code({"challenge": r.data["challenge"], "code": "121212"}).status_code, 400)
 
     def test_login_by_real_email_also_works(self):
         self.assertTrue(self.login("awa@example.com").data["two_factor_required"])

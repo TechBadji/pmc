@@ -507,6 +507,10 @@ def enps_summary(responses, headcount, min_respondents):
             {"score": r.score, "category": EnpsResponse.category(r.score), "text": r.reason}
             for r in sorted(responses, key=lambda r: (r.score, r.reason.lower()))
         ],
+        # Q3 / Q4 : listes à part, sans note ni ordre de dépôt — rien ne relie
+        # ces phrases à une personne ni à sa réponse aux autres questions.
+        "keep": sorted((r.keep_text for r in responses if r.keep_text), key=str.lower),
+        "leave": sorted((r.leave_text for r in responses if r.leave_text), key=str.lower),
     })
     return out
 

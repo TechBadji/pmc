@@ -364,8 +364,23 @@ class PsychologicalSafetyReviewSerializer(serializers.ModelSerializer):
 class EnpsResponseSerializer(serializers.ModelSerializer):
     class Meta:
         model = EnpsResponse
-        fields = ["id", "campaign", "score", "reason", "updated_at"]
+        fields = ["id", "campaign", "score", "reason", "keep_text", "leave_text", "updated_at"]
         read_only_fields = ["id", "updated_at"]
+
+    @staticmethod
+    def _clean_text(value, missing):
+        text = " ".join(str(value or "").split())
+        if len(text) < 3:
+            raise serializers.ValidationError(missing)
+        if len(text) > 2000:
+            raise serializers.ValidationError(f"Votre réponse fait {len(text)} caractères : 2 000 au maximum.")
+        return text
+
+    def validate_keep_text(self, value):
+        return self._clean_text(value, "Répondez à la question 3 : ce que vous emporteriez avec vous si vous rejoigniez une autre organisation.")
+
+    def validate_leave_text(self, value):
+        return self._clean_text(value, "Répondez à la question 4 : ce que vous laisseriez derrière vous et ne voudriez pas retrouver ailleurs.")
 
     def validate_score(self, value):
         if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= 10:
@@ -396,6 +411,10 @@ class EnpsResponseSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         user = self.context["request"].user
         campaign = attrs.get("campaign") or (self.instance.campaign if self.instance else None)
+        if not self.partial:
+            missing = [label for field, label in (("keep_text", "3"), ("leave_text", "4")) if field not in attrs]
+            if missing:
+                raise serializers.ValidationError(f"Répondez à la question {' et à la question '.join(missing)} avant d'enregistrer.")
         if self.instance is None and EnpsResponse.objects.filter(respondent=user, campaign=campaign).exists():
             raise serializers.ValidationError("Vous avez déjà répondu à l'eNPS pour cette campagne : modifiez votre réponse.")
         if self.instance is not None and campaign.is_closed:

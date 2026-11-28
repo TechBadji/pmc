@@ -95,6 +95,7 @@ export default function EnpsBoard({ teamId, orgView }: { teamId: number | ""; or
       </Box>
       {wholeCompany && data && data.teams.length > 1 && <EnpsDirectionsChart teams={data.teams} company={data.company} />}
       {summary?.published && <Comments summary={summary} />}
+      {summary?.published && <KeepLeave summary={summary} />}
     </Stack>
   );
 }
@@ -247,5 +248,92 @@ function Comments({ summary }: { summary: EnpsSummary }) {
         })}
       </Stack>
     </Paper>
+  );
+}
+
+function KeepLeave({ summary }: { summary: EnpsSummary }) {
+  const { t } = useTranslation();
+  /** Réponses identiques regroupées (casse et espaces ignorés), les plus fréquentes d'abord. */
+  const grouped = (items: string[]) => {
+    const map = new Map<string, { text: string; count: number }>();
+    items.forEach((text) => {
+      const k = text.trim().toLowerCase().replace(/\s+/g, " ");
+      const g = map.get(k);
+      if (g) g.count += 1;
+      else map.set(k, { text: text.trim(), count: 1 });
+    });
+    return [...map.values()].sort((a, b) => b.count - a.count || a.text.localeCompare(b.text));
+  };
+  const columns = [
+    { key: "keep", title: "enps.keepTitle", help: "enps.keepHelp", items: summary.keep ?? [], color: ENPS_COLORS.promoter, mark: "+" },
+    { key: "leave", title: "enps.leaveTitle", help: "enps.leaveHelp", items: summary.leave ?? [], color: ENPS_COLORS.detractor, mark: "−" },
+  ];
+  return (
+    <Box>
+      <Typography variant="caption" color="text.secondary" component="p" sx={{ mb: 1 }}>
+        {t("enps.keepLeaveHelp")}
+      </Typography>
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 2.5 }}>
+        {columns.map((c) => (
+          <Paper key={c.key} elevation={0} sx={{ p: { xs: 2, md: 3 }, border: "1px solid", borderColor: "divider", borderTop: `4px solid ${c.color}` }}>
+            <Typography variant="subtitle1" fontWeight={800}>
+              {t(c.title)} ({c.items.length})
+            </Typography>
+            <Typography variant="caption" color="text.secondary">
+              {t(c.help)}
+            </Typography>
+            {c.items.length === 0 ? (
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
+                {t("enps.noKeepLeave")}
+              </Typography>
+            ) : (
+              <Stack spacing={0.75} sx={{ mt: 1.5 }}>
+                {grouped(c.items).map(({ text, count }, i) => (
+                  <Stack key={i} direction="row" spacing={1.25} alignItems="flex-start">
+                    <Box
+                      sx={{
+                        flexShrink: 0,
+                        width: 20,
+                        height: 20,
+                        borderRadius: "50%",
+                        bgcolor: c.color,
+                        color: "#fff",
+                        fontWeight: 800,
+                        fontSize: 14,
+                        lineHeight: "20px",
+                        textAlign: "center",
+                      }}
+                    >
+                      {c.mark}
+                    </Box>
+                    <Typography variant="body2" sx={{ whiteSpace: "pre-wrap", flex: 1 }}>
+                      {text}
+                    </Typography>
+                    {count > 1 && (
+                      <Tooltip title={t("enps.sameAnswers", { count })}>
+                        <Box
+                          sx={{
+                            flexShrink: 0,
+                            px: 1,
+                            borderRadius: 5,
+                            bgcolor: alpha(c.color, 0.12),
+                            color: c.color,
+                            fontWeight: 800,
+                            fontSize: 12,
+                            lineHeight: "20px",
+                          }}
+                        >
+                          × {count}
+                        </Box>
+                      </Tooltip>
+                    )}
+                  </Stack>
+                ))}
+              </Stack>
+            )}
+          </Paper>
+        ))}
+      </Box>
+    </Box>
   );
 }

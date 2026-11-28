@@ -77,6 +77,30 @@ POOLS = {
     "passive": (PASSIVE_REASONS, PASSIVE_IMPROVEMENTS),
     "detractor": (DETRACTOR_REASONS, DETRACTOR_IMPROVEMENTS),
 }
+KEEP = [
+    "L'esprit d'équipe et l'entraide entre collègues.",
+    "La rigueur dans le suivi des dossiers et le reporting.",
+    "Les points d'équipe hebdomadaires, courts et efficaces.",
+    "La culture du résultat et le sens du client.",
+    "Les formations internes et le partage des connaissances.",
+    "La confiance accordée aux collaborateurs et l'autonomie.",
+    "Les outils de pilotage et les tableaux de bord.",
+    "Les valeurs d'intégrité et de respect.",
+    "Le mentorat des plus anciens envers les nouveaux.",
+    "La capacité à se mobiliser ensemble dans les périodes de rush.",
+]
+LEAVE = [
+    "Les réunions trop nombreuses et sans décision.",
+    "Les circuits de validation trop longs.",
+    "La communication descendante sans explication des choix.",
+    "Le travail dans l'urgence permanente.",
+    "Le manque de reconnaissance des efforts.",
+    "Le cloisonnement entre les directions.",
+    "Les décisions prises sans consulter les équipes concernées.",
+    "La surcharge de mails et de reporting.",
+    "Le favoritisme dans les promotions.",
+    "Les outils informatiques vieillissants.",
+]
 ANSWER_RATE = 0.8
 
 
@@ -112,7 +136,7 @@ class Command(BaseCommand):
         for p in sorted(people, key=lambda u: (u.department_id or 0)):
             if p.department_id not in moods:
                 moods[p.department_id] = rng.uniform(-1.6, 1.2)
-        created = 0
+        created = completed = 0
         for index, campaign in enumerate(campaigns):
             trend = 0.35 * index
             for person in people:
@@ -121,7 +145,15 @@ class Command(BaseCommand):
                 draw = random.Random(f"enps-{company.slug}-{person.pk}-{campaign.pk}")
                 if draw.random() > ANSWER_RATE:
                     continue
-                if EnpsResponse.objects.filter(respondent=person, campaign=campaign).exists():
+                existing = EnpsResponse.objects.filter(respondent=person, campaign=campaign).first()
+                if existing is not None:
+                    # Réponses créées avant les questions 3 et 4 : on les complète.
+                    if not existing.keep_text or not existing.leave_text:
+                        extra = random.Random(f"enps-q34-{company.slug}-{person.pk}-{campaign.pk}")
+                        existing.keep_text = existing.keep_text or extra.choice(KEEP)
+                        existing.leave_text = existing.leave_text or extra.choice(LEAVE)
+                        existing.save(update_fields=["keep_text", "leave_text"])
+                        completed += 1
                     continue
                 mean = 7.0 + moods[person.department_id] + trend
                 score = max(0, min(10, round(draw.gauss(mean, 1.9))))
@@ -133,6 +165,9 @@ class Command(BaseCommand):
                     team=person.department,
                     score=score,
                     reason=f"{draw.choice(reasons)} {draw.choice(improvements)}",
+                    keep_text=random.Random(f"enps-q34-{company.slug}-{person.pk}-{campaign.pk}").choice(KEEP),
+                    leave_text=random.Random(f"enps-q34-{company.slug}-{person.pk}-{campaign.pk}").choice(LEAVE),
                 )
                 created += 1
-        return f"{company.name} : {created} réponse(s) eNPS créée(s) sur {len(campaigns)} campagne(s)."
+        return (f"{company.name} : {created} réponse(s) eNPS créée(s), {completed} complétée(s) (questions 3 et 4) "
+                f"sur {len(campaigns)} campagne(s).")

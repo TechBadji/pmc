@@ -2,7 +2,7 @@
   "enps": {
     "tab": "eNPS",
     "title": "eNPS — Employee Net Promoter Score",
-    "intro": "Two questions, one answer per campaign. Your answer is anonymous: management only reads distributions and unnamed comments, and only once enough colleagues have answered.",
+    "intro": "Four questions, one answer per campaign. Your answer is anonymous: management only reads distributions and unnamed comments, and only once enough colleagues have answered.",
     "campaign": "Campaign",
     "q1": "On a scale of 0 to 10, how likely are you to recommend your organisation as a good place to work?",
     "q2": "What is the main reason for your score, and what improvement would make you recommend our organisation more?",
@@ -66,6 +66,22 @@
       "atBenchmark": "= company",
       "notPublishedTitle": "Not published (fewer than {{min}} respondents)",
       "source": "Source: ID-PMC eNPS survey. eNPS = % promoters (9-10) − % detractors (0-6). Anonymous answers."
-    }
+    },
+    "q3Title": "What I would take with me",
+    "q3": "If, for whatever reason, you had to join another organisation, which good practices, habits, values, routines, working methods, tools or achievements of your current organisation would you like to take with you?",
+    "q4Title": "What I would leave behind",
+    "q4": "Conversely, which practices, habits, routines, working methods, attitudes or ways of working of your current organisation would you like to leave behind and not find again in your new workplace?",
+    "q3Placeholder": "The practices, values, tools… you would take with you",
+    "q4Placeholder": "The practices, habits, attitudes… you would leave behind",
+    "missingKeep": "Answer question 3: what you would take with you.",
+    "missingLeave": "Answer question 4: what you would leave behind.",
+    "keepTitle": "What they would take with them",
+    "leaveTitle": "What they would leave behind",
+    "keepHelp": "Practices and values to preserve, according to employees.",
+    "leaveHelp": "Practices and habits to change, according to employees.",
+    "keepLeaveHelp": "Anonymous answers to questions 3 and 4, shown without scores.",
+    "noKeepLeave": "No answer to this question.",
+    "questionLabel": "Question {{n}}",
+    "sameAnswers": "{{count}} employees gave this answer"
   }
 }

@@ -22,7 +22,7 @@ class EnpsTests(TestCase):
 
     def answer(self, user, score, reason="Bonne ambiance"):
         self.client.force_authenticate(user)
-        return self.client.post("/api/enps-responses/", {"campaign": self.campaign.id, "score": score, "reason": reason}, format="json", HTTP_HOST="localhost")
+        return self.client.post("/api/enps-responses/", {"campaign": self.campaign.id, "score": score, "reason": reason, "keep_text": "Les rituels d'équipe", "leave_text": "Les réunions sans fin"}, format="json", HTTP_HOST="localhost")
 
     def results(self, user):
         self.client.force_authenticate(user)
@@ -51,6 +51,21 @@ class EnpsTests(TestCase):
         self.assertNotIn("respondent", str(company["comments"]))
         self.assertEqual(self.results(self.ceo).data["teams"][0]["enps"], 25)
         self.assertEqual(EnpsResponse.objects.get(respondent=self.members[0]).team, self.dept)
+
+    def test_questions_3_and_4_are_required(self):
+        self.client.force_authenticate(self.members[0])
+        r = self.client.post("/api/enps-responses/", {"campaign": self.campaign.id, "score": 8, "reason": "Bien"}, format="json", HTTP_HOST="localhost")
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("question 3", str(r.data))
+        r = self.client.post("/api/enps-responses/", {"campaign": self.campaign.id, "score": 8, "reason": "Bien", "keep_text": "ok ok", "leave_text": " "}, format="json", HTTP_HOST="localhost")
+        self.assertIn("question 4", str(r.data))
+
+    def test_keep_and_leave_are_published_without_scores(self):
+        for m in self.members[:3]:
+            self.answer(m, 8)
+        company = self.results(self.ceo).data["company"]
+        self.assertEqual(company["keep"], ["Les rituels d'équipe"] * 3)
+        self.assertEqual(company["leave"], ["Les réunions sans fin"] * 3)
 
     def test_member_cannot_read_results(self):
         self.assertEqual(self.results(self.members[0]).status_code, 403)
