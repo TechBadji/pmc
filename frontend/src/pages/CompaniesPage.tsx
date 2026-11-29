@@ -6,9 +6,11 @@ import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import ManageAccountsOutlinedIcon from "@mui/icons-material/ManageAccountsOutlined";
 import ShieldOutlinedIcon from "@mui/icons-material/ShieldOutlined";
 import FactCheckOutlinedIcon from "@mui/icons-material/FactCheckOutlined";
+import ImageOutlinedIcon from "@mui/icons-material/ImageOutlined";
 import UpgradeOutlinedIcon from "@mui/icons-material/UpgradeOutlined";
 import {
   Alert,
+  Box,
   Button,
   Chip,
   Dialog,
@@ -81,6 +83,34 @@ export default function CompaniesPage() {
   const [twoFactorCompany, setTwoFactorCompany] = useState<Company | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [creating, setCreating] = useState(false);
+  // Logo choisi à la création (facultatif) : envoyé juste après la création.
+  const [newLogo, setNewLogo] = useState<File | null>(null);
+  const [newLogoPreview, setNewLogoPreview] = useState<string | null>(null);
+  const [newLogoError, setNewLogoError] = useState<string | null>(null);
+  const [logoWarning, setLogoWarning] = useState<string | null>(null);
+
+  function pickLogo(file: File | undefined) {
+    setNewLogoError(null);
+    if (!file) return;
+    if (!["image/png", "image/jpeg", "image/webp", "image/gif"].includes(file.type)) {
+      setNewLogoError(t("branding.badType", { type: file.type || file.name.split(".").pop() }));
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      setNewLogoError(t("branding.tooBig", { size: (file.size / 1024 / 1024).toFixed(1) }));
+      return;
+    }
+    if (newLogoPreview) URL.revokeObjectURL(newLogoPreview);
+    setNewLogo(file);
+    setNewLogoPreview(URL.createObjectURL(file));
+  }
+
+  function clearLogo() {
+    if (newLogoPreview) URL.revokeObjectURL(newLogoPreview);
+    setNewLogo(null);
+    setNewLogoPreview(null);
+    setNewLogoError(null);
+  }
   const [createError, setCreateError] = useState<ApiErrorInfo | null>(null);
   const { issues, check, clear, has, messageFor } = useIssues();
 
@@ -119,8 +149,20 @@ export default function CompaniesPage() {
         { ...form, name, admin_first_name: first, admin_last_name: last },
         { silent: true }
       );
+      setLogoWarning(null);
+      if (newLogo) {
+        const body = new FormData();
+        body.append("logo", newLogo);
+        try {
+          await apiClient.post(`/companies/${data.id}/logo/`, body, { silent: true });
+        } catch (err: any) {
+          const detail = err?.response?.data?.logo;
+          setLogoWarning(`${t("companies.logoNotSaved")} ${Array.isArray(detail) ? detail.join(" ") : ""}`.trim());
+        }
+      }
       setOpen(false);
       setForm(emptyForm);
+      clearLogo();
       setCredentials(data);
       load();
     } catch (err) {
@@ -243,12 +285,25 @@ export default function CompaniesPage() {
                   }}
                 >
                   <TableCell>
-                    <Typography variant="body2" fontWeight={600}>
-                      {c.name}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      {c.sector}
-                    </Typography>
+                    <Stack direction="row" spacing={1.5} alignItems="center">
+                      <Box
+                        sx={{ width: 44, height: 32, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 1, border: "1px solid", borderColor: c.logo ? "transparent" : "divider" }}
+                      >
+                        {c.logo ? (
+                          <Box component="img" src={c.logo} alt="" sx={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
+                        ) : (
+                          <ImageOutlinedIcon fontSize="small" sx={{ color: "text.disabled" }} />
+                        )}
+                      </Box>
+                      <Box>
+                        <Typography variant="body2" fontWeight={600}>
+                          {c.name}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          {c.sector}
+                        </Typography>
+                      </Box>
+                    </Stack>
                   </TableCell>
                   <TableCell>
                     <Chip size="small" label={t(`common.plans.${c.plan}`)} color={PLAN_COLOR[c.plan]} />
@@ -296,6 +351,11 @@ export default function CompaniesPage() {
                       <Tooltip title={t("displayScope.tooltip")}>
                         <IconButton size="small" onClick={() => navigate(`/companies/${c.id}/display`)}>
                           <VisibilityOutlinedIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                      <Tooltip title={t(c.logo ? "companies.logoChange" : "companies.logoAdd")}>
+                        <IconButton size="small" color={c.logo ? "primary" : "default"} onClick={() => navigate(`/branding/${c.id}`)}>
+                          <ImageOutlinedIcon fontSize="small" />
                         </IconButton>
                       </Tooltip>
                       <Tooltip title={t("cohesionCriteriaAdmin.tooltip")}>
@@ -416,6 +476,35 @@ export default function CompaniesPage() {
                 fullWidth
               />
             </Stack>
+            <Stack spacing={1}>
+              <Typography variant="body2" fontWeight={600}>
+                {t("companies.logoOptional")}
+              </Typography>
+              <Stack direction="row" spacing={1.5} alignItems="center">
+                <Box
+                  sx={{ width: 120, height: 60, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", border: "1px dashed", borderColor: "divider", borderRadius: 1.5, p: 0.75 }}
+                >
+                  {newLogoPreview ? (
+                    <Box component="img" src={newLogoPreview} alt="" sx={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
+                  ) : (
+                    <ImageOutlinedIcon sx={{ color: "text.disabled" }} />
+                  )}
+                </Box>
+                <Button component="label" size="small" variant="outlined">
+                  {t(newLogo ? "branding.replace" : "branding.upload")}
+                  <input hidden type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(e) => { pickLogo(e.target.files?.[0]); e.target.value = ""; }} />
+                </Button>
+                {newLogo && (
+                  <Button size="small" color="inherit" onClick={clearLogo}>
+                    {t("companies.logoClear")}
+                  </Button>
+                )}
+              </Stack>
+              <Typography variant="caption" color="text.secondary">
+                {t("branding.formats")}
+              </Typography>
+              {newLogoError && <Alert severity="error">{newLogoError}</Alert>}
+            </Stack>
             <Typography variant="caption" color="text.secondary">
               {t("companies.creationHint")}
             </Typography>
@@ -441,6 +530,7 @@ export default function CompaniesPage() {
                 plan: credentials?.plan_features?.label,
               })}
             </Typography>
+            {logoWarning && <Alert severity="warning">{logoWarning}</Alert>}
             {credentials?.admin_email && (
               <Alert severity="info">
                 {t("companies.ceoAccessLogin")} <strong>{credentials.admin_login}</strong>

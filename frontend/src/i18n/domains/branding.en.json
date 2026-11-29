@@ -67,5 +67,12 @@
         "hint": "At the top of the e-mail carrying the two-factor code, when it is enabled for the company."
       }
     }
+  },
+  "companies": {
+    "logoOptional": "Company logo (optional)",
+    "logoClear": "Remove",
+    "logoAdd": "Add a logo",
+    "logoChange": "Company logo",
+    "logoNotSaved": "The company was created, but its logo could not be saved: upload it from the Logo icon on its row."
   }
 }

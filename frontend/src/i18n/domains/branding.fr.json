@@ -67,5 +67,12 @@
         "hint": "En tête de l'e-mail qui envoie le code de double authentification, quand elle est activée pour l'entreprise."
       }
     }
+  },
+  "companies": {
+    "logoOptional": "Logo de l'entreprise (facultatif)",
+    "logoClear": "Retirer",
+    "logoAdd": "Ajouter un logo",
+    "logoChange": "Logo de l'entreprise",
+    "logoNotSaved": "L'entreprise est créée, mais son logo n'a pas pu être enregistré : déposez-le depuis l'icône Logo de sa ligne."
   }
 }
