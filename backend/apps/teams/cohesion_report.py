@@ -114,7 +114,19 @@ CRITERIA = [
 ]
 
 
-def criterion_of(label):
+def criterion_of(item):
+    """Le critère de référence d'une note : par son numéro (1 à 10) quand il
+    est connu — l'entreprise a pu réécrire le libellé —, sinon par un fragment
+    du libellé par défaut. Accepte un libellé, un dict agrégé ou une ligne
+    `CohesionCriterionScore`."""
+    if isinstance(item, dict):
+        index, label = item.get("index"), item.get("criterion")
+    elif isinstance(item, str):
+        index, label = None, item
+    else:
+        index, label = getattr(item, "criterion_index", None), getattr(item, "criterion", "")
+    if isinstance(index, int) and 1 <= index <= len(CRITERIA):
+        return CRITERIA[index - 1]
     text = _norm(label)
     return next((c for c in CRITERIA if c.marker in text), None)
 
@@ -255,7 +267,7 @@ def build_cohesion_report(company, campaign, team, prepared_for):
     prev_by_key = {}
     if previous:
         for c in previous["criteria"]:
-            crit = criterion_of(c["criterion"])
+            crit = criterion_of(c)
             if crit and c["score"] is not None:
                 prev_by_key[crit.key] = c["score"]
     delta = (score - previous["score"]) if previous and previous["score"] is not None else None
@@ -266,7 +278,7 @@ def build_cohesion_report(company, campaign, team, prepared_for):
     sheet_scores = {}
     if sheet:
         for row in sheet.criterion_scores.all():
-            crit = criterion_of(row.criterion)
+            crit = criterion_of(row)
             if crit:
                 sheet_scores[crit.key] = (row.score, row.objective_score)
 
@@ -427,7 +439,7 @@ def build_cohesion_report(company, campaign, team, prepared_for):
         if prev_by_key:
             moves = []
             for c in criteria:
-                crit = criterion_of(c["criterion"])
+                crit = criterion_of(c)
                 if crit and crit.key in prev_by_key:
                     moves.append((short_label(c["criterion"]), prev_by_key[crit.key], c["score"]))
             moves.sort(key=lambda m: m[2] - m[1])
@@ -442,7 +454,7 @@ def build_cohesion_report(company, campaign, team, prepared_for):
             f"(ICE), avec un objectif de {fmt_num(float(sheet.oce_score), 1)} (OCE). Ses collaborateurs la notent à {fmt_num(score, 2)}.")
         gap_rows = []
         for c in criteria:
-            crit = criterion_of(c["criterion"])
+            crit = criterion_of(c)
             if crit and crit.key in sheet_scores:
                 own, target = sheet_scores[crit.key]
                 gap_rows.append([escape(crit.short), str(own), fmt_score(c["score"]), fmt_delta(own - c["score"]),
@@ -499,7 +511,7 @@ def build_cohesion_report(company, campaign, team, prepared_for):
 def _cohesion_recommendations(criteria, strongest):
     recs = []
     for c in sorted(criteria, key=lambda c: c["score"]):
-        crit = criterion_of(c["criterion"])
+        crit = criterion_of(c)
         if not crit:
             continue
         low = c["low_share"] or 0
@@ -514,7 +526,7 @@ def _cohesion_recommendations(criteria, strongest):
             break
     if len(recs) < 3:
         for c in sorted(criteria, key=lambda c: c["score"])[: 3 - len(recs)]:
-            crit = criterion_of(c["criterion"])
+            crit = criterion_of(c)
             if crit and all(crit.action != r[0] for r in recs):
                 recs.append((crit.action, crit.owner, crit.horizon, "Basse"))
     if strongest:

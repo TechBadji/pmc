@@ -88,11 +88,36 @@ class CompanySerializer(serializers.ModelSerializer):
             "is_active", "is_compliant", "admin_first_name", "admin_last_name", "admin_user",
             "admin_email", "admin_login", "admin_is_active", "admin_must_change_password",
             "user_count", "department_count", "created_at", "updated_at", "display_scope",
-            "two_factor_enabled",
+            "two_factor_enabled", "cohesion_criteria",
         ]
         read_only_fields = ["id", "slug", "admin_user", "created_at", "updated_at", "two_factor_enabled"]
 
     SCOPED_ROLES = ("COMPANY_ADMIN", "MANAGER", "MEMBER")
+    COHESION_CRITERIA_COUNT = 10
+
+    def validate_cohesion_criteria(self, value):
+        """Dix libellés, une chaîne vide gardant le libellé par défaut. Une
+        liste entièrement vide revient aux dix libellés par défaut."""
+        if not isinstance(value, list):
+            raise serializers.ValidationError("Les critères de cohésion doivent être envoyés sous forme de liste : rechargez la page puis réessayez.")
+        if not value:
+            return []
+        if len(value) != self.COHESION_CRITERIA_COUNT:
+            raise serializers.ValidationError(f"La fiche de cohésion compte {self.COHESION_CRITERIA_COUNT} critères : {len(value)} reçus.")
+        clean = []
+        for position, text in enumerate(value, start=1):
+            if not isinstance(text, str):
+                raise serializers.ValidationError(f"Le critère n°{position} doit être un texte.")
+            text = " ".join(text.split())
+            if len(text) > 500:
+                raise serializers.ValidationError(f"Le critère n°{position} dépasse 500 caractères ({len(text)}) : raccourcissez-le.")
+            if text and len(text) < 10:
+                raise serializers.ValidationError(f"Le critère n°{position} est trop court pour être compris ({len(text)} caractères, 10 au minimum) : complétez-le ou videz-le pour garder le texte par défaut.")
+            clean.append(text)
+        lowered = [t.lower() for t in clean if t]
+        if len(set(lowered)) != len(lowered):
+            raise serializers.ValidationError("Deux critères ont le même libellé : chaque critère doit être distinct.")
+        return clean if any(clean) else []
 
     def validate_display_scope(self, value):
         """Périmètre affiché : rubriques du menu montrées et vues masquées, par
@@ -385,8 +410,12 @@ class MeSerializer(UserSerializer):
         source="company.cohesion_min_respondents", read_only=True, default=None
     )
 
+    company_cohesion_criteria = serializers.JSONField(
+        source="company.cohesion_criteria", read_only=True, default=list
+    )
+
     class Meta(UserSerializer.Meta):
-        fields = UserSerializer.Meta.fields + ["company_name", "company_cohesion_min_respondents", "company_display_scope"]
+        fields = UserSerializer.Meta.fields + ["company_name", "company_cohesion_min_respondents", "company_display_scope", "company_cohesion_criteria"]
 
     def get_company_display_scope(self, obj):
         return display_scope_for(obj)

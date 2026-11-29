@@ -1,0 +1,27 @@
+{
+  "cohesionCriteriaAdmin": {
+    "tooltip": "Cohesion criteria",
+    "title": "Cohesion criteria — {{company}}",
+    "subtitle": "The ten criteria rated by employees and managers on the cohesion sheet.",
+    "help": "Rewrite a criterion for this company, or leave the field empty to keep the default text. {{company}} in a text is replaced by the name of the company or department being rated. Scores already entered stay linked to the criterion number: rewriting a criterion mid-campaign does not lose them.",
+    "summary_one": "{{count}} criterion rewritten out of {{total}}; the others keep the default text.",
+    "summary_other": "{{count}} criteria rewritten out of {{total}}; the others keep the default text.",
+    "summary_zero": "All {{total}} criteria keep the default text.",
+    "criterion": "Criterion {{n}}",
+    "custom": "Rewritten",
+    "default": "Default",
+    "resetOne": "Back to the default text",
+    "defaultWas": "Default text:",
+    "emptyKeepsDefault": "Empty: the default text, shown greyed out, is used.",
+    "startFromDefault": "Start from the default text",
+    "tooShort": "Criterion {{n}} is too short to be understood ({{min}} characters minimum): complete it, or clear it to keep the default text.",
+    "tooLong": "Criterion {{n}} exceeds {{max}} characters ({{length}}): shorten it.",
+    "duplicate": "Criterion {{n}} has the same text as criterion {{other}}: each criterion must be distinct.",
+    "save": "Save",
+    "resetAll": "Reset all to default",
+    "back": "Back",
+    "saved": "Criteria saved. Employees will see them the next time they load the page.",
+    "saveFailed": "Saving failed: check your connection and try again.",
+    "loadFailed": "Unable to load the company: reload the page."
+  }
+}

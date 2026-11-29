@@ -1,0 +1,27 @@
+{
+  "cohesionCriteriaAdmin": {
+    "tooltip": "Critères de cohésion",
+    "title": "Critères de cohésion — {{company}}",
+    "subtitle": "Les dix critères notés par les collaborateurs et les encadrants dans la fiche de cohésion.",
+    "help": "Réécrivez un critère pour cette entreprise, ou laissez le champ vide pour garder le texte par défaut. {{company}} dans un texte est remplacé par le nom de l'entreprise ou de la direction notée. Les notes déjà saisies restent rattachées au numéro du critère : réécrire un critère en cours de campagne ne les perd pas.",
+    "summary_one": "{{count}} critère réécrit sur {{total}}, les autres gardent le texte par défaut.",
+    "summary_other": "{{count}} critères réécrits sur {{total}}, les autres gardent le texte par défaut.",
+    "summary_zero": "Les {{total}} critères gardent le texte par défaut.",
+    "criterion": "Critère {{n}}",
+    "custom": "Réécrit",
+    "default": "Par défaut",
+    "resetOne": "Revenir au texte par défaut",
+    "defaultWas": "Texte par défaut :",
+    "emptyKeepsDefault": "Vide : le texte par défaut, affiché en grisé, est utilisé.",
+    "startFromDefault": "Partir du texte par défaut",
+    "tooShort": "Le critère {{n}} est trop court pour être compris ({{min}} caractères au minimum) : complétez-le, ou videz-le pour garder le texte par défaut.",
+    "tooLong": "Le critère {{n}} dépasse {{max}} caractères ({{length}}) : raccourcissez-le.",
+    "duplicate": "Le critère {{n}} a le même texte que le critère {{other}} : chaque critère doit être distinct.",
+    "save": "Enregistrer",
+    "resetAll": "Tout remettre par défaut",
+    "back": "Retour",
+    "saved": "Critères enregistrés. Les collaborateurs les verront à leur prochain chargement de page.",
+    "saveFailed": "L'enregistrement a échoué : vérifiez votre connexion puis réessayez.",
+    "loadFailed": "Impossible de charger l'entreprise : rechargez la page."
+  }
+}

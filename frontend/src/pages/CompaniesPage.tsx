@@ -5,6 +5,7 @@ import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import ManageAccountsOutlinedIcon from "@mui/icons-material/ManageAccountsOutlined";
 import ShieldOutlinedIcon from "@mui/icons-material/ShieldOutlined";
+import FactCheckOutlinedIcon from "@mui/icons-material/FactCheckOutlined";
 import UpgradeOutlinedIcon from "@mui/icons-material/UpgradeOutlined";
 import {
   Alert,
@@ -295,6 +296,15 @@ export default function CompaniesPage() {
                       <Tooltip title={t("displayScope.tooltip")}>
                         <IconButton size="small" onClick={() => navigate(`/companies/${c.id}/display`)}>
                           <VisibilityOutlinedIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                      <Tooltip title={t("cohesionCriteriaAdmin.tooltip")}>
+                        <IconButton
+                          size="small"
+                          color={c.cohesion_criteria?.some((x) => x.trim()) ? "primary" : "default"}
+                          onClick={() => navigate(`/companies/${c.id}/cohesion-criteria`)}
+                        >
+                          <FactCheckOutlinedIcon fontSize="small" />
                         </IconButton>
                       </Tooltip>
                       <Tooltip title={t("companies.changePlanTooltip")}>

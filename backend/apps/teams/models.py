@@ -48,6 +48,13 @@ class CohesionCriterionScore(models.Model):
         related_name="criterion_scores",
     )
     criterion = models.CharField("Critère", max_length=500)
+    # Numéro du critère dans la fiche (1 à 10) : la clé de rapprochement, le
+    # libellé pouvant être réécrit par entreprise. Vide pour les fiches
+    # anciennes dont le libellé n'a pas été reconnu.
+    criterion_index = models.PositiveSmallIntegerField(
+        "N° du critère", null=True, blank=True,
+        validators=[MinValueValidator(1), MaxValueValidator(10)],
+    )
     score = models.PositiveSmallIntegerField(
         "Note (1-5)", validators=[MinValueValidator(1), MaxValueValidator(5)]
     )
@@ -238,7 +245,7 @@ class CohesionResponse(models.Model):
         "Notes par critère",
         default=list,
         blank=True,
-        help_text="Liste de {criterion, score} — score de 1 à 5.",
+        help_text="Liste de {index, criterion, score} — index de 1 à 10, score de 1 à 5.",
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

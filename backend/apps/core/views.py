@@ -238,7 +238,15 @@ class CompanyViewSet(viewsets.ModelViewSet):
     def perform_update(self, serializer):
         previous_plan = serializer.instance.plan
         previous_scope = serializer.instance.display_scope
+        previous_criteria = serializer.instance.cohesion_criteria
         company = serializer.save()
+        if company.cohesion_criteria != previous_criteria:
+            log_event(
+                self.request.user,
+                "company.cohesion_criteria_changed",
+                f"a modifié les critères de cohésion de « {company.name} ».",
+                company=company,
+            )
         if company.display_scope != previous_scope:
             log_event(
                 self.request.user,

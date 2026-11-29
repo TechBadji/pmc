@@ -15,6 +15,9 @@ export interface Me {
   company: number | null;
   company_name: string | null;
   company_cohesion_min_respondents: number | null;
+  /** Critères de cohésion réécrits pour l'entreprise : dix libellés, une chaîne
+   *  vide gardant le libellé par défaut ; liste vide = tous par défaut. */
+  company_cohesion_criteria?: string[];
   /** Périmètre affiché pour l'entreprise (voir `utils/displayScope.ts`). */
   company_display_scope?: { nav?: Record<string, string[]>; hidden_views?: string[]; hidden_views_by_role?: Record<string, string[]> };
   department: number | null;
@@ -67,6 +70,8 @@ export interface Company {
   admin_must_change_password: boolean | null;
   /** Périmètre affiché de l'entreprise (voir `utils/displayScope.ts`). */
   display_scope?: import("@/utils/displayScope").DisplayScope;
+  /** Critères de cohésion réécrits : dix libellés ("" = défaut), ou liste vide. */
+  cohesion_criteria?: string[];
   user_count: number;
   department_count: number;
   created_at: string;
@@ -308,6 +313,9 @@ export interface SkillMatrix {
 export interface CohesionCriterionScore {
   id?: number;
   criterion: string;
+  /** Numéro du critère (1 à 10) : la clé de rapprochement, le libellé pouvant
+   *  être réécrit par entreprise. */
+  criterion_index?: number | null;
   score: number;
   objective_score: number | null;
   achieved_score: number | null;
@@ -487,7 +495,7 @@ export interface CohesionResponse {
   respondent: number;
   respondent_name: string;
   date: string;
-  scores: { criterion: string; score: number }[];
+  scores: { criterion: string; score: number; index?: number }[];
   updated_at: string;
 }
 
@@ -511,6 +519,8 @@ export interface CohesionDirectionResult {
   oce_source_count?: number;
   criteria: {
     criterion: string;
+    /** Numéro du critère (1 à 10), ou `null` pour une note ancienne non reconnue. */
+    index?: number | null;
     score: number | null;
     answers: number;
     /** Note la plus souvent choisie, et la part des répondants qui l'ont

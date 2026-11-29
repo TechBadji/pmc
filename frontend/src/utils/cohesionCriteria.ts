@@ -21,13 +21,27 @@ import { useAppSelector } from "@/app/hooks";
  * Le texte produit sert aussi de clé de rapprochement : `CohesionCriterionScore`
  * et `CohesionResponse` stockent le libellé, et les écrans retrouvent une note
  * déjà saisie en comparant les chaînes. Toute évolution de ces libellés doit
- * donc s'accompagner d'une reprise des lignes déjà en base.
+ * donc s'accompagner d'une reprise des lignes déjà en base. Depuis l'ajout
+ * du numéro de critère (1 à 10) à chaque note, c'est lui qui sert de clé ;
+ * le libellé n'est plus qu'un repli pour les notes anciennes.
+ *
+ * Une entreprise peut réécrire tout ou partie des dix critères
+ * (`company_cohesion_criteria`, réglé par le super admin) : un libellé vide
+ * garde le texte par défaut, et `{{company}}` y est substitué de la même façon.
  */
+/** Les dix critères par défaut, `{{company}}` laissé tel quel : le modèle
+ *  affiché et proposé dans l'écran de réglage du super admin. */
+export function useDefaultCohesionCriteria(): string[] {
+  const { t } = useTranslation();
+  return t("cohesion.criteria", { returnObjects: true, company: "{{company}}" }) as string[];
+}
+
 export function useCohesionCriteria(targetName?: string | null): string[] {
   const { t } = useTranslation();
   const companyName = useAppSelector((s) => s.auth.user?.company_name);
+  const overrides = useAppSelector((s) => s.auth.user?.company_cohesion_criteria);
   const fallback = t("cohesion.organisationFallback");
   const name = targetName?.trim() || companyName?.trim() || fallback;
   const criteria = t("cohesion.criteria", { returnObjects: true, company: name }) as string[];
-  return criteria.map((criterion) => criterion.replace(/\{\{\s*company\s*\}\}/g, name));
+  return criteria.map((byDefault, i) => (overrides?.[i]?.trim() || byDefault).replace(/\{\{\s*company\s*\}\}/g, name));
 }

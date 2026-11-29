@@ -104,9 +104,11 @@ export default function CohesionSurveyPage({
           // Indexé par texte et par rang : un avis déposé avant que les
           // libellés ne nomment l'entreprise doit rester relisible.
           const map: Record<string, number> = {};
+          // Le numéro enregistré prime : l'entreprise a pu réécrire ses
+          // critères depuis, et le libellé ne se retrouverait plus.
           mine.scores.forEach((s, index) => {
             map[s.criterion] = s.score;
-            map[`#${index}`] = s.score;
+            map[`#${typeof s.index === "number" ? s.index - 1 : index}`] = s.score;
           });
           setScores(map);
         }
@@ -160,8 +162,8 @@ export default function CohesionSurveyPage({
       team: scope === "TEAM" ? user?.department ?? null : null,
       date: today,
       scores: criteria
-        .map((c, i) => ({ criterion: c, score: scoreOf(c, i) }))
-        .filter((entry): entry is { criterion: string; score: number } => entry.score !== undefined),
+        .map((c, i) => ({ index: i + 1, criterion: c, score: scoreOf(c, i) }))
+        .filter((entry): entry is { index: number; criterion: string; score: number } => entry.score !== undefined),
     };
     try {
       // Un avis par personne et par jour : redéposer le même jour corrige le

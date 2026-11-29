@@ -371,7 +371,10 @@ export default function CohesionFormPage() {
         // sa clé de stockage : le jour où il change — il nomme désormais
         // l'entreprise — les fiches déjà enregistrées cesseraient d'être
         // reconnues et se rouvriraient vierges. Le rang, lui, ne bouge pas.
+        // Le numéro du critère passe avant tout : l'entreprise a pu réécrire
+        // ses libellés depuis l'enregistrement de la fiche.
         const saved =
+          analysis.criterion_scores.find((cs) => cs.criterion_index === index + 1) ??
           analysis.criterion_scores.find((cs) => cs.criterion === criterion) ??
           analysis.criterion_scores[index];
         return {
@@ -459,9 +462,20 @@ export default function CohesionFormPage() {
    * la porte. Rien n'est renvoyé tant que la direction n'a pas atteint le seuil
    * de publication — la moyenne de deux personnes désignerait ses auteurs.
    */
+  /** L'avis agrégé d'un critère : par son numéro, puis par son libellé. */
+  function findOpinion(criterion: string) {
+    if (!sheetOpinion) return null;
+    const index = criteria.indexOf(criterion) + 1;
+    return (
+      sheetOpinion.criteria.find((c) => index > 0 && c.index === index) ??
+      sheetOpinion.criteria.find((c) => c.criterion === criterion) ??
+      null
+    );
+  }
+
   function opinionEntry(criterion: string) {
     if (!sheetOpinion || !sheetOpinion.published) return null;
-    return sheetOpinion.criteria.find((c) => c.criterion === criterion) ?? null;
+    return findOpinion(criterion);
   }
 
   /** Palier le plus souvent choisi par les collaborateurs, ou `null` tant que
@@ -506,7 +520,7 @@ export default function CohesionFormPage() {
         </Typography>
       );
     }
-    const entry = sheetOpinion.criteria.find((c) => c.criterion === criterion);
+    const entry = findOpinion(criterion);
     if (!entry || entry.score === null) return <Typography variant="caption">—</Typography>;
     const low = entry.low_share !== null && entry.low_share > 0.2;
     return (
@@ -646,6 +660,7 @@ export default function CohesionFormPage() {
           .filter((r): r is CriterionRow & { score: number } => r.score !== null)
           .map((r) => ({
             criterion: r.criterion,
+            criterion_index: criteria.indexOf(r.criterion) + 1 || null,
             score: r.score,
             objective_score: r.objective_score,
             achieved_score: r.achieved_score,

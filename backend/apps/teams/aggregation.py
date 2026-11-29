@@ -98,14 +98,23 @@ def aggregate_responses(responses, criteria=None, headcount=None, min_respondent
     # Notes rassemblées par critère. L'ordre de référence est celui du
     # questionnaire quand il est fourni : sans lui, deux directions
     # présenteraient leurs critères dans un ordre différent.
+    # Le rapprochement se fait par numéro de critère (1 à 10) quand la note le
+    # porte : une entreprise peut réécrire ses critères en cours de campagne,
+    # et un avis donné sur l'ancien libellé doit compter avec les autres. Le
+    # libellé affiché est le premier rencontré pour ce numéro ; les notes
+    # anciennes, sans numéro, restent rapprochées par leur libellé.
     by_criterion = {}
+    label_of = {}
     for response in responses:
         for entry in response.scores or []:
             label = entry.get("criterion")
             score = entry.get("score")
             if not label or not isinstance(score, (int, float)):
                 continue
-            by_criterion.setdefault(label, []).append(float(score))
+            index = entry.get("index")
+            key = index if isinstance(index, int) and not isinstance(index, bool) else label
+            label_of.setdefault(key, label)
+            by_criterion.setdefault(key, []).append(float(score))
 
     # À défaut de liste de référence, l'ordre d'apparition fait foi : tous les
     # répondants parcourent le questionnaire dans le même ordre, si bien qu'un
@@ -119,12 +128,15 @@ def aggregate_responses(responses, criteria=None, headcount=None, min_respondent
 
     for label in labels:
         scores = by_criterion.get(label, [])
+        index = label if isinstance(label, int) else None
+        label = label_of.get(label, label)
         moyenne = _mean(scores)
         mode = _mode(scores, moyenne)
         counts = _distribution(scores)
         result["criteria"].append(
             {
                 "criterion": label,
+                "index": index,
                 "score": moyenne,
                 "answers": len(scores),
                 # Le sentiment dominant : la note que le plus de monde a

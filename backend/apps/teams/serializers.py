@@ -19,7 +19,12 @@ from .models import (
 class CohesionCriterionScoreSerializer(DecimalCommaMixin, serializers.ModelSerializer):
     class Meta:
         model = CohesionCriterionScore
-        fields = ["id", "analysis", "criterion", "score", "objective_score", "achieved_score"]
+        fields = ["id", "analysis", "criterion", "criterion_index", "score", "objective_score", "achieved_score"]
+        extra_kwargs = {"criterion_index": {"error_messages": {
+            "min_value": "Le numéro de critère doit être compris entre 1 et 10.",
+            "max_value": "Le numéro de critère doit être compris entre 1 et 10.",
+            "invalid": "Le numéro de critère doit être un entier de 1 à 10.",
+        }}}
         # `analysis` est toujours fourni par `_sync_criteria` (l'objet n'existe
         # pas encore côté client au moment de l'écriture imbriquée) — jamais
         # par le payload. Sans ce read_only, le champ FK requis fait échouer
@@ -66,7 +71,7 @@ class TeamCohesionAnalysisSerializer(DecimalCommaMixin, serializers.ModelSeriali
         if criteria is not None:
             if not criteria and self.instance is None:
                 raise serializers.ValidationError({"criterion_scores": "Renseignez la note d'au moins un critère avant d'enregistrer la fiche."})
-            labels = [(c.get("criterion") or "").strip().lower() for c in criteria]
+            labels = [c.get("criterion_index") or (c.get("criterion") or "").strip().lower() for c in criteria]
             if len(set(labels)) != len(labels):
                 raise serializers.ValidationError({"criterion_scores": "Un même critère apparaît deux fois dans la fiche : chaque critère ne doit être noté qu'une seule fois."})
         return attrs
@@ -237,9 +242,15 @@ class CohesionResponseSerializer(serializers.ModelSerializer):
             if not isinstance(entry, dict) or not str(entry.get("criterion", "")).strip():
                 raise serializers.ValidationError(f"La note n°{position} n'indique pas le critère noté.")
             label = str(entry["criterion"]).strip()
-            if label in seen:
+            if len(label) > 500:
+                raise serializers.ValidationError(f"Le libellé du critère n°{position} dépasse 500 caractères.")
+            index = entry.get("index")
+            if index is not None and (isinstance(index, bool) or not isinstance(index, int) or not (1 <= index <= 10)):
+                raise serializers.ValidationError(f"Le numéro du critère n°{position} doit être un entier de 1 à 10 (reçu {index!r}).")
+            key = index if index is not None else label
+            if key in seen:
                 raise serializers.ValidationError(f"Le critère n°{position} est noté deux fois.")
-            seen.add(label)
+            seen.add(key)
             score = entry.get("score")
             if isinstance(score, bool) or not isinstance(score, int) or not (1 <= score <= 5):
                 raise serializers.ValidationError(f"La note du critère n°{position} doit être un entier de 1 à 5 (vous avez saisi {score!r}).")

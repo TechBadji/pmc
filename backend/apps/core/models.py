@@ -39,6 +39,10 @@ class Company(models.Model):
         validators=[MinValueValidator(1), MaxValueValidator(20)],
         help_text="Nombre minimal de collaborateurs ayant répondu pour publier les indices de cohésion d'une direction.",
     )
+    # Critères de cohésion réécrits pour cette entreprise : dix libellés, une
+    # chaîne vide gardant le libellé par défaut (`cohesion.criteria` du front).
+    # Liste vide : les dix libellés par défaut. Réglé par le super admin.
+    cohesion_criteria = models.JSONField("Critères de cohésion personnalisés", default=list, blank=True)
     # Double authentification : après le mot de passe, un code à usage unique
     # est envoyé à l'adresse e-mail du compte. Réglée par le super admin ;
     # ne s'applique jamais au super admin lui-même (sans entreprise).
