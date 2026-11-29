@@ -353,11 +353,6 @@ export default function CompaniesPage() {
                           <VisibilityOutlinedIcon fontSize="small" />
                         </IconButton>
                       </Tooltip>
-                      <Tooltip title={t(c.logo ? "companies.logoChange" : "companies.logoAdd")}>
-                        <IconButton size="small" color={c.logo ? "primary" : "default"} onClick={() => navigate(`/branding/${c.id}`)}>
-                          <ImageOutlinedIcon fontSize="small" />
-                        </IconButton>
-                      </Tooltip>
                       <Tooltip title={t("cohesionCriteriaAdmin.tooltip")}>
                         <IconButton
                           size="small"
