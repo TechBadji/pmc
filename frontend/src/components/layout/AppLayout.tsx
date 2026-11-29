@@ -203,7 +203,7 @@ export default function AppLayout() {
               key={item.path}
               component={Link}
               to={item.path}
-              selected={location.pathname === item.path}
+              selected={location.pathname === item.path || (item.path !== "/" && location.pathname.startsWith(`${item.path}/`))}
               onClick={(e) => {
                 if (guardRef.current?.dirty) {
                   e.preventDefault();

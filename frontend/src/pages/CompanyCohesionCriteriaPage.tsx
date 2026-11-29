@@ -17,9 +17,24 @@ const MAX_LENGTH = 500;
  *  Les notes déjà saisies sont rattachées au numéro du critère, pas à son
  *  libellé : réécrire un critère en cours de campagne ne les perd pas. */
 export default function CompanyCohesionCriteriaPage() {
+  const { companyId } = useParams();
+  return <CohesionCriteriaEditor companyId={companyId ?? ""} />;
+}
+
+/** L'éditeur seul : utilisé par la rubrique « Critères de cohésion » du super
+ *  admin (`embedded`, à droite de la liste des entreprises) et par l'accès
+ *  direct depuis la liste des entreprises. */
+export function CohesionCriteriaEditor({
+  companyId,
+  embedded = false,
+  onSaved,
+}: {
+  companyId: string | number;
+  embedded?: boolean;
+  onSaved?: (company: Company) => void;
+}) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { companyId } = useParams();
   const defaults = useDefaultCohesionCriteria();
   const [company, setCompany] = useState<Company | null>(null);
   const [draft, setDraft] = useState<string[]>(Array(COUNT).fill(""));
@@ -31,6 +46,10 @@ export default function CompanyCohesionCriteriaPage() {
   const toDraft = (list?: string[]) => Array.from({ length: COUNT }, (_, i) => list?.[i] ?? "");
 
   useEffect(() => {
+    setCompany(null);
+    setSaved(false);
+    setErrors([]);
+    setLoadError(false);
     apiClient
       .get<Company>(`/companies/${companyId}/`)
       .then((r) => {
@@ -73,6 +92,7 @@ export default function CompanyCohesionCriteriaPage() {
       setCompany(r.data);
       setDraft(toDraft(r.data.cohesion_criteria));
       setSaved(true);
+      onSaved?.(r.data);
     } catch (err: any) {
       const detail = err?.response?.data?.cohesion_criteria;
       setErrors([Array.isArray(detail) ? detail.join(" ") : t("cohesionCriteriaAdmin.saveFailed")]);
@@ -84,11 +104,17 @@ export default function CompanyCohesionCriteriaPage() {
   const customCount = draft.filter((v) => v.trim()).length;
 
   return (
-    <Stack spacing={2.5} maxWidth={1000}>
-      <PageHeader
-        title={t("cohesionCriteriaAdmin.title", { company: company?.name ?? "" })}
-        subtitle={t("cohesionCriteriaAdmin.subtitle")}
-      />
+    <Stack spacing={2.5} maxWidth={1000} sx={{ minWidth: 0, flex: 1 }}>
+      {embedded ? (
+        <Typography variant="h6" fontWeight={700}>
+          {company?.name ?? ""}
+        </Typography>
+      ) : (
+        <PageHeader
+          title={t("cohesionCriteriaAdmin.title", { company: company?.name ?? "" })}
+          subtitle={t("cohesionCriteriaAdmin.subtitle")}
+        />
+      )}
       {loadError && <Alert severity="error">{t("cohesionCriteriaAdmin.loadFailed")}</Alert>}
       <Alert severity="info">{t("cohesionCriteriaAdmin.help", { company: "{{company}}" })}</Alert>
       {company && (
@@ -156,7 +182,7 @@ export default function CompanyCohesionCriteriaPage() {
           )}
           {saved && <Alert severity="success">{t("cohesionCriteriaAdmin.saved")}</Alert>}
           <Stack direction="row" justifyContent="flex-end" spacing={1.5} flexWrap="wrap">
-            <Button onClick={() => navigate("/companies")}>{t("cohesionCriteriaAdmin.back")}</Button>
+            {!embedded && <Button onClick={() => navigate("/companies")}>{t("cohesionCriteriaAdmin.back")}</Button>}
             <Button
               color="warning"
               disabled={saving || customCount === 0}

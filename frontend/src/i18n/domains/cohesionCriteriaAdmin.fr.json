@@ -22,6 +22,15 @@
     "back": "Retour",
     "saved": "Critères enregistrés. Les collaborateurs les verront à leur prochain chargement de page.",
     "saveFailed": "L'enregistrement a échoué : vérifiez votre connexion puis réessayez.",
-    "loadFailed": "Impossible de charger l'entreprise : rechargez la page."
+    "loadFailed": "Impossible de charger l'entreprise : rechargez la page.",
+    "sectionTitle": "Critères de cohésion",
+    "sectionSubtitle": "Choisissez une entreprise pour réécrire ses critères de cohésion, ou les laisser au texte par défaut.",
+    "search": "Rechercher une entreprise",
+    "pickCompany": "Sélectionnez une entreprise dans la liste pour afficher ses dix critères de cohésion.",
+    "noCompany": "Aucune entreprise ne correspond.",
+    "listFailed": "Impossible de charger la liste des entreprises : rechargez la page."
+  },
+  "nav": {
+    "cohesionCriteria": "Critères de cohésion"
   }
 }

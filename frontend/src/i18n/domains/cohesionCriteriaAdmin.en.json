@@ -22,6 +22,15 @@
     "back": "Back",
     "saved": "Criteria saved. Employees will see them the next time they load the page.",
     "saveFailed": "Saving failed: check your connection and try again.",
-    "loadFailed": "Unable to load the company: reload the page."
+    "loadFailed": "Unable to load the company: reload the page.",
+    "sectionTitle": "Cohesion criteria",
+    "sectionSubtitle": "Choose a company to rewrite its cohesion criteria, or keep the default text.",
+    "search": "Search a company",
+    "pickCompany": "Select a company in the list to show its ten cohesion criteria.",
+    "noCompany": "No company matches.",
+    "listFailed": "Unable to load the companies: reload the page."
+  },
+  "nav": {
+    "cohesionCriteria": "Cohesion criteria"
   }
 }

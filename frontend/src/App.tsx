@@ -42,6 +42,7 @@ const MyPerformanceIdPage = lazy(() => import("@/pages/MyPerformanceIdPage"));
 const LeadershipStatsPage = lazy(() => import("@/pages/LeadershipStatsPage"));
 const CompanyDisplayScopePage = lazy(() => import("@/pages/CompanyDisplayScopePage"));
 const CompanyCohesionCriteriaPage = lazy(() => import("@/pages/CompanyCohesionCriteriaPage"));
+const CohesionCriteriaAdminPage = lazy(() => import("@/pages/CohesionCriteriaAdminPage"));
 const PresencePage = lazy(() => import("@/pages/PresencePage"));
 const ReportArchivesPage = lazy(() => import("@/pages/ReportArchivesPage"));
 const MyStrengthsPage = lazy(() => import("@/pages/MyStrengthsPage"));
@@ -89,6 +90,8 @@ export default function App() {
           <Route path="/companies/:companyId/upload" element={<BulkUploadPage />} />
           <Route path="/companies/:companyId/display" element={<CompanyDisplayScopePage />} />
           <Route path="/companies/:companyId/cohesion-criteria" element={<CompanyCohesionCriteriaPage />} />
+          <Route path="/cohesion-criteria" element={<CohesionCriteriaAdminPage />} />
+          <Route path="/cohesion-criteria/:companyId" element={<CohesionCriteriaAdminPage />} />
           <Route path="/presence" element={<PresencePage />} />
           <Route path="/reports" element={<ReportArchivesPage />} />
           <Route path="/skills-admin" element={<SkillsAdminPage />} />

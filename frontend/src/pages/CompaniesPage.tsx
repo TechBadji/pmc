@@ -302,7 +302,7 @@ export default function CompaniesPage() {
                         <IconButton
                           size="small"
                           color={c.cohesion_criteria?.some((x) => x.trim()) ? "primary" : "default"}
-                          onClick={() => navigate(`/companies/${c.id}/cohesion-criteria`)}
+                          onClick={() => navigate(`/cohesion-criteria/${c.id}`)}
                         >
                           <FactCheckOutlinedIcon fontSize="small" />
                         </IconButton>
