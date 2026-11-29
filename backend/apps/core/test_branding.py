@@ -68,3 +68,34 @@ class BrandingTests(TestCase):
         self.assertEqual(self.client.delete(self.url).status_code, 200)
         self.company.refresh_from_db()
         self.assertFalse(self.company.logo)
+
+
+@override_settings(MEDIA_ROOT=MEDIA, EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+class TwoFactorEmailLogoTests(TestCase):
+    def setUp(self):
+        self.company = Company.objects.create(name="Mail Co", slug="mail-co")
+        self.user = User.objects.create_user(email="awa@mail.co", password="x", role=User.Role.MEMBER, company=self.company, first_name="Awa", generated_login="MAIL1")
+
+    def _send(self):
+        from django.core import mail
+        from apps.core import two_factor
+
+        mail.outbox.clear()
+        two_factor._send(self.user, "123456")
+        return mail.outbox[0]
+
+    def test_logo_embedded_inline_and_switchable(self):
+        plain = self._send()
+        self.assertIn("123456", plain.body)
+        self.assertNotIn("cid:company-logo", plain.alternatives[0][0])
+        self.company.logo.save("mail.png", branding.normalized_logo(png()), save=True)
+        self.user.refresh_from_db()
+        message = self._send()
+        self.assertIn("cid:company-logo", message.alternatives[0][0])
+        raw = message.message().as_string()
+        self.assertIn("multipart/related", raw)
+        self.assertIn("Content-ID: <company-logo>", raw)
+        self.company.branding = {"email": False}
+        self.company.save()
+        self.user.refresh_from_db()
+        self.assertNotIn("cid:company-logo", self._send().alternatives[0][0])

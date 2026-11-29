@@ -18,6 +18,7 @@ DEFAULTS = {
     "print": True,         # en-tête des fiches imprimées depuis l'application
     "report_cover": True,  # page de garde des rapports PDF
     "report_pages": True,  # en-tête de chaque page des rapports PDF
+    "email": True,         # en tête de l'e-mail du code de connexion (2FA)
     "header_size": "medium",
 }
 SIZES = ("small", "medium", "large")
@@ -78,6 +79,17 @@ def normalized_logo(upload):
     out = io.BytesIO()
     image.save(out, format="PNG", optimize=True)
     return ContentFile(out.getvalue(), name="logo.png")
+
+
+def logo_bytes(company, place):
+    """Contenu PNG du logo, ou `None` si absent ou désactivé à cet endroit."""
+    if not company or not getattr(company, "logo", None) or not settings_for(company).get(place):
+        return None
+    try:
+        with company.logo.open("rb") as f:
+            return f.read()
+    except (OSError, ValueError):
+        return None
 
 
 def logo_reader(company, place):

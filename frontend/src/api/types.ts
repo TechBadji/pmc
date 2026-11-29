@@ -660,5 +660,6 @@ export interface CompanyBranding {
   print: boolean;
   report_cover: boolean;
   report_pages: boolean;
+  email: boolean;
   header_size: "small" | "medium" | "large";
 }

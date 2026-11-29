@@ -61,6 +61,10 @@
       "report_pages": {
         "label": "En-tête des pages des rapports PDF",
         "hint": "À côté du logo ID-PMC, en haut de chaque page des rapports."
+      },
+      "email": {
+        "label": "E-mail du code de connexion",
+        "hint": "En tête de l'e-mail qui envoie le code de double authentification, quand elle est activée pour l'entreprise."
       }
     }
   }

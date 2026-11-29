@@ -61,6 +61,10 @@
       "report_pages": {
         "label": "PDF report page header",
         "hint": "Next to the ID-PMC logo, at the top of every report page."
+      },
+      "email": {
+        "label": "Sign-in code e-mail",
+        "hint": "At the top of the e-mail carrying the two-factor code, when it is enabled for the company."
       }
     }
   }

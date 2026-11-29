@@ -9,7 +9,8 @@ export const DEFAULT_BRANDING: CompanyBranding = {
   print: true,
   report_cover: true,
   report_pages: true,
+  email: true,
   header_size: "medium",
 };
 
-export const BRANDING_PLACES = ["header", "sidebar", "print", "report_cover", "report_pages"] as const;
+export const BRANDING_PLACES = ["header", "sidebar", "print", "report_cover", "report_pages", "email"] as const;
