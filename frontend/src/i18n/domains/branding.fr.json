@@ -1,0 +1,67 @@
+{
+  "nav": {
+    "branding": "Logo des entreprises"
+  },
+  "companyPicker": {
+    "search": "Rechercher une entreprise",
+    "noCompany": "Aucune entreprise ne correspond.",
+    "listFailed": "Impossible de charger la liste des entreprises : rechargez la page."
+  },
+  "branding": {
+    "sectionTitle": "Logo des entreprises",
+    "sectionSubtitle": "Déposez le logo d'une entreprise et choisissez où il apparaît : dans l'application, sur les fiches imprimées et dans les rapports PDF.",
+    "pickCompany": "Sélectionnez une entreprise dans la liste pour gérer son logo.",
+    "hasLogo": "Logo",
+    "logoTitle": "Logo",
+    "logoAlt": "Logo de {{company}}",
+    "noLogo": "Aucun logo déposé",
+    "upload": "Déposer un logo",
+    "replace": "Remplacer le logo",
+    "remove": "Retirer le logo",
+    "formats": "PNG, JPEG, WebP ou GIF, 2 Mo au maximum. Un PNG à fond transparent, d'au moins 400 px de large, donne le meilleur rendu. Les marges transparentes sont rognées automatiquement.",
+    "badType": "Format non pris en charge ({{type}}) : choisissez un fichier PNG, JPEG, WebP ou GIF. Un logo SVG doit d'abord être exporté en PNG.",
+    "tooBig": "Le fichier fait {{size}} Mo : 2 Mo au maximum. Réduisez l'image puis réessayez.",
+    "uploaded": "Logo enregistré. Les utilisateurs de l'entreprise le verront à leur prochain chargement de page.",
+    "removed": "Logo retiré.",
+    "uploadFailed": "L'envoi du logo a échoué : vérifiez votre connexion puis réessayez.",
+    "saved": "Réglages enregistrés. Les utilisateurs de l'entreprise les verront à leur prochain chargement de page.",
+    "saveFailed": "L'enregistrement a échoué : vérifiez votre connexion puis réessayez.",
+    "loadFailed": "Impossible de charger l'entreprise : rechargez la page.",
+    "placesTitle": "Où afficher le logo",
+    "placesHint": "Chaque emplacement s'active séparément.",
+    "placesHintNoLogo": "Ces réglages s'appliqueront dès qu'un logo sera déposé.",
+    "notDefault": "Modifié",
+    "size": "Taille :",
+    "sizes": {
+      "small": "Petit",
+      "medium": "Moyen",
+      "large": "Grand"
+    },
+    "resetDefaults": "Réglages par défaut",
+    "save": "Enregistrer les réglages",
+    "removeTitle": "Retirer le logo ?",
+    "removeBody": "Le logo de {{company}} disparaîtra de l'application, des fiches imprimées et des rapports PDF. Vous pourrez en déposer un nouveau à tout moment.",
+    "place": {
+      "header": {
+        "label": "Barre du haut de l'application",
+        "hint": "À côté du nom de l'entreprise, sur tous les écrans, pour tous les utilisateurs de l'entreprise."
+      },
+      "sidebar": {
+        "label": "Menu latéral",
+        "hint": "Sous le logo ID-PMC, en tête du menu."
+      },
+      "print": {
+        "label": "Fiches imprimées",
+        "hint": "En tête des fiches imprimées depuis l'application (fiche d'objectifs, Performance ID…)."
+      },
+      "report_cover": {
+        "label": "Page de garde des rapports PDF",
+        "hint": "En haut à droite de la page de garde de tous les rapports."
+      },
+      "report_pages": {
+        "label": "En-tête des pages des rapports PDF",
+        "hint": "À côté du logo ID-PMC, en haut de chaque page des rapports."
+      }
+    }
+  }
+}

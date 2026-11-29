@@ -97,7 +97,7 @@ def build_psi_report(company, campaign, team, prepared_for):
             history.append((camp, _psi_summary(rs)))
     prev = history[-2][1] if len(history) >= 2 else None
     today = timezone.localdate()
-    b = Builder(f"ID-PMC, Psychological Safety Index, {company.name}, {campaign.name} — {s['n']} répondants, édition du {fr_date(today)}")
+    b = Builder(f"ID-PMC, Psychological Safety Index, {company.name}, {campaign.name} — {s['n']} répondants, édition du {fr_date(today)}", company=company)
     cover = _cover(f"PSYCHOLOGICAL SAFETY · {campaign.name.upper()}", "SÉCURITÉ PSYCHOLOGIQUE DE L'ORGANISATION" if team is None else "SÉCURITÉ PSYCHOLOGIQUE DE L'ÉQUIPE",
                    "Psychological Safety", f"{scope.name} — {campaign.name}", prepared_for, f"{scope.name} · {headcount} personnes", campaign, "PSI")
     _intro(b, [
@@ -219,7 +219,7 @@ def build_strengths_report(company, campaign, team, prepared_for):
         by_cat[n.category][n.text.strip()].append(float(n.score) if n.score is not None else None)
     people_evaluated = len({n.evaluation.user_id for n in notes})
     today = timezone.localdate()
-    b = Builder(f"ID-PMC, Forces & faiblesses, {company.name}, {campaign.name} — édition du {fr_date(today)}")
+    b = Builder(f"ID-PMC, Forces & faiblesses, {company.name}, {campaign.name} — édition du {fr_date(today)}", company=company)
     cover = _cover(f"FORCES & FAIBLESSES · {campaign.name.upper()}", "CE SUR QUOI S'APPUYER, CE QU'IL FAUT RENFORCER", "Forces & faiblesses",
                    f"{scope.name} — {campaign.name}", prepared_for, f"{scope.name}" + (f" · {len(boards)} équipes" if scope.is_org else ""), campaign, "F/F")
     _intro(b, [
@@ -316,7 +316,7 @@ def build_team_id_report(company, campaign, team, prepared_for):
     latest = {r.respondent_id: r for r in sorted(responses, key=lambda r: r.date)}
     cohesion = aggregate_responses(list(latest.values()), min_respondents=threshold)
     today = timezone.localdate()
-    b = Builder(f"ID-PMC, Team Performance ID, {company.name}, {campaign.name} — {team.name}, édition du {fr_date(today)}")
+    b = Builder(f"ID-PMC, Team Performance ID, {company.name}, {campaign.name} — {team.name}, édition du {fr_date(today)}", company=company)
     cover = _cover(f"TEAM PERFORMANCE ID · {campaign.name.upper()}", "CARTE D'IDENTITÉ DE LA PERFORMANCE DE L'ÉQUIPE", "Team Performance ID",
                    f"{team.name} — {campaign.name}", prepared_for, f"{team.name} · {scope.users().count()} personnes", campaign, "TID")
     _intro(b, [

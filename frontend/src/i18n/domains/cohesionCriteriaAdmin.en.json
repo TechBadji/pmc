@@ -25,10 +25,7 @@
     "loadFailed": "Unable to load the company: reload the page.",
     "sectionTitle": "Cohesion criteria",
     "sectionSubtitle": "Choose a company to rewrite its cohesion criteria, or keep the default text.",
-    "search": "Search a company",
-    "pickCompany": "Select a company in the list to show its ten cohesion criteria.",
-    "noCompany": "No company matches.",
-    "listFailed": "Unable to load the companies: reload the page."
+    "pickCompany": "Select a company in the list to show its ten cohesion criteria."
   },
   "nav": {
     "cohesionCriteria": "Cohesion criteria"

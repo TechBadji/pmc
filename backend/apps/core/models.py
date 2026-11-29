@@ -43,6 +43,10 @@ class Company(models.Model):
     # chaîne vide gardant le libellé par défaut (`cohesion.criteria` du front).
     # Liste vide : les dix libellés par défaut. Réglé par le super admin.
     cohesion_criteria = models.JSONField("Critères de cohésion personnalisés", default=list, blank=True)
+    # Logo de l'entreprise (PNG normalisé, voir `core/branding.py`) et les
+    # endroits où il s'affiche. Réglés par le super admin.
+    logo = models.ImageField("Logo", upload_to="company_logos/", null=True, blank=True)
+    branding = models.JSONField("Réglages du logo", default=dict, blank=True)
     # Double authentification : après le mot de passe, un code à usage unique
     # est envoyé à l'adresse e-mail du compte. Réglée par le super admin ;
     # ne s'applique jamais au super admin lui-même (sans entreprise).

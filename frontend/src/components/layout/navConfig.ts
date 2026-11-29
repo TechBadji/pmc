@@ -20,7 +20,8 @@ export interface NavItem {
     | "event"
     | "insights"
     | "online"
-    | "archive";
+    | "archive"
+    | "image";
 }
 
 export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
@@ -30,6 +31,7 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     { labelKey: "nav.skillMatrices", path: "/skills-admin", icon: "school" },
     { labelKey: "nav.psychologicalSafety", path: "/psychological-safety-review", icon: "insights" },
     { labelKey: "nav.cohesionCriteria", path: "/cohesion-criteria", icon: "hub" },
+    { labelKey: "nav.branding", path: "/branding", icon: "image" },
     { labelKey: "nav.bulkUpload", path: "/upload", icon: "upload" },
     { labelKey: "nav.passwordRequests", path: "/password-requests", icon: "lockReset" },
     { labelKey: "nav.logs", path: "/logs", icon: "history" },

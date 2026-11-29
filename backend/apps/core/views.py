@@ -17,6 +17,7 @@ from django_filters.rest_framework import DjangoFilterBackend
 from .audit import log_event
 from .constants import DEFAULT_PASSWORD
 from .exceptions import AccountBlocked
+from . import branding as company_branding
 from . import two_factor
 from .models import AuditLog, Company, Department, GuessSheet, LoginChallenge, PasswordResetRequest, PeerAccess, PerformanceProfile, User, has_real_email
 from .permissions import (
@@ -239,7 +240,10 @@ class CompanyViewSet(viewsets.ModelViewSet):
         previous_plan = serializer.instance.plan
         previous_scope = serializer.instance.display_scope
         previous_criteria = serializer.instance.cohesion_criteria
+        previous_branding = serializer.instance.branding
         company = serializer.save()
+        if company.branding != previous_branding:
+            log_event(self.request.user, "company.branding_changed", f"a modifié l'affichage du logo de « {company.name} ».", company=company)
         if company.cohesion_criteria != previous_criteria:
             log_event(
                 self.request.user,
@@ -333,6 +337,25 @@ class CompanyViewSet(viewsets.ModelViewSet):
             company=company,
         )
         return Response({"id": user.id, "email": user.email, "has_real_email": has_real_email(user)})
+
+    @action(detail=True, methods=["post", "delete"], url_path="logo", parser_classes=[MultiPartParser, FormParser])
+    def logo(self, request, pk=None):
+        """Dépose (POST, champ `logo`) ou retire (DELETE) le logo de l'entreprise."""
+        company = self.get_object()
+        if request.method == "DELETE":
+            if company.logo:
+                company.logo.delete(save=False)
+            company.logo = None
+            company.save(update_fields=["logo", "updated_at"])
+            log_event(request.user, "company.logo_removed", f"a retiré le logo de « {company.name} ».", company=company)
+        else:
+            content = company_branding.normalized_logo(request.FILES.get("logo"))
+            if company.logo:
+                company.logo.delete(save=False)
+            company.logo.save(f"{company.slug or company.pk}.png", content, save=False)
+            company.save(update_fields=["logo", "updated_at"])
+            log_event(request.user, "company.logo_changed", f"a déposé un nouveau logo pour « {company.name} ».", company=company)
+        return Response(CompanySerializer(company, context={"request": request}).data)
 
     @action(detail=True, methods=["post"], url_path="toggle-active")
     def toggle_active(self, request, pk=None):

@@ -4,6 +4,7 @@ from rest_framework import serializers
 from rest_framework.validators import UniqueValidator
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
+from . import branding as company_branding
 from . import two_factor
 
 from .audit import log_event
@@ -88,12 +89,23 @@ class CompanySerializer(serializers.ModelSerializer):
             "is_active", "is_compliant", "admin_first_name", "admin_last_name", "admin_user",
             "admin_email", "admin_login", "admin_is_active", "admin_must_change_password",
             "user_count", "department_count", "created_at", "updated_at", "display_scope",
-            "two_factor_enabled", "cohesion_criteria",
+            "two_factor_enabled", "cohesion_criteria", "logo", "branding",
         ]
-        read_only_fields = ["id", "slug", "admin_user", "created_at", "updated_at", "two_factor_enabled"]
+        read_only_fields = ["id", "slug", "admin_user", "created_at", "updated_at", "two_factor_enabled", "logo"]
 
     SCOPED_ROLES = ("COMPANY_ADMIN", "MANAGER", "MEMBER")
     COHESION_CRITERIA_COUNT = 10
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        # Le logo se dépose par `/companies/<id>/logo/` ; ici, son adresse
+        # relative (servie par /media/) et les réglages complétés des défauts.
+        data["logo"] = instance.logo.url if instance.logo else None
+        data["branding"] = company_branding.settings_for(instance)
+        return data
+
+    def validate_branding(self, value):
+        return company_branding.validate_settings(value)
 
     def validate_cohesion_criteria(self, value):
         """Dix libellés, une chaîne vide gardant le libellé par défaut. Une
@@ -410,12 +422,24 @@ class MeSerializer(UserSerializer):
         source="company.cohesion_min_respondents", read_only=True, default=None
     )
 
+    company_logo = serializers.SerializerMethodField()
+    company_branding = serializers.SerializerMethodField()
     company_cohesion_criteria = serializers.JSONField(
         source="company.cohesion_criteria", read_only=True, default=list
     )
 
     class Meta(UserSerializer.Meta):
-        fields = UserSerializer.Meta.fields + ["company_name", "company_cohesion_min_respondents", "company_display_scope", "company_cohesion_criteria"]
+        fields = UserSerializer.Meta.fields + ["company_name", "company_cohesion_min_respondents", "company_display_scope", "company_cohesion_criteria", "company_logo", "company_branding"]
+
+    def get_company_logo(self, obj):
+        company = obj.company
+        if not company or not company.logo:
+            return None
+        # La date de mise à jour force le rechargement après un nouveau dépôt.
+        return f"{company.logo.url}?v={int(company.updated_at.timestamp())}"
+
+    def get_company_branding(self, obj):
+        return company_branding.settings_for(obj.company) if obj.company else None
 
     def get_company_display_scope(self, obj):
         return display_scope_for(obj)

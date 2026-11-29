@@ -43,6 +43,7 @@ const LeadershipStatsPage = lazy(() => import("@/pages/LeadershipStatsPage"));
 const CompanyDisplayScopePage = lazy(() => import("@/pages/CompanyDisplayScopePage"));
 const CompanyCohesionCriteriaPage = lazy(() => import("@/pages/CompanyCohesionCriteriaPage"));
 const CohesionCriteriaAdminPage = lazy(() => import("@/pages/CohesionCriteriaAdminPage"));
+const CompanyBrandingPage = lazy(() => import("@/pages/CompanyBrandingPage"));
 const PresencePage = lazy(() => import("@/pages/PresencePage"));
 const ReportArchivesPage = lazy(() => import("@/pages/ReportArchivesPage"));
 const MyStrengthsPage = lazy(() => import("@/pages/MyStrengthsPage"));
@@ -92,6 +93,8 @@ export default function App() {
           <Route path="/companies/:companyId/cohesion-criteria" element={<CompanyCohesionCriteriaPage />} />
           <Route path="/cohesion-criteria" element={<CohesionCriteriaAdminPage />} />
           <Route path="/cohesion-criteria/:companyId" element={<CohesionCriteriaAdminPage />} />
+          <Route path="/branding" element={<CompanyBrandingPage />} />
+          <Route path="/branding/:companyId" element={<CompanyBrandingPage />} />
           <Route path="/presence" element={<PresencePage />} />
           <Route path="/reports" element={<ReportArchivesPage />} />
           <Route path="/skills-admin" element={<SkillsAdminPage />} />

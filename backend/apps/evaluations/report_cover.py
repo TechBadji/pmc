@@ -411,6 +411,18 @@ def _fit(c, text, font, size, width, minimum=12):
     return size
 
 
+def draw_image_in_box(c, image, x, y, box_w, box_h, align="left"):
+    """Pose une image dans un cadre sans la déformer : elle prend la plus grande
+    taille qui tient dans le cadre, calée à gauche ou à droite et centrée en
+    hauteur. Renvoie la hauteur réellement occupée."""
+    w, h = image.getSize()
+    scale = min(box_w / w, box_h / h)
+    dw, dh = w * scale, h * scale
+    dx = x + (box_w - dw if align == "right" else 0)
+    c.drawImage(image, dx, y + (box_h - dh) / 2, width=dw, height=dh, mask="auto")
+    return dh
+
+
 def draw_cover(c, page_w, page_h, info):
     """Page de garde complète : logo, sur-titre, illustration, titre, sous-titre,
     informations du document, pied de page. `info` : label, kicker, title,
@@ -420,8 +432,14 @@ def draw_cover(c, page_w, page_h, info):
     # en-tête : logo à gauche, sur-titre à droite
     logo_w = 54 * mm
     draw_logo(c, margin - 1.5 * mm, page_h - 15 * mm - logo_size(logo_w), logo_w)
-    _spaced(c, page_w - margin, page_h - 24 * mm, info["label"], "OpenSans-SemiBold", 8, BLUE, 1.1, align="right")
-    _spaced(c, page_w - margin, page_h - 29 * mm, info["kicker"], "OpenSans", 7.2, GREY, 0.9, align="right")
+    # Logo de l'entreprise en haut à droite : le libellé et le sur-titre
+    # descendent alors sous lui, toujours au-dessus de l'illustration.
+    shift = 0
+    if info.get("company_logo") is not None:
+        draw_image_in_box(c, info["company_logo"], page_w - margin - 52 * mm, page_h - 23 * mm, 52 * mm, 14 * mm, align="right")
+        shift = 8 * mm
+    _spaced(c, page_w - margin, page_h - 24 * mm - shift, info["label"], "OpenSans-SemiBold", 8, BLUE, 1.1, align="right")
+    _spaced(c, page_w - margin, page_h - 29 * mm - shift, info["kicker"], "OpenSans", 7.2, GREY, 0.9, align="right")
 
     # illustration
     card_x, card_w, card_h = 14 * mm, page_w - 28 * mm, 122 * mm

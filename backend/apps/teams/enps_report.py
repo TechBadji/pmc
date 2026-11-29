@@ -258,7 +258,7 @@ def build_enps_report(company, campaign, team, prepared_for):
                    for k in ("promoter", "passive", "detractor")}
 
     today = timezone.localdate()
-    b = Builder(f"ID-PMC, eNPS, {company.name}, {campaign.name} — {s['n']} répondants, édition du {fr_date(today)}")
+    b = Builder(f"ID-PMC, eNPS, {company.name}, {campaign.name} — {s['n']} répondants, édition du {fr_date(today)}", company=company)
     cover = _cover(f"eNPS · {campaign.name.upper()}", "RECOMMANDATION DE L'ORGANISATION COMME EMPLOYEUR",
                    "eNPS", f"{scope.name} — {campaign.name}", prepared_for, f"{scope.name} · {headcount} personnes", campaign, "eNPS")
     _intro(b, [

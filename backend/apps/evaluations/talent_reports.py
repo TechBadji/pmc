@@ -287,7 +287,7 @@ def build_id3a_report(company, campaign, team, prepared_for):
             prev[e.user_id] = (float(e.hsi), float(e.ssi), float(e.altitude_percentage))
 
     today = timezone.localdate()
-    b = Builder(f"ID-PMC, Matrice ID-3A, {company.name}, {campaign.name} — {n} évaluations, édition du {fr_date(today)}")
+    b = Builder(f"ID-PMC, Matrice ID-3A, {company.name}, {campaign.name} — {n} évaluations, édition du {fr_date(today)}", company=company)
     cover = _cover(f"MATRICE ID-3A · {campaign.name.upper()}", "APTITUDES × ATTITUDES = ALTITUDE", "Matrice ID-3A",
                    f"{scope.name} — {campaign.name}", prepared_for, f"{scope.name} · {n} personnes évaluées", campaign, "3A")
     _intro(b, [
@@ -591,7 +591,7 @@ def build_ninebox_report(company, campaign, team, prepared_for):
     improving, leaders, at_risk = _talent_kpis(placed)
     n = len(placed)
     today = timezone.localdate()
-    b = Builder(f"ID-PMC, 9 Box Performance Trajectory, {company.name}, {campaign.name} — {n} talents positionnés, édition du {fr_date(today)}")
+    b = Builder(f"ID-PMC, 9 Box Performance Trajectory, {company.name}, {campaign.name} — {n} talents positionnés, édition du {fr_date(today)}", company=company)
     cover = _cover(f"9 BOX · {campaign.name.upper()}", "PERFORMANCE × TRAJECTOIRE", "9 Box Performance",
                    f"{scope.name} — {campaign.name}", prepared_for, f"{scope.name} · {n} talents positionnés", campaign, "9B")
     _intro(b, [
@@ -689,7 +689,7 @@ def build_tpd_report(company, campaign, team, prepared_for):
     improving, leaders, at_risk = _talent_kpis(placed) if placed else (0, 0, 0)
     campaigns = list(EvaluationCampaign.objects.filter(company=company, start_date__lte=campaign.start_date).order_by("start_date"))[-4:]
     today = timezone.localdate()
-    b = Builder(f"ID-PMC, Talents Performance Dashboard, {company.name}, {campaign.name} — {n} talents, édition du {fr_date(today)}")
+    b = Builder(f"ID-PMC, Talents Performance Dashboard, {company.name}, {campaign.name} — {n} talents, édition du {fr_date(today)}", company=company)
     cover = _cover(f"ID-TPD · {campaign.name.upper()}", "TALENTS PERFORMANCE DASHBOARD", "ID-TPD",
                    f"{scope.name} — {campaign.name}", prepared_for, f"{scope.name} · {n} talents évalués", campaign, "TPD")
     _intro(b, [
@@ -793,7 +793,7 @@ def build_person_id_report(company, campaign, subject, prepared_for):
     if profile is None and not evals:
         raise ReportError(f"La fiche Performance ID de {name_of(subject)} n'est pas renseignée et aucune évaluation n'existe : le rapport n'aurait rien à présenter.")
     today = timezone.localdate()
-    b = Builder(f"ID-PMC, Performance ID, {company.name}, {campaign.name} — {name_of(subject)}, édition du {fr_date(today)}")
+    b = Builder(f"ID-PMC, Performance ID, {company.name}, {campaign.name} — {name_of(subject)}, édition du {fr_date(today)}", company=company)
     cover = _cover(f"PERFORMANCE ID · {campaign.name.upper()}", "CARTE D'IDENTITÉ DE LA PERFORMANCE", "Performance ID",
                    name_of(subject) + (f" — {subject.position}" if subject.position else ""), prepared_for,
                    _department_name(subject) if subject.department_id else company.name, campaign, "ID", "STRICTEMENT CONFIDENTIEL")

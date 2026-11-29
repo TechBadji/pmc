@@ -504,7 +504,7 @@ class StackedBar(Flowable):
             x += pdfmetrics.stringWidth(text, F_REG, 7.5) + 12 * mm
 
 
-def _numbered_canvas(header_left, header_right, classification):
+def _numbered_canvas(header_left, header_right, classification, company_logo=None):
     class NumberedCanvas(rl_canvas.Canvas):
         """Pagination « x / y » : le total n'est connu qu'à la fin."""
 
@@ -532,6 +532,11 @@ def _numbered_canvas(header_left, header_right, classification):
             rule = PAGE_H - 16.5 * mm
             self.line(MARGIN_X, rule, PAGE_W - MARGIN_X, rule)
             cover.draw_logo(self, MARGIN_X - 0.8 * mm, rule + 1.6 * mm, 19 * mm)
+            if company_logo is not None:
+                # Logo de l'entreprise à côté de celui du cabinet, séparé d'un filet.
+                sep = MARGIN_X + 21.5 * mm
+                self.line(sep, rule + 2 * mm, sep, rule + 9.5 * mm)
+                cover.draw_image_in_box(self, company_logo, sep + 2.5 * mm, rule + 1.8 * mm, 34 * mm, 7.6 * mm)
             self.setFont(F_SEMI, 7.5)
             self.setFillColor(NAVY)
             self.drawRightString(PAGE_W - MARGIN_X, rule + 6.4 * mm, header_left)
@@ -587,7 +592,10 @@ class ReportDoc(BaseDocTemplate):
 class Builder:
     """Briques de mise en page communes aux deux rapports."""
 
-    def __init__(self, source):
+    def __init__(self, source, company=None):
+        # L'entreprise du rapport : son logo est posé sur la page de garde et
+        # en tête de chaque page, selon ses réglages (`core/branding.py`).
+        self.company = company
         _register_fonts()
         self.s = _styles()
         self.story = []
@@ -717,8 +725,12 @@ class Builder:
 
     def render(self, title, subject, header_left, header_right, classification, cover_info):
         buffer = io.BytesIO()
+        from apps.core.branding import logo_reader
+
+        cover_info = {**cover_info, "company_logo": logo_reader(self.company, "report_cover")}
         doc = ReportDoc(buffer, title, subject, cover_info)
-        doc.multiBuild(self.story, canvasmaker=_numbered_canvas(header_left, header_right, classification))
+        doc.multiBuild(self.story, canvasmaker=_numbered_canvas(header_left, header_right, classification,
+                                                                logo_reader(self.company, "report_pages")))
         return buffer.getvalue()
 
 
@@ -819,7 +831,7 @@ def build_global_report(company, campaign, prepared_for, data=None):
     top_potential = top(potential, POTENTIAL, 6)
 
     source = f"ID-PMC, 360° Feedforward, {company.name}, {campaign.name} — {total} contributions Round 1, édition du {fr_date(today)}"
-    b = Builder(source)
+    b = Builder(source, company=company)
     s = b.s
 
     # -- Couverture : dessinée par report_cover --------------------------------------
@@ -1258,7 +1270,7 @@ def build_individual_report(company, campaign, subject, prepared_for, data=None)
     achievements = [c for c in got if (c.answers.get("achievements") or "").strip()]
 
     source = f"ID-PMC, 360° Feedforward — Round 1, {campaign.name} — {n} contribution{'s' if n > 1 else ''} reçue{'s' if n > 1 else ''}, édition du {fr_date(today)}"
-    b = Builder(source)
+    b = Builder(source, company=company)
     s = b.s
 
     # -- Couverture : dessinée par report_cover --------------------------------------

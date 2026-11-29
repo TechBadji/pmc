@@ -15,6 +15,8 @@ export default function PrintStyles() {
         "@media print": {
           "@page": { size: "A4 landscape", margin: "8mm" },
           ".MuiDrawer-root, .MuiAppBar-root, .pmc-no-print": { display: "none !important" },
+          // Logo de l'entreprise en tête de la fiche (voir AppLayout).
+          ".pmc-print-brand": { display: "flex !important" },
           "main.MuiBox-root": { padding: "0 !important" },
           "*": { WebkitPrintColorAdjust: "exact", printColorAdjust: "exact" },
         },

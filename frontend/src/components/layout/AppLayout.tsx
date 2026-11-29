@@ -10,6 +10,7 @@ import SensorsOutlinedIcon from "@mui/icons-material/SensorsOutlined";
 import FolderZipOutlinedIcon from "@mui/icons-material/FolderZipOutlined";
 import LockResetOutlinedIcon from "@mui/icons-material/LockResetOutlined";
 import LogoutOutlinedIcon from "@mui/icons-material/LogoutOutlined";
+import ImageOutlinedIcon from "@mui/icons-material/ImageOutlined";
 import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
 import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
 import ScatterPlotOutlinedIcon from "@mui/icons-material/ScatterPlotOutlined";
@@ -36,6 +37,7 @@ import {
   Menu,
   MenuItem,
   Collapse,
+  Stack,
   Toolbar,
   Typography,
 } from "@mui/material";
@@ -45,6 +47,7 @@ import { useTranslation } from "react-i18next";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { apiClient } from "@/api/client";
 import { useAppDispatch, useAppSelector } from "@/app/hooks";
+import { DEFAULT_BRANDING, HEADER_LOGO_HEIGHT } from "@/utils/branding";
 import { UnsavedChangesProvider, type UnsavedGuard } from "@/app/unsavedChanges";
 import { logout } from "@/features/auth/authSlice";
 import { useDisplayScope } from "@/utils/displayScope";
@@ -72,12 +75,16 @@ const ICONS: Record<NavItem["icon"], React.ReactNode> = {
   lockReset: <LockResetOutlinedIcon />,
   history: <HistoryOutlinedIcon />,
   online: <SensorsOutlinedIcon />,
+  image: <ImageOutlinedIcon />,
   archive: <FolderZipOutlinedIcon />,
 };
 
 export default function AppLayout() {
   const { t } = useTranslation();
   const { user } = useAppSelector((s) => s.auth);
+  // Logo de l'entreprise et endroits où il s'affiche (réglés par le super admin).
+  const companyLogo = user?.company_logo ?? null;
+  const branding = { ...DEFAULT_BRANDING, ...(user?.company_branding ?? {}) };
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const location = useLocation();
@@ -252,6 +259,11 @@ export default function AppLayout() {
         <Toolbar>
           <Box component="img" src="/pmc-logo.png" alt="ID-PMC" sx={{ height: 40 }} />
         </Toolbar>
+        {companyLogo && branding.sidebar && (
+          <Box sx={{ px: 2.5, pb: 1.5, display: "flex", justifyContent: "flex-start" }}>
+            <Box component="img" src={companyLogo} alt={user.company_name ?? ""} sx={{ maxHeight: 44, maxWidth: "100%", objectFit: "contain" }} />
+          </Box>
+        )}
         <Divider />
         <List sx={{ px: 1, pt: 1 }}>
           {items.map((item) => {
@@ -286,12 +298,22 @@ export default function AppLayout() {
           sx={{ borderBottom: "1px solid", borderColor: "divider" }}
         >
           <Toolbar sx={{ justifyContent: "space-between" }}>
-            <Box>
-              <Typography variant="subtitle1" fontWeight={600}>
-                {user.company_name ?? t("common.roles.SUPER_ADMIN")}
-              </Typography>
-              <Chip size="small" label={t(`common.roles.${user.role}`)} color="primary" variant="outlined" />
-            </Box>
+            <Stack direction="row" spacing={1.75} alignItems="center" sx={{ minWidth: 0 }}>
+              {companyLogo && branding.header && (
+                <Box
+                  component="img"
+                  src={companyLogo}
+                  alt={user.company_name ?? ""}
+                  sx={{ height: HEADER_LOGO_HEIGHT[branding.header_size], maxWidth: { xs: 110, sm: 200 }, objectFit: "contain", flexShrink: 0 }}
+                />
+              )}
+              <Box sx={{ minWidth: 0 }}>
+                <Typography variant="subtitle1" fontWeight={600} noWrap>
+                  {user.company_name ?? t("common.roles.SUPER_ADMIN")}
+                </Typography>
+                <Chip size="small" label={t(`common.roles.${user.role}`)} color="primary" variant="outlined" />
+              </Box>
+            </Stack>
             <ButtonBase
               onClick={(e) => setMenuAnchor(e.currentTarget)}
               sx={{ display: "flex", alignItems: "center", gap: 1.5, p: 0.5, borderRadius: 2 }}
@@ -332,6 +354,16 @@ export default function AppLayout() {
           </Toolbar>
         </AppBar>
         <Box component="main" sx={{ flexGrow: 1, p: 3 }}>
+          {/* En-tête des fiches imprimées : masqué à l'écran, affiché par
+              `PrintStyles` à l'impression, quand l'entreprise l'a choisi. */}
+          {companyLogo && branding.print && (
+            <Box className="pmc-print-brand" sx={{ display: "none", alignItems: "center", gap: 2, mb: 1.5, pb: 1, borderBottom: "1px solid #ddd" }}>
+              <Box component="img" src={companyLogo} alt={user.company_name ?? ""} sx={{ height: 36, maxWidth: 180, objectFit: "contain" }} />
+              <Typography variant="subtitle2" fontWeight={700}>
+                {user.company_name}
+              </Typography>
+            </Box>
+          )}
           <UnsavedChangesProvider value={{ register }}>
             <Outlet />
           </UnsavedChangesProvider>

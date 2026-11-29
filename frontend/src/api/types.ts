@@ -18,6 +18,9 @@ export interface Me {
   /** Critères de cohésion réécrits pour l'entreprise : dix libellés, une chaîne
    *  vide gardant le libellé par défaut ; liste vide = tous par défaut. */
   company_cohesion_criteria?: string[];
+  /** Logo de l'entreprise (adresse relative, servie par /media/), ou `null`. */
+  company_logo?: string | null;
+  company_branding?: CompanyBranding | null;
   /** Périmètre affiché pour l'entreprise (voir `utils/displayScope.ts`). */
   company_display_scope?: { nav?: Record<string, string[]>; hidden_views?: string[]; hidden_views_by_role?: Record<string, string[]> };
   department: number | null;
@@ -72,6 +75,8 @@ export interface Company {
   display_scope?: import("@/utils/displayScope").DisplayScope;
   /** Critères de cohésion réécrits : dix libellés ("" = défaut), ou liste vide. */
   cohesion_criteria?: string[];
+  logo?: string | null;
+  branding?: CompanyBranding;
   user_count: number;
   department_count: number;
   created_at: string;
@@ -646,4 +651,14 @@ export interface FeedbackGroup {
   published: boolean;
   averages?: number[];
   comments?: { text_a: string; text_b: string; text_c: string }[];
+}
+
+/** Où le logo de l'entreprise apparaît (voir `backend/apps/core/branding.py`). */
+export interface CompanyBranding {
+  header: boolean;
+  sidebar: boolean;
+  print: boolean;
+  report_cover: boolean;
+  report_pages: boolean;
+  header_size: "small" | "medium" | "large";
 }

@@ -293,7 +293,7 @@ def build_cohesion_report(company, campaign, team, prepared_for):
 
     today = timezone.localdate()
     source = f"ID-PMC, Cohésion d'équipe, {company.name}, {campaign.name} — {len(responses)} avis, édition du {fr_date(today)}"
-    b = Builder(source)
+    b = Builder(source, company=company)
     who = "collaborateurs"
     cover_info = dict(
         label="RAPPORT D'ANALYSE", kicker=f"COHÉSION D'ÉQUIPE · {campaign.name.upper()}",
@@ -608,7 +608,7 @@ def build_relational_report(company, campaign, team, prepared_for):
     coverage = total / possible if possible else None
 
     source = f"ID-PMC, Dynamique relationnelle, {company.name}, {campaign.name} — {total} relations qualifiées, édition du {fr_date(today)}"
-    b = Builder(source)
+    b = Builder(source, company=company)
     cover_info = dict(
         label="RAPPORT D'ANALYSE", kicker=f"DYNAMIQUE RELATIONNELLE · {campaign.name.upper()}",
         eyebrow="CARTOGRAPHIE DES RELATIONS DE L'ORGANISATION" if perimeter.is_org else "CARTOGRAPHIE DES RELATIONS DE L'ÉQUIPE",

@@ -1,0 +1,67 @@
+{
+  "nav": {
+    "branding": "Company logos"
+  },
+  "companyPicker": {
+    "search": "Search a company",
+    "noCompany": "No company matches.",
+    "listFailed": "Unable to load the companies: reload the page."
+  },
+  "branding": {
+    "sectionTitle": "Company logos",
+    "sectionSubtitle": "Upload a company's logo and choose where it appears: in the app, on printed sheets and in PDF reports.",
+    "pickCompany": "Select a company in the list to manage its logo.",
+    "hasLogo": "Logo",
+    "logoTitle": "Logo",
+    "logoAlt": "{{company}} logo",
+    "noLogo": "No logo uploaded",
+    "upload": "Upload a logo",
+    "replace": "Replace the logo",
+    "remove": "Remove the logo",
+    "formats": "PNG, JPEG, WebP or GIF, 2 MB maximum. A transparent PNG at least 400 px wide looks best. Transparent margins are trimmed automatically.",
+    "badType": "Unsupported format ({{type}}): choose a PNG, JPEG, WebP or GIF file. An SVG logo must first be exported to PNG.",
+    "tooBig": "The file is {{size}} MB: 2 MB maximum. Reduce the image and try again.",
+    "uploaded": "Logo saved. The company's users will see it the next time they load a page.",
+    "removed": "Logo removed.",
+    "uploadFailed": "Uploading the logo failed: check your connection and try again.",
+    "saved": "Settings saved. The company's users will see them the next time they load a page.",
+    "saveFailed": "Saving failed: check your connection and try again.",
+    "loadFailed": "Unable to load the company: reload the page.",
+    "placesTitle": "Where to show the logo",
+    "placesHint": "Each placement is switched on separately.",
+    "placesHintNoLogo": "These settings will apply as soon as a logo is uploaded.",
+    "notDefault": "Changed",
+    "size": "Size:",
+    "sizes": {
+      "small": "Small",
+      "medium": "Medium",
+      "large": "Large"
+    },
+    "resetDefaults": "Default settings",
+    "save": "Save settings",
+    "removeTitle": "Remove the logo?",
+    "removeBody": "{{company}}'s logo will disappear from the app, printed sheets and PDF reports. You can upload a new one at any time.",
+    "place": {
+      "header": {
+        "label": "App top bar",
+        "hint": "Next to the company name, on every screen, for all of the company's users."
+      },
+      "sidebar": {
+        "label": "Side menu",
+        "hint": "Below the ID-PMC logo, at the top of the menu."
+      },
+      "print": {
+        "label": "Printed sheets",
+        "hint": "At the top of sheets printed from the app (objectives sheet, Performance ID…)."
+      },
+      "report_cover": {
+        "label": "PDF report cover",
+        "hint": "Top right of the cover page of every report."
+      },
+      "report_pages": {
+        "label": "PDF report page header",
+        "hint": "Next to the ID-PMC logo, at the top of every report page."
+      }
+    }
+  }
+}
