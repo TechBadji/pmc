@@ -22,7 +22,9 @@ import hashlib
 import json
 import logging
 import os
+import stat
 import threading
+import time
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 
@@ -173,11 +175,36 @@ def _prompt(report_title, scope_label, campaign_name, facts):
     )
 
 
-def _cache():
-    # Fichiers partagés par les workers gunicorn du conteneur (un cache en mémoire ne l'est pas).
-    from django.core.cache.backends.filebased import FileBasedCache
+def _cache_dir():
+    # Dossier privé au processus (0700), partagé par les workers gunicorn du conteneur.
+    folder = os.environ.get("REPORTS_AI_CACHE_DIR", "").strip() or os.path.join(os.path.dirname(os.path.abspath(__file__)), ".report_ai_cache")
+    os.makedirs(folder, mode=0o700, exist_ok=True)
+    st = os.lstat(folder)
+    if not stat.S_ISDIR(st.st_mode) or st.st_uid != os.getuid() or st.st_mode & 0o077:
+        raise PermissionError(f"Dossier de cache non sûr : {folder}")
+    return folder
 
-    return FileBasedCache(os.environ.get("REPORTS_AI_CACHE_DIR", "/tmp/pmc-report-ai"), {"TIMEOUT": CACHE_SECONDS, "OPTIONS": {"MAX_ENTRIES": 2000}})
+
+def _cache_get(key):
+    """Synthèse gardée (fichier JSON, jamais pickle) ou None si absente ou périmée."""
+    path = os.path.join(_cache_dir(), key + ".json")
+    try:
+        if time.time() - os.path.getmtime(path) > CACHE_SECONDS:
+            return None
+        with open(path, encoding="utf-8") as f:
+            entry = json.load(f)
+        return entry["provider"], entry["data"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def _cache_set(key, provider, data):
+    folder = _cache_dir()
+    tmp = os.path.join(folder, f".{key}.{os.getpid()}.tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump({"provider": provider, "data": data}, f, ensure_ascii=False)
+    os.replace(tmp, os.path.join(folder, key + ".json"))
 
 
 def _ai_summary(report_title, scope_label, campaign_name, facts):
@@ -185,9 +212,9 @@ def _ai_summary(report_title, scope_label, campaign_name, facts):
     if not names:
         return None
     prompt = _prompt(report_title, scope_label, campaign_name, facts)
-    key = "report-ai:" + hashlib.sha256((SYSTEM + prompt).encode()).hexdigest()
+    key = hashlib.sha256((SYSTEM + prompt).encode()).hexdigest()
     try:
-        cached = _cache().get(key)
+        cached = _cache_get(key)
     except Exception:  # noqa: BLE001 — un cache illisible ne bloque rien
         cached = None
     if cached:
@@ -205,7 +232,7 @@ def _ai_summary(report_title, scope_label, campaign_name, facts):
             continue
         _state.used = provider
         try:
-            _cache().set(key, (provider, data))
+            _cache_set(key, provider, data)
         except Exception:  # noqa: BLE001
             logger.warning("Synthèse non mise en cache", exc_info=True)
         return result

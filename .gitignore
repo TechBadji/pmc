@@ -24,3 +24,4 @@ frontend/vite.config.d.ts
 /tal.js
 .playwright-mcp/
 backups/
+.report_ai_cache/
