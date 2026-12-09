@@ -15,6 +15,9 @@ import { useTranslation } from "react-i18next";
 import { apiClient } from "@/api/client";
 import type { EvaluationCampaign, Paginated } from "@/api/types";
 import { ENPS_COLORS, enpsCategory, enpsReading, type EnpsCategory, type EnpsResults, type EnpsSummary } from "@/utils/enps";
+import { useAppSelector } from "@/app/hooks";
+import { usePeerDirection } from "@/app/peerDirection";
+import EnpsPage from "@/pages/EnpsPage";
 import EnpsDirectionsChart from "./EnpsDirectionsChart";
 import EnpsScaleLegend from "./EnpsScaleLegend";
 
@@ -36,6 +39,9 @@ export default function EnpsBoard({ teamId, orgView }: { teamId: number | ""; or
   const [campaignId, setCampaignId] = useState<number | "">("");
   const [data, setData] = useState<EnpsResults | null>(null);
   const [error, setError] = useState(false);
+  const { user } = useAppSelector((st) => st.auth);
+  const { readOnly: peerReadOnly } = usePeerDirection();
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     apiClient
@@ -58,7 +64,7 @@ export default function EnpsBoard({ teamId, orgView }: { teamId: number | ""; or
       })
       .then((r) => setData(r.data))
       .catch(() => setError(true));
-  }, [campaignId, teamId, orgView]);
+  }, [campaignId, teamId, orgView, reloadKey]);
 
   // Sans équipe choisie, l'entreprise entière (et le détail par direction).
   const wholeCompany = orgView || teamId === "";
@@ -68,6 +74,12 @@ export default function EnpsBoard({ teamId, orgView }: { teamId: number | ""; or
 
   return (
     <Stack spacing={2.5}>
+      {/* Le directeur répond lui-même : le formulaire de la campagne en cours vient en tête, les résultats suivent. */}
+      {user?.role === "MANAGER" && !peerReadOnly && (
+        <Paper elevation={0} className="pmc-no-print" sx={{ p: { xs: 2, md: 3 }, border: "1px solid", borderColor: "divider" }}>
+          <EnpsPage onSaved={() => setReloadKey((k) => k + 1)} />
+        </Paper>
+      )}
       <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap" useFlexGap>
         <TextField
           select

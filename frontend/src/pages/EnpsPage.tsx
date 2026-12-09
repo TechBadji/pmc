@@ -8,7 +8,7 @@ import { ENPS_COLORS, enpsCategory, type EnpsAnswer } from "@/utils/enps";
 
 /** eNPS côté collaborateur : une note de 0 à 10 et un commentaire, une
  *  réponse par campagne, modifiable tant que la campagne est ouverte. */
-export default function EnpsPage() {
+export default function EnpsPage({ onSaved }: { onSaved?: () => void } = {}) {
   const { t } = useTranslation();
   const [campaigns, setCampaigns] = useState<EvaluationCampaign[]>([]);
   const [campaignId, setCampaignId] = useState<number | "">("");
@@ -69,6 +69,7 @@ export default function EnpsPage() {
       setAnswers((prev) => [r.data, ...prev.filter((x) => x.id !== r.data.id)]);
       setSaved(true);
       setDirty(false);
+      onSaved?.();
     } catch (err: any) {
       const d = err?.response?.data;
       const detail = d && typeof d === "object" ? Object.values(d).flat().join(" ") : "";

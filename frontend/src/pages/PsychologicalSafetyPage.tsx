@@ -11,7 +11,7 @@ import { PSI_DIMENSIONS } from "@/utils/psychologicalSafety";
  * sa propre équipe et, séparément, sur son organisation — une réponse par
  * campagne et par portée. Qui n'est rattaché à aucune direction ne répond que
  * sur l'organisation. Anonyme : seule la moyenne est lue par l'encadrement. */
-export default function PsychologicalSafetyPage() {
+export default function PsychologicalSafetyPage({ onSaved }: { onSaved?: () => void } = {}) {
   const { t } = useTranslation();
   const { user } = useAppSelector((s) => s.auth);
   const [campaigns, setCampaigns] = useState<EvaluationCampaign[]>([]);
@@ -75,6 +75,7 @@ export default function PsychologicalSafetyPage() {
       setResponses((prev) => [r.data, ...prev.filter((x) => x.id !== r.data.id)]);
       setSaved(true);
       setDirty(false);
+      onSaved?.();
     } catch (err: any) {
       const d = err?.response?.data;
       const detail = d && typeof d === "object" ? Object.values(d).flat().join(" ") : "";

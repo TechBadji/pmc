@@ -1,5 +1,4 @@
-import AddOutlinedIcon from "@mui/icons-material/AddOutlined";
-import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
+import { Alert, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
 import { useEffect, useState } from "react";
 import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer, Tooltip as RechartsTooltip } from "recharts";
@@ -50,7 +49,6 @@ export default function PsychologicalSafetyBoard({
   const [error, setError] = useState(false);
   const { user } = useAppSelector((s) => s.auth);
   const { readOnly: peerReadOnly } = usePeerDirection();
-  const [entryOpen, setEntryOpen] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [orgVersion, setOrgVersion] = useState<OrgVersion>(storedOrgVersion);
   const [previous, setPrevious] = useState<{ summary: PsiSummary; name: string } | null>(null);
@@ -201,6 +199,12 @@ export default function PsychologicalSafetyBoard({
 
   return (
     <Stack spacing={2.5}>
+      {/* Le directeur répond lui-même : le formulaire de la campagne en cours vient en tête, les résultats suivent. */}
+      {user?.role === "MANAGER" && !peerReadOnly && (
+        <Paper elevation={0} className="pmc-no-print" sx={{ p: { xs: 2, md: 3 }, border: "1px solid", borderColor: "divider" }}>
+          <PsychologicalSafetyPage onSaved={() => setReloadKey((k) => k + 1)} />
+        </Paper>
+      )}
       <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap" useFlexGap>
         <TextField select size="small" label={t("psi.campaign")} value={campaignId} onChange={(e) => setCampaignId(Number(e.target.value))} sx={{ minWidth: 260 }}>
           {campaigns.map((c) => (
@@ -218,18 +222,6 @@ export default function PsychologicalSafetyBoard({
               {t("psi.dash.source.organisation")}
             </ToggleButton>
           </ToggleButtonGroup>
-        )}
-        {user?.role === "MANAGER" && !peerReadOnly && (
-          <Button
-            size="small"
-            variant="contained"
-            color="secondary"
-            startIcon={<AddOutlinedIcon />}
-            onClick={() => setEntryOpen(true)}
-            sx={{ fontWeight: 700, px: 2, boxShadow: 3, "&:hover": { boxShadow: 6 } }}
-          >
-            {t("teamBoard.newEntry")}
-          </Button>
         )}
         {summary && (
           <Typography variant="body2" color="text.secondary">
@@ -326,30 +318,6 @@ export default function PsychologicalSafetyBoard({
           )}
         </>
       )}
-      <Dialog
-        open={entryOpen}
-        onClose={() => {
-          setEntryOpen(false);
-          setReloadKey((k) => k + 1);
-        }}
-        fullWidth
-        maxWidth="md"
-      >
-        <DialogTitle>{t("psi.navLabel")}</DialogTitle>
-        <DialogContent>
-          <PsychologicalSafetyPage />
-        </DialogContent>
-        <DialogActions>
-          <Button
-            onClick={() => {
-              setEntryOpen(false);
-              setReloadKey((k) => k + 1);
-            }}
-          >
-            {t("common.close")}
-          </Button>
-        </DialogActions>
-      </Dialog>
     </Stack>
   );
 }
