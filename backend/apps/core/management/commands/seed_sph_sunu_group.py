@@ -75,7 +75,8 @@ class Command(BaseCommand):
                 n += 1
 
         for user in users:
-            if user.avatar:
+            # Les vraies photos des dirigeants (`<login>_photo`, hors dépôt) sont gardées.
+            if user.avatar and "_photo" not in user.avatar.name:
                 user.avatar.delete(save=True)
 
         if not EvaluationCampaign.objects.filter(company=company, name=CAMPAIGN_NAME).exists():
@@ -94,8 +95,10 @@ class Command(BaseCommand):
         if user is None:
             user = User(email=f"{login.lower()}@{company.slug}.pmc.local", generated_login=login)
         user.set_password(PASSWORD)
-        user.first_name, user.last_name = login, ""
-        user.role, user.position = role, position
+        # Noms réels et postes posés hors dépôt (dirigeants) : on ne les écrase pas.
+        if not user.first_name or user.first_name == login:
+            user.first_name, user.last_name, user.position = login, "", position
+        user.role = role
         user.company, user.department, user.manager = company, department, manager
         user.must_change_password = False
         user.is_active = True
