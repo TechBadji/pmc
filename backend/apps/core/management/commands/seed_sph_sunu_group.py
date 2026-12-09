@@ -22,7 +22,7 @@ from apps.core.models import Company, Department, User
 from apps.core.text_utils import slugify_company
 from apps.evaluations.models import EvaluationCampaign
 
-COMPANY_NAME = "SPH SUNU GROUP"
+COMPANY_NAME = "SPH DGD SUNU GROUP"  # renommée le 2026-12-09 (ex-SPH SUNU GROUP)
 CEO_LOGIN = "CEOSPH"
 CEO_POSITION = "Directeur Général Délégué"
 PASSWORD = "123456"
