@@ -1,6 +1,6 @@
 """
 Jeu de démonstration « SUNU Bank Sénégal » : un CEO (login CEOSBS), dix
-directions conduites chacune par un directeur (DIR1…DIR10) et soixante-dix
+directions conduites chacune par un directeur (SBSDIR1…SBSDIR10, ex-DIR renommés le 2026-12-09) et soixante-dix
 collaborateurs génériques SBS1…SBS70 — huit dans chacune des cinq premières
 directions, six dans chacune des cinq suivantes.
 
@@ -17,7 +17,7 @@ et les anciennetés des tableaux de bord (« Aperçu de l'Équipe Dirigeante »
 du CEO, aperçu de l'équipe de chaque directeur). Une date déjà renseignée
 n'est pas écrasée.
 
-Les logins DIR1…DIR10 et SBS1…SBS70 doivent être libres : `generated_login`
+Les logins SBSDIR1…SBSDIR10 et SBS1…SBS70 doivent être libres : `generated_login`
 est unique sur toute la plateforme. Les collaborateurs s'appelaient EMP1…EMP70
 jusqu'au 2026-10-10 : la plage EMP a été cédée à SOCIUM (`seed_socium`) par
 `rename_aig_emp_accounts --company "SUNU Bank Sénégal" --new-prefix SBS`.
@@ -57,8 +57,8 @@ LEGACY_CAMPAIGN = "Année 2026"
 
 # code, nom, effectif hors directeur. Les collaborateurs sont numérotés à la
 # suite : SBS1…SBS8 dans la première direction, SBS9…SBS16 dans la deuxième,
-# et ainsi de suite. Le directeur porte le rang de sa direction : DIR1 pour la
-# première, DIR10 pour la dernière. Toute nouvelle direction s'ajoute EN FIN de
+# et ainsi de suite. Le directeur porte le rang de sa direction : SBSDIR1 pour la
+# première, SBSDIR10 pour la dernière. Toute nouvelle direction s'ajoute EN FIN de
 # liste, sans quoi les logins existants changeraient de direction.
 DEPARTMENTS = [
     ("DCO", "Direction Commerciale", 8),
@@ -79,16 +79,16 @@ EMPLOYEE_COUNT = sum(size for _code, _name, size in DEPARTMENTS)
 # (`UserSerializer.validate`). Profils volontairement variés, de 43 à
 # 54 ans, pour que le tableau comparatif ait quelque chose à montrer.
 DIRECTOR_DATES = {
-    "DIR1": (date(1974, 3, 12), date(1998, 9, 1), date(2010, 2, 1), date(2019, 1, 1)),
-    "DIR2": (date(1979, 7, 25), date(2003, 10, 1), date(2015, 4, 1), date(2021, 9, 1)),
-    "DIR3": (date(1971, 11, 5), date(1996, 1, 15), date(2006, 6, 1), date(2014, 3, 1)),
-    "DIR4": (date(1983, 5, 18), date(2007, 9, 1), date(2018, 1, 8), date(2023, 2, 1)),
-    "DIR5": (date(1981, 1, 30), date(2005, 3, 1), date(2012, 9, 3), date(2020, 6, 1)),
-    "DIR6": (date(1977, 6, 8), date(2001, 10, 1), date(2013, 5, 2), date(2018, 4, 1)),
-    "DIR7": (date(1980, 12, 19), date(2005, 1, 10), date(2011, 3, 1), date(2022, 1, 3)),
-    "DIR8": (date(1985, 4, 2), date(2009, 9, 1), date(2016, 10, 3), date(2021, 5, 3)),
-    "DIR9": (date(1973, 8, 27), date(1997, 11, 3), date(2009, 1, 5), date(2015, 9, 1)),
-    "DIR10": (date(1982, 2, 14), date(2006, 7, 3), date(2019, 2, 4), date(2024, 1, 2)),
+    "SBSDIR1": (date(1974, 3, 12), date(1998, 9, 1), date(2010, 2, 1), date(2019, 1, 1)),
+    "SBSDIR2": (date(1979, 7, 25), date(2003, 10, 1), date(2015, 4, 1), date(2021, 9, 1)),
+    "SBSDIR3": (date(1971, 11, 5), date(1996, 1, 15), date(2006, 6, 1), date(2014, 3, 1)),
+    "SBSDIR4": (date(1983, 5, 18), date(2007, 9, 1), date(2018, 1, 8), date(2023, 2, 1)),
+    "SBSDIR5": (date(1981, 1, 30), date(2005, 3, 1), date(2012, 9, 3), date(2020, 6, 1)),
+    "SBSDIR6": (date(1977, 6, 8), date(2001, 10, 1), date(2013, 5, 2), date(2018, 4, 1)),
+    "SBSDIR7": (date(1980, 12, 19), date(2005, 1, 10), date(2011, 3, 1), date(2022, 1, 3)),
+    "SBSDIR8": (date(1985, 4, 2), date(2009, 9, 1), date(2016, 10, 3), date(2021, 5, 3)),
+    "SBSDIR9": (date(1973, 8, 27), date(1997, 11, 3), date(2009, 1, 5), date(2015, 9, 1)),
+    "SBSDIR10": (date(1982, 2, 14), date(2006, 7, 3), date(2019, 2, 4), date(2024, 1, 2)),
 }
 # Intitulé de poste du directeur : c'est lui que l'« Aperçu de l'Équipe
 # Dirigeante » affiche sous chaque photo, dans une pastille étroite qui coupe
@@ -128,7 +128,7 @@ def employee_dates(number):
 
 
 class Command(BaseCommand):
-    help = "Crée l'entreprise de démonstration SUNU Bank Sénégal (CEO CEOSBS, 10 directions, DIR1…DIR10, SBS1…SBS70)."
+    help = "Crée l'entreprise de démonstration SUNU Bank Sénégal (CEO CEOSBS, 10 directions, SBSDIR1…SBSDIR10, SBS1…SBS70)."
 
     @transaction.atomic
     def handle(self, *args, **options):
@@ -161,7 +161,7 @@ class Command(BaseCommand):
         directors = []
         for rank, department in enumerate(departments, start=1):
             director = self._account(
-                company, f"DIR{rank}", role=User.Role.MANAGER, position=DIRECTOR_POSITIONS[department.code],
+                company, f"SBSDIR{rank}", role=User.Role.MANAGER, position=DIRECTOR_POSITIONS[department.code],
                 initials=f"D{rank}", department=department, manager=ceo,
             )
             if department.manager_id != director.id:

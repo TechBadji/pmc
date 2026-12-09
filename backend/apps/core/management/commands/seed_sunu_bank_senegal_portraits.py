@@ -29,8 +29,8 @@ from apps.core.models import Company, User
 COMPANY_NAME = "SUNU Bank Sénégal"
 PORTRAITS = Path(__file__).resolve().parent.parent / "portraits"
 LOGINS = (
-    ["CEOSBS"] + [f"DIR{n}" for n in range(1, 6)] + [f"SBS{n}" for n in range(1, 41)]
-    + [f"DIR{n}" for n in range(6, 11)] + [f"SBS{n}" for n in range(41, 71)]
+    ["CEOSBS"] + [f"SBSDIR{n}" for n in range(1, 6)] + [f"SBS{n}" for n in range(1, 41)]
+    + [f"SBSDIR{n}" for n in range(6, 11)] + [f"SBS{n}" for n in range(41, 71)]
 )
 # S3GrMiUhpNU (dossier employees) est écarté : même visage que kXmKqYOGA4Y.
 # Les deux derniers portraits féminins viennent du dossier sunu.

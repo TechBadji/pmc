@@ -1,6 +1,6 @@
 """
 Jeu de démonstration « DSI—SENELEC-2026 » : un CEO (CEOSEN) et 100
-collaborateurs EMP1…EMP100 rattachés directement à l'entreprise, sans
+collaborateurs SEN1…SEN100 (ex-EMP, renommés le 2026-12-09) rattachés directement à l'entreprise, sans
 direction intermédiaire, tous avec une photo de portrait.
 
 La plage EMP1…EMP60 a été libérée au préalable par
@@ -25,7 +25,7 @@ from apps.evaluations.models import EvaluationCampaign
 
 COMPANY_NAME = "DSI—SENELEC-2026"
 CEO_LOGIN = "CEOSEN"
-EMPLOYEE_PREFIX = "EMP"
+EMPLOYEE_PREFIX = "SEN"  # EMP libérés le 2026-12-09 pour SPH SUNU GROUP
 EMPLOYEE_COUNT = 100
 PASSWORD = "123456"
 CAMPAIGN_NAME = "Novembre 2026"
