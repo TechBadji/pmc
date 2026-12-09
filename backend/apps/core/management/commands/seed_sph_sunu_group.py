@@ -1,5 +1,5 @@
 """
-Jeu de démonstration « SPH SUNU GROUP » : un CEO (CEOSPH, Directeur Général
+Jeu de démonstration « SPH SUNU GROUP » : un CEO (DGDSPH, Directeur Général
 Délégué), trois directions conduites chacune par un directeur (DIR1…DIR3) et
 six collaborateurs par direction (EMP1…EMP18), mot de passe 123456, sans photo,
 campagne « Décembre 2026 ».
@@ -23,7 +23,7 @@ from apps.core.text_utils import slugify_company
 from apps.evaluations.models import EvaluationCampaign
 
 COMPANY_NAME = "SPH DGD SUNU GROUP"  # renommée le 2026-12-09 (ex-SPH SUNU GROUP)
-CEO_LOGIN = "CEOSPH"
+CEO_LOGIN = "DGDSPH"  # ex-CEOSPH, renommé le 2026-12-09
 CEO_POSITION = "Directeur Général Délégué"
 PASSWORD = "123456"
 PER_DIRECTION = 6
@@ -41,7 +41,7 @@ DIRECTIONS = [
 
 
 class Command(BaseCommand):
-    help = "Crée l'entreprise de démonstration SPH SUNU GROUP (CEO CEOSPH, DIR1…DIR3, EMP1…EMP18)."
+    help = "Crée l'entreprise de démonstration SPH SUNU GROUP (CEO DGDSPH, DIR1…DIR3, EMP1…EMP18)."
 
     @transaction.atomic
     def handle(self, *args, **options):
