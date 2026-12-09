@@ -10,6 +10,7 @@ Rapports PDF des rubriques d'équipe :
 Même mise en page que les autres rapports (briques de `feedforward_report`).
 """
 from collections import Counter, defaultdict
+from decimal import ROUND_HALF_UP, Decimal
 
 from django.utils import timezone
 from reportlab.lib.units import mm
@@ -72,6 +73,15 @@ def _psi_summary(rows):
     return {"n": n, "items": items, "low": low, "dims": dims, "global": sum(dims.values()) / 4}
 
 
+PSI_GLOBAL_GRID = "indice global lu au dixième : 1 à 3 fragile ; 3,1 à 3,9 perfectible ; 4 et plus solide"
+
+
+def psi_global_level(score):
+    """Grille du cabinet pour l'indice global (arrondi commercial au dixième : 3,05 → 3,1)."""
+    tenth = float(Decimal(str(score)).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
+    return "solide" if tenth >= 4 else "perfectible" if tenth >= 3.1 else "fragile"
+
+
 def psi_level(score):
     return "fragile" if score < 2.5 else "à consolider" if score < 3.25 else "solide" if score < 4 else "forte"
 
@@ -112,14 +122,15 @@ def build_psi_report(company, campaign, team, prepared_for):
     delta = s["global"] - prev["global"] if prev else None
     ai = strategic_summary("Psychological Safety Index (PSI)", scope.label, campaign.name, {
         "grille_du_cabinet": {"dimensions": {DIMENSION_NAME[k]: f"{DIMENSION_TITLE[k]} — {DIMENSION_QUESTION[k]}" for k in PSI_DIMENSIONS},
-                              "lecture": "moins de 2,5 fragile ; 2,5 à 3,25 à consolider ; 3,25 à 4 solide ; 4 et plus forte", "avis_bas": "notes de 1 ou 2"},
+                              "lecture_indice_global": PSI_GLOBAL_GRID,
+                              "lecture_dimensions": "moins de 2,5 fragile ; 2,5 à 3,25 à consolider ; 3,25 à 4 solide ; 4 et plus forte", "avis_bas": "notes de 1 ou 2"},
         "anonymat": f"réponses anonymes, publiées à partir de {threshold} répondants",
         "repondants": s["n"], "effectif": headcount, "indice_global": round(s["global"], 2),
         "dimensions": {DIMENSION_NAME[k]: round(v, 2) for k, v in s["dims"].items()},
         "affirmations": [{"texte": statements[i], "moyenne": round(s["items"][i], 2), "avis_bas_pct": round(100 * s["low"][i])} for i in range(12)],
         "historique": {c.name: {"global": round(h["global"], 2), **{DIMENSION_NAME[k]: round(h["dims"][k], 2) for k in PSI_DIMENSIONS}} for c, h in history},
     })
-    b.h1("Synthèse exécutive", ai.headline if ai else (f"Une sécurité psychologique {psi_level(s['global'])}, portée par « {DIMENSION_TITLE[strongest_dim[0]]} »"))
+    b.h1("Synthèse exécutive", ai.headline if ai else (f"Une sécurité psychologique {psi_global_level(s['global'])}, portée par « {DIMENSION_TITLE[strongest_dim[0]]} »"))
     b.kpis([(f"{fmt_num(s['global'], 2)} / 5", "indice PSI global"), (fmt_pct(pct(s["n"], headcount)) if headcount else str(s["n"]), f"de participation ({s['n']} répondants)"),
             (fmt_num(strongest_dim[1], 2), f"dimension la plus forte : {DIMENSION_NAME[strongest_dim[0]]}"),
             (fmt_num(weakest_dim[1], 2), f"dimension la plus faible : {DIMENSION_NAME[weakest_dim[0]]}"),
@@ -129,7 +140,7 @@ def build_psi_report(company, campaign, team, prepared_for):
     else:
         worst_items = sorted(range(12), key=lambda i: s["items"][i])[:3]
         b.bullets([
-            f"<b>Niveau d'ensemble.</b> Indice de {fmt_num(s['global'], 2)} sur 5 : sécurité psychologique <b>{psi_level(s['global'])}</b>.",
+            f"<b>Niveau d'ensemble.</b> Indice de {fmt_num(s['global'], 2)} sur 5 : sécurité psychologique <b>{psi_global_level(s['global'])}</b>.",
             f"<b>Point d'appui.</b> « {DIMENSION_TITLE[strongest_dim[0]]} » ({fmt_num(strongest_dim[1], 2)}).",
             f"<b>Fragilité.</b> « {DIMENSION_TITLE[weakest_dim[0]]} » ({fmt_num(weakest_dim[1], 2)}) — {escape(DIMENSION_QUESTION[weakest_dim[0]])}",
             "<b>Affirmations les moins partagées.</b> " + " ; ".join(f"« {escape(statements[i][:90])}{'…' if len(statements[i]) > 90 else ''} » ({fmt_num(s['items'][i], 2)})" for i in worst_items) + ".",

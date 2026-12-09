@@ -18,12 +18,14 @@ export function dimensionReading(score: number): PsiReading {
   return "priority";
 }
 
-/** Seuils de lecture de l'indice global : en dessous du dernier, « fragile ». */
-export const GLOBAL_THRESHOLDS = { solid: 4.2, improvable: 3.5 } as const;
+/** Grille du cabinet pour l'indice global, lue sur l'indice arrondi au dixième :
+ * 1 à 3 fragile ; 3,1 à 3,9 perfectible ; 4 et plus solide. */
+export const GLOBAL_THRESHOLDS = { solid: 4, improvable: 3.1 } as const;
 
 export function globalReading(score: number): "solid" | "improvable" | "fragile" {
-  if (score >= GLOBAL_THRESHOLDS.solid) return "solid";
-  if (score >= GLOBAL_THRESHOLDS.improvable) return "improvable";
+  const tenth = Math.round(score * 10 + 1e-9) / 10;
+  if (tenth >= GLOBAL_THRESHOLDS.solid) return "solid";
+  if (tenth >= GLOBAL_THRESHOLDS.improvable) return "improvable";
   return "fragile";
 }
 

@@ -247,7 +247,9 @@ def _psi(scope, campaign, f):
     dims = sorted(f["dimensions"].items(), key=lambda kv: kv[1])
     weak, strong = dims[0], dims[-1]
     items = sorted(f["affirmations"], key=lambda a: a["moyenne"])
-    level = "fragile" if g < 2.5 else "à consolider" if g < 3.25 else "solide" if g < 4 else "forte"
+    from apps.teams.team_reports import psi_global_level
+
+    level = psi_global_level(g)
     hist = list((f.get("historique") or {}).items())
     headline = (f"Une sécurité psychologique {level}, freinée par la dimension « {weak[0]} »" if strong[1] - weak[1] >= 0.5
                 else f"Une sécurité psychologique {level} et homogène sur les quatre dimensions")
@@ -255,8 +257,8 @@ def _psi(scope, campaign, f):
         ("Un climat de sécurité psychologique " + level, [
             f"L'indice global de sécurité psychologique de {scope} s'établit à {n(g)} sur 5, sur la base de {plural(f['repondants'], 'répondant')} "
             f"pour un effectif de {f['effectif']}. Ce niveau, qualifié de {level}, signifie que les collaborateurs "
-            + ("se sentent largement libres de prendre des risques interpersonnels : poser une question, signaler une erreur, contredire." if g >= 4 else
-               "prennent ces risques de façon sélective, selon les sujets et les interlocuteurs." if g >= 3.25 else
+            + ("se sentent largement libres de prendre des risques interpersonnels : poser une question, signaler une erreur, contredire." if level == "solide" else
+               "prennent ces risques de façon sélective, selon les sujets et les interlocuteurs." if level == "perfectible" else
                "hésitent encore à exposer leurs doutes, leurs erreurs ou leurs désaccords.")
             + small_sample_caveat(f["repondants"])]),
         ("Un écart entre dimensions qui oriente l'action", [

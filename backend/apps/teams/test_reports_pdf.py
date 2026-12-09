@@ -1,6 +1,6 @@
 from datetime import date
 
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 from rest_framework.test import APIClient
 
 from apps.core.models import Company, Department, PerformanceProfile, User
@@ -149,3 +149,14 @@ class ReportJobTests(ReportPdfTests):
     def test_job_checks_rights_before_starting(self):
         refused = self.client_for(self.members[0]).post("/api/reports/jobs/", {"campaign": self.c2.id, "kind": "id3a"}, format="json", HTTP_HOST="localhost")
         self.assertEqual(refused.status_code, 403)
+
+
+class PsiGlobalGridTests(SimpleTestCase):
+    """Grille du cabinet (2026-12-09) : 1 à 3 fragile ; 3,1 à 3,9 perfectible ; 4 et plus solide."""
+
+    def test_bands_read_on_the_tenth(self):
+        from apps.teams.team_reports import psi_global_level
+
+        for score, level in [(1, "fragile"), (3.0, "fragile"), (3.04, "fragile"), (3.05, "perfectible"), (3.1, "perfectible"),
+                             (3.9, "perfectible"), (3.94, "perfectible"), (3.95, "solide"), (4, "solide"), (5, "solide")]:
+            self.assertEqual(psi_global_level(score), level, score)
