@@ -1,17 +1,17 @@
 {
   "committee": {
     "scopeTeam": "My team",
-    "scopeCommittee": "Leadership committee",
-    "title": "Leadership committee relationship dynamic",
+    "scopeCommittee": "{{company}} committee",
+    "title": "{{company}} committee relationship dynamic",
     "introManager": "Rate your working relationship with each of the other directors and with the CEO. Only the CEO reads these views, to build the synthesis.",
     "introCeo": "Rate your relationship with each of your directors. Each director rates their relationships with peers and with you: the synthesis below compares both views.",
     "myRelations": "My relationships within the committee",
     "progress": "{{n}} of {{total}} relationship(s) rated",
     "toQualify": "To rate",
     "saveFailed": "Your choice was not saved. Try again; if the error persists, reload the page.",
-    "loadFailed": "Unable to load the leadership committee.",
-    "notMember": "You are not part of your company's leadership committee: this tab does not apply to you.",
-    "alone": "The leadership committee has only one member: there is no relationship to rate yet.",
+    "loadFailed": "Unable to load the {{company}} committee.",
+    "notMember": "You are not part of the {{company}} committee: this tab does not apply to you.",
+    "alone": "The {{company}} committee has only one member: there is no relationship to rate yet.",
     "quality": {
       "EXCELLENT": "Excellent",
       "CORRECT": "Fair",

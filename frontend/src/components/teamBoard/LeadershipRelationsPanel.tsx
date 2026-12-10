@@ -68,6 +68,7 @@ export default function LeadershipRelationsPanel() {
   const { t } = useTranslation();
   const [data, setData] = useState<Payload | null>(null);
   const me = useAppSelector((st) => st.auth.user?.id ?? null);
+  const company = useAppSelector((st) => st.auth.user?.company_name ?? "");
   const [error, setError] = useState<"load" | "forbidden" | null>(null);
   const [saveError, setSaveError] = useState(false);
   const [busy, setBusy] = useState<number | null>(null);
@@ -131,12 +132,12 @@ export default function LeadershipRelationsPanel() {
     }
   }
 
-  if (error === "forbidden") return <Alert severity="info">{t("committee.notMember")}</Alert>;
-  if (error) return <Alert severity="error">{t("committee.loadFailed")}</Alert>;
+  if (error === "forbidden") return <Alert severity="info">{t("committee.notMember", { company })}</Alert>;
+  if (error) return <Alert severity="error">{t("committee.loadFailed", { company })}</Alert>;
   if (!data || me === null) return <LinearProgress />;
 
   const others = data.members.filter((m) => m.id !== me);
-  if (others.length === 0) return <Alert severity="info">{t("committee.alone")}</Alert>;
+  if (others.length === 0) return <Alert severity="info">{t("committee.alone", { company })}</Alert>;
   const mine = others.filter((m) => view(me, m.id)).length;
   const ceos = data.members.filter((m) => m.role === "COMPANY_ADMIN");
   const directors = data.members.filter((m) => m.role === "MANAGER");
@@ -197,7 +198,7 @@ export default function LeadershipRelationsPanel() {
     <Stack spacing={3}>
       <Paper elevation={0} sx={{ p: { xs: 2, md: 3 }, border: "1px solid", borderColor: "divider" }}>
         <Typography variant="h6" fontWeight={800}>
-          {t("committee.title")}
+          {t("committee.title", { company })}
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 2 }}>
           {t(data.can_read_all ? "committee.introCeo" : "committee.introManager")}

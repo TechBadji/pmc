@@ -860,7 +860,7 @@ export default function CohesionFormPage() {
         {view === "relationship" && (isCompanyAdmin || user?.role === "MANAGER") && !peerReadOnly && (
           <ToggleButtonGroup size="small" exclusive color="primary" value={relScope} onChange={(_, v) => v && setRelScope(v)} sx={{ height: 40 }}>
             <ToggleButton value="team" sx={{ fontWeight: 700, textTransform: "none", px: 2 }}>{t("committee.scopeTeam")}</ToggleButton>
-            <ToggleButton value="committee" sx={{ fontWeight: 700, textTransform: "none", px: 2 }}>{t("committee.scopeCommittee")}</ToggleButton>
+            <ToggleButton value="committee" sx={{ fontWeight: 700, textTransform: "none", px: 2 }}>{t("committee.scopeCommittee", { company: user?.company_name ?? "" })}</ToggleButton>
           </ToggleButtonGroup>
         )}
 
