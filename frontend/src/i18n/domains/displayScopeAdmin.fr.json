@@ -1,0 +1,11 @@
+{
+  "nav": {
+    "displayScopeAdmin": "Gestion des rubriques"
+  },
+  "displayScopeAdmin": {
+    "sectionTitle": "Gestion des rubriques",
+    "sectionSubtitle": "Choisissez une entreprise, puis les rubriques et sous-rubriques à y autoriser, par rôle, par fonction ou par personne.",
+    "pickCompany": "Sélectionnez une entreprise dans la liste pour régler ses rubriques.",
+    "custom": "Personnalisé"
+  }
+}

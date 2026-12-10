@@ -64,10 +64,12 @@ function toProfile(draft: ProfileDraft, catalog: CatalogItem[]): ScopeProfile {
  * montrées dans une entreprise — par rôle, par fonction, ou pour une personne.
  * Le plus précis l'emporte : personne, puis fonction, puis rôle. Sert à cadrer
  * une démonstration ou un déploiement ; n'accorde ni ne retire aucun droit. */
-export default function CompanyDisplayScopePage() {
+export default function CompanyDisplayScopePage(props: { companyId?: string; embedded?: boolean; onSaved?: (c: Company) => void } = {}) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { companyId } = useParams();
+  const params = useParams();
+  const companyId = props.companyId ?? params.companyId;
+  const embedded = !!props.embedded;
   const { user } = useAppSelector((s) => s.auth);
   const [company, setCompany] = useState<Company | null>(null);
   const [people, setPeople] = useState<UserRecord[]>([]);
@@ -170,6 +172,7 @@ export default function CompanyDisplayScopePage() {
       setCompany(r.data);
       setDraft(toDraft(r.data.display_scope ?? {}));
       setSaved(true);
+      props.onSaved?.(r.data);
     } catch (err: any) {
       const detail = err?.response?.data?.display_scope;
       setError(Array.isArray(detail) ? detail.join(" ") : t("displayScope.saveFailed"));
@@ -356,7 +359,7 @@ export default function CompanyDisplayScopePage() {
           {error && <Alert severity="error">{error}</Alert>}
           {saved && <Alert severity="success">{t("displayScope.saved")}</Alert>}
           <Stack direction="row" justifyContent="flex-end" spacing={1.5}>
-            <Button onClick={() => navigate("/companies")}>{t("displayScope.back")}</Button>
+            {!embedded && <Button onClick={() => navigate("/companies")}>{t("displayScope.back")}</Button>}
             <Button variant="contained" onClick={handleSave} disabled={saving}>
               {t("displayScope.save")}
             </Button>

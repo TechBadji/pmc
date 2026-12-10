@@ -1,0 +1,11 @@
+{
+  "nav": {
+    "displayScopeAdmin": "Section management"
+  },
+  "displayScopeAdmin": {
+    "sectionTitle": "Section management",
+    "sectionSubtitle": "Pick a company, then the sections and sub-sections to allow there, by role, by position or per person.",
+    "pickCompany": "Select a company in the list to set its sections.",
+    "custom": "Customised"
+  }
+}

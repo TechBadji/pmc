@@ -21,7 +21,8 @@ export interface NavItem {
     | "insights"
     | "online"
     | "archive"
-    | "image";
+    | "image"
+    | "visibility";
 }
 
 export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
@@ -29,6 +30,7 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     { labelKey: "nav.dashboard", path: "/", icon: "dashboard" },
     { labelKey: "nav.companies", path: "/companies", icon: "business" },
     { labelKey: "nav.platformUsers", path: "/platform-users", icon: "groups" },
+    { labelKey: "nav.displayScopeAdmin", path: "/display-scope", icon: "visibility" },
     { labelKey: "nav.skillMatrices", path: "/skills-admin", icon: "school" },
     { labelKey: "nav.psychologicalSafety", path: "/psychological-safety-review", icon: "insights" },
     { labelKey: "nav.cohesionCriteria", path: "/cohesion-criteria", icon: "hub" },
