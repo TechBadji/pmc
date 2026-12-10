@@ -146,14 +146,26 @@ export default function AppLayout() {
     navigate("/login", { replace: true });
   }
 
+  // Le changement de page attend que le menu soit refermé : ces pages se
+  // chargent à la demande, et le chargement suspendait l'animation de
+  // fermeture, qui ne s'achevait jamais. Le calque transparent du menu restait
+  // alors posé sur toute la page et avalait chaque clic.
+  const menuTargetRef = useRef<string | null>(null);
+
   function handleProfile() {
+    menuTargetRef.current = "/profile";
     setMenuAnchor(null);
-    requestNavigation("/profile");
   }
 
   function handleSettings() {
+    menuTargetRef.current = "/settings";
     setMenuAnchor(null);
-    requestNavigation("/settings");
+  }
+
+  function handleMenuExited() {
+    const path = menuTargetRef.current;
+    menuTargetRef.current = null;
+    if (path) requestNavigation(path);
   }
 
   // Garde "modifications non enregistrées" : la page en cours d'édition se
@@ -335,7 +347,7 @@ export default function AppLayout() {
                 {(user.full_name || user.email).charAt(0).toUpperCase()}
               </Avatar>
             </ButtonBase>
-            <Menu anchorEl={menuAnchor} open={!!menuAnchor} onClose={() => setMenuAnchor(null)}>
+            <Menu anchorEl={menuAnchor} open={!!menuAnchor} onClose={() => setMenuAnchor(null)} TransitionProps={{ onExited: handleMenuExited }}>
               <MenuItem onClick={handleProfile}>
                 <PersonOutlineIcon fontSize="small" sx={{ mr: 1.5 }} />
                 {t("nav.myProfile")}
