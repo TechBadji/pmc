@@ -184,8 +184,9 @@ export default function LogsPage() {
         aria-live="polite"
         sx={{
           position: "absolute",
-          width: 1,
-          height: 1,
+          // En chaînes : un nombre de 0 à 1 vaut une fraction dans `sx` (1 = 100 %), et non un pixel.
+          width: "1px",
+          height: "1px",
           overflow: "hidden",
           clip: "rect(0 0 0 0)",
         }}

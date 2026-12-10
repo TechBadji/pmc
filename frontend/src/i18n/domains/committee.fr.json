@@ -41,5 +41,10 @@
     "resetTitle": "Réinitialiser vos choix ?",
     "resetConfirm": "Vos {{n}} relation(s) qualifiée(s) repasseront « à qualifier ». Vous pourrez ensuite tout requalifier.",
     "cancel": "Annuler"
+  },
+  "logs": {
+    "categories": {
+      "leadership_relationship": "Comité de direction"
+    }
   }
 }

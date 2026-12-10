@@ -41,5 +41,10 @@
     "resetTitle": "Reset your choices?",
     "resetConfirm": "Your {{n}} rated relationship(s) will go back to “to rate”. You can then rate them all again.",
     "cancel": "Cancel"
+  },
+  "logs": {
+    "categories": {
+      "leadership_relationship": "Leadership committee"
+    }
   }
 }
