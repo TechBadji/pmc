@@ -49,6 +49,7 @@ const ReportArchivesPage = lazy(() => import("@/pages/ReportArchivesPage"));
 const MyStrengthsPage = lazy(() => import("@/pages/MyStrengthsPage"));
 const PsychologicalSafetyPage = lazy(() => import("@/pages/PsychologicalSafetyPage"));
 const PsychologicalSafetyReviewPage = lazy(() => import("@/pages/PsychologicalSafetyReviewPage"));
+const PlatformUsersPage = lazy(() => import("@/pages/PlatformUsersPage"));
 const TeamCohesionPage = lazy(() => import("@/pages/TeamCohesionPage"));
 const PasswordResetRequestsPage = lazy(() => import("@/pages/PasswordResetRequestsPage"));
 const PerformancePage = lazy(() => import("@/pages/PerformancePage"));
@@ -87,6 +88,7 @@ export default function App() {
         <Route element={<AppLayout />}>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/companies" element={<CompaniesPage />} />
+          <Route path="/platform-users" element={<PlatformUsersPage />} />
           <Route path="/companies/:companyId/departments" element={<CompanyDepartmentsPage />} />
           <Route path="/companies/:companyId/upload" element={<BulkUploadPage />} />
           <Route path="/companies/:companyId/display" element={<CompanyDisplayScopePage />} />

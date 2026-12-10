@@ -43,6 +43,7 @@ from apps.evaluations.views import (
     SkillNoteViewSet,
 )
 from apps.skills.views import SkillItemViewSet, SkillMatrixViewSet
+from apps.core.platform_users import PlatformUserViewSet
 from apps.teams.leadership import LeadershipRelationshipViewSet
 from apps.teams.views import (
     CohesionResponseViewSet,
@@ -58,6 +59,7 @@ router = DefaultRouter()
 router.register("companies", CompanyViewSet, basename="company")
 router.register("departments", DepartmentViewSet, basename="department")
 router.register("users", UserViewSet, basename="user")
+router.register("platform-users", PlatformUserViewSet, basename="platform-user")
 router.register("skill-matrices", SkillMatrixViewSet, basename="skill-matrix")
 router.register("skill-items", SkillItemViewSet, basename="skill-item")
 router.register("evaluation-campaigns", EvaluationCampaignViewSet, basename="evaluation-campaign")
