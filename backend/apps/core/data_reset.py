@@ -79,6 +79,7 @@ def querysets(company, key, campaigns, department):
         PsychologicalSafetyResponse,
         TeamBoard,
         TeamCohesionAnalysis,
+        LeadershipRelationship,
         TeamRelationship,
     )
 
@@ -165,7 +166,10 @@ def querysets(company, key, campaigns, department):
         return [qs.filter(team=department) if department is not None else qs]
     if key == "relationships":
         qs = TeamRelationship.objects.filter(team__company=company)
-        return [qs.filter(team=department) if department is not None else qs]
+        leaders = LeadershipRelationship.objects.filter(company=company)
+        if department is not None:
+            return [qs.filter(team=department), leaders.filter(rater__department=department)]
+        return [qs, leaders]
     if key == "profiles":
         qs = PerformanceProfile.objects.filter(user__company=company)
         return [qs.filter(user__department=department) if department is not None else qs]

@@ -1,0 +1,41 @@
+{
+  "committee": {
+    "scopeTeam": "My team",
+    "scopeCommittee": "Leadership committee",
+    "title": "Leadership committee relationship dynamic",
+    "introManager": "Rate your working relationship with each of the other directors and with the CEO. Only the CEO reads these views, to build the synthesis.",
+    "introCeo": "Rate your relationship with each of your directors. Each director rates their relationships with peers and with you: the synthesis below compares both views.",
+    "myRelations": "My relationships within the committee",
+    "progress": "{{n}} of {{total}} relationship(s) rated",
+    "toQualify": "To rate",
+    "saveFailed": "Your choice was not saved. Try again; if the error persists, reload the page.",
+    "loadFailed": "Unable to load the leadership committee.",
+    "notMember": "You are not part of your company's leadership committee: this tab does not apply to you.",
+    "alone": "The leadership committee has only one member: there is no relationship to rate yet.",
+    "quality": {
+      "EXCELLENT": "Excellent",
+      "CORRECT": "Fair",
+      "DIFFICULT": "Difficult",
+      "TOXIC": "Toxic"
+    },
+    "synthesis": "Committee synthesis",
+    "matrixTitle": "Who sees what",
+    "matrixHint": "Each row is one person's view of their relationship with each column.",
+    "rater": "View of…",
+    "ceoTitle": "Between you and your directors",
+    "peersTitle": "Between directors",
+    "pair": "Pair",
+    "viewOf": "Seen by",
+    "agreement": "Reading",
+    "agree": "Views agree",
+    "diverge": "Views differ",
+    "partial": "One view only",
+    "none": "No view",
+    "participation": "Participation",
+    "participationValue": "{{n}} of {{total}} member(s) rated all their relationships",
+    "distribution": "Distribution of views",
+    "tension": "Pairs to watch",
+    "tensionHint": "At least one of the two rates the relationship difficult or toxic.",
+    "noTension": "No pair rated difficult or toxic."
+  }
+}

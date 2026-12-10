@@ -1,0 +1,41 @@
+{
+  "committee": {
+    "scopeTeam": "Mon équipe",
+    "scopeCommittee": "Comité de direction",
+    "title": "Dynamique relationnelle du comité de direction",
+    "introManager": "Qualifiez votre relation de travail avec chacun des autres directeurs et avec le CEO. Seul le CEO lit ces regards, pour en faire la synthèse.",
+    "introCeo": "Qualifiez votre relation avec chacun de vos directeurs. Chaque directeur qualifie de son côté ses relations avec ses pairs et avec vous : la synthèse ci-dessous confronte les deux regards.",
+    "myRelations": "Mes relations au sein du comité",
+    "progress": "{{n}} relation(s) qualifiée(s) sur {{total}}",
+    "toQualify": "À qualifier",
+    "saveFailed": "Votre choix n'a pas été enregistré. Réessayez ; si l'erreur persiste, rechargez la page.",
+    "loadFailed": "Impossible de charger le comité de direction.",
+    "notMember": "Vous ne faites pas partie du comité de direction de votre entreprise : cet onglet ne vous concerne pas.",
+    "alone": "Le comité de direction ne compte qu'une personne : il n'y a pas encore de relation à qualifier.",
+    "quality": {
+      "EXCELLENT": "Excellente",
+      "CORRECT": "Correcte",
+      "DIFFICULT": "Difficile",
+      "TOXIC": "Toxique"
+    },
+    "synthesis": "Synthèse du comité",
+    "matrixTitle": "Qui voit quoi",
+    "matrixHint": "Chaque ligne est le regard d'une personne sur sa relation avec chacune des colonnes.",
+    "rater": "Regard de…",
+    "ceoTitle": "Entre vous et vos directeurs",
+    "peersTitle": "Entre directeurs",
+    "pair": "Binôme",
+    "viewOf": "Vu par",
+    "agreement": "Lecture",
+    "agree": "Regards concordants",
+    "diverge": "Regards divergents",
+    "partial": "Un seul regard",
+    "none": "Aucun regard",
+    "participation": "Participation",
+    "participationValue": "{{n}} membre(s) sur {{total}} ont qualifié toutes leurs relations",
+    "distribution": "Répartition des regards",
+    "tension": "Binômes à surveiller",
+    "tensionHint": "Au moins un des deux juge la relation difficile ou toxique.",
+    "noTension": "Aucun binôme jugé difficile ou toxique."
+  }
+}

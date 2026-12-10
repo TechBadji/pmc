@@ -396,3 +396,24 @@ class EnpsResponse(models.Model):
 
     def __str__(self):
         return f"eNPS — {self.respondent} ({self.campaign})"
+
+
+class LeadershipRelationship(models.Model):
+    """Dynamique relationnelle du comité de direction : le regard d'un
+    dirigeant (directeur ou CEO) sur sa relation avec un autre membre du
+    comité. À la différence de `TeamRelationship`, saisie par le responsable
+    pour tous les binômes de son équipe, chacun ne qualifie ici que ses
+    propres relations — et chaque binôme porte donc deux regards, que la
+    synthèse du CEO confronte."""
+
+    company = models.ForeignKey("core.Company", on_delete=models.CASCADE, related_name="leadership_relationships")
+    rater = models.ForeignKey("core.User", on_delete=models.CASCADE, related_name="leadership_ratings_given")
+    to_user = models.ForeignKey("core.User", on_delete=models.CASCADE, related_name="leadership_ratings_received")
+    quality = models.CharField("Qualité", max_length=10, choices=TeamRelationship.Quality.choices)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Relation au comité de direction"
+        verbose_name_plural = "Relations au comité de direction"
+        unique_together = ("rater", "to_user")
+        ordering = ["id"]

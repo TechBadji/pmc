@@ -43,6 +43,7 @@ from apps.evaluations.views import (
     SkillNoteViewSet,
 )
 from apps.skills.views import SkillItemViewSet, SkillMatrixViewSet
+from apps.teams.leadership import LeadershipRelationshipViewSet
 from apps.teams.views import (
     CohesionResponseViewSet,
     EnpsResponseViewSet,
@@ -74,6 +75,7 @@ router.register("psychological-safety-responses", PsychologicalSafetyResponseVie
 router.register("psychological-safety-review", PsychologicalSafetyReviewViewSet, basename="psi-review")
 router.register("cohesion-responses", CohesionResponseViewSet, basename="cohesion-response")
 router.register("team-relationships", TeamRelationshipViewSet, basename="team-relationship")
+router.register("leadership-relationships", LeadershipRelationshipViewSet, basename="leadership-relationship")
 router.register("team-boards", TeamBoardViewSet, basename="team-board")
 router.register("action-plans", ActionPlanViewSet, basename="action-plan")
 router.register("password-reset-requests", PasswordResetRequestViewSet, basename="password-reset-request")

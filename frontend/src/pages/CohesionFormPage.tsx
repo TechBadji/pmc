@@ -45,6 +45,7 @@ import { BoardPeriodBar } from "@/components/teamBoard/BoardPieces";
 import TeamRelationshipBoard from "@/components/teamBoard/TeamRelationshipBoard";
 import PsychologicalSafetyBoard from "@/components/teamBoard/PsychologicalSafetyBoard";
 import EnpsBoard from "@/components/enps/EnpsBoard";
+import LeadershipRelationsPanel from "@/components/teamBoard/LeadershipRelationsPanel";
 import CohesionOpinionBoard from "@/components/teamBoard/CohesionOpinionBoard";
 import CohesionSurveyPage from "@/pages/CohesionSurveyPage";
 import { useDisplayScope } from "@/utils/displayScope";
@@ -226,6 +227,8 @@ export default function CohesionFormPage() {
   // Vue « Tous les directeurs » : la planche reste celle du comité de
   // direction, seule sa composition change.
   const [directorsView, setDirectorsView] = useState(false);
+  // Dynamique relationnelle : l'équipe du directeur, ou le comité de direction (directeurs entre eux et avec le CEO).
+  const [relScope, setRelScope] = useState<"team" | "committee">("team");
   const [teamRelationships, setTeamRelationships] = useState<TeamRelationship[]>([]);
   const board = useTeamBoard(teamId);
   // La fiche d'une direction la nomme, pas l'entreprise ; "Tous les
@@ -854,7 +857,14 @@ export default function CohesionFormPage() {
 
         {/* L'équipe se choisit dans toutes les vues : la fiche de cohésion a
           * son propre sélecteur plus bas, les planches utilisent celui-ci. */}
-        {view !== "cohesion" && view !== "opinion" && (
+        {view === "relationship" && (isCompanyAdmin || user?.role === "MANAGER") && !peerReadOnly && (
+          <ToggleButtonGroup size="small" exclusive color="primary" value={relScope} onChange={(_, v) => v && setRelScope(v)} sx={{ height: 40 }}>
+            <ToggleButton value="team" sx={{ fontWeight: 700, textTransform: "none", px: 2 }}>{t("committee.scopeTeam")}</ToggleButton>
+            <ToggleButton value="committee" sx={{ fontWeight: 700, textTransform: "none", px: 2 }}>{t("committee.scopeCommittee")}</ToggleButton>
+          </ToggleButtonGroup>
+        )}
+
+        {view !== "cohesion" && view !== "opinion" && !(view === "relationship" && relScope === "committee") && (
           <TextField
             select
             size="small"
@@ -896,7 +906,9 @@ export default function CohesionFormPage() {
       {view === "psi" && <PsychologicalSafetyBoard teamId={teamId} orgView={orgView || directorsView} byDirection={directorsView} />}
       {view === "enps" && <EnpsBoard teamId={teamId} orgView={orgView || directorsView} />}
 
-      {view !== "cohesion" && view !== "opinion" && view !== "psi" && view !== "enps" && !(directorsView && !ownTeam) && (
+      {view === "relationship" && relScope === "committee" && <LeadershipRelationsPanel />}
+
+      {view !== "cohesion" && view !== "opinion" && view !== "psi" && view !== "enps" && !(view === "relationship" && relScope === "committee") && !(directorsView && !ownTeam) && (
         <Stack spacing={2}>
           <BoardPeriodBar
             dates={board.dates}
