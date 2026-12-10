@@ -40,7 +40,13 @@
     "reset": "Réinitialiser mes choix",
     "resetTitle": "Réinitialiser vos choix ?",
     "resetConfirm": "Vos {{n}} relation(s) qualifiée(s) repasseront « à qualifier ». Vous pourrez ensuite tout requalifier.",
-    "cancel": "Annuler"
+    "cancel": "Annuler",
+    "showDiagram": "Voir le schéma",
+    "diagramTitle": "ID-PMC — Dynamique relationnelle",
+    "diagramTeam": "Équipe",
+    "diagramNoteCeo": "Un trait par binôme. Si les deux lectures divergent, la plus défavorable est affichée.",
+    "diagramNoteManager": "Vos relations telles que vous les avez qualifiées.",
+    "close": "Fermer"
   },
   "logs": {
     "categories": {

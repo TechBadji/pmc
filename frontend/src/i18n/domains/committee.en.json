@@ -40,7 +40,13 @@
     "reset": "Reset my choices",
     "resetTitle": "Reset your choices?",
     "resetConfirm": "Your {{n}} rated relationship(s) will go back to “to rate”. You can then rate them all again.",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "showDiagram": "View diagram",
+    "diagramTitle": "ID-PMC — Relationship dynamic",
+    "diagramTeam": "Team",
+    "diagramNoteCeo": "One line per pair. When the two readings differ, the less favourable one is shown.",
+    "diagramNoteManager": "Your relations as you rated them.",
+    "close": "Close"
   },
   "logs": {
     "categories": {

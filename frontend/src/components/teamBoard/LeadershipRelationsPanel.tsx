@@ -3,7 +3,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { apiClient } from "@/api/client";
 import { useAppSelector } from "@/app/hooks";
-import { RELATION_COLORS } from "./BoardPieces";
+import { RELATION_COLORS, TeamSpiderGraph, BOARD_TEXT } from "./BoardPieces";
+import type { TeamRelationship, UserRecord } from "@/api/types";
 
 type Quality = "EXCELLENT" | "CORRECT" | "DIFFICULT" | "TOXIC";
 const QUALITIES: Quality[] = ["EXCELLENT", "CORRECT", "DIFFICULT", "TOXIC"];
@@ -74,6 +75,7 @@ export default function LeadershipRelationsPanel() {
   const [busy, setBusy] = useState<number | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [resetting, setResetting] = useState(false);
+  const [showDiagram, setShowDiagram] = useState(false);
 
   async function resetMine() {
     setResetting(true);
@@ -194,8 +196,46 @@ export default function LeadershipRelationsPanel() {
     </TableContainer>
   );
 
+  // Schéma du comité : un lien par binôme. Quand les deux lectures existent
+  // et divergent, la plus défavorable est retenue pour ne masquer aucune tension.
+  const RANK: Record<Quality, number> = { EXCELLENT: 0, CORRECT: 1, DIFFICULT: 2, TOXIC: 3 };
+  const diagramLinks: TeamRelationship[] = [];
+  allPairs.forEach(([a, b]) => {
+    const x = view(a.id, b.id);
+    const y = view(b.id, a.id);
+    const q = x && y ? (RANK[x] >= RANK[y] ? x : y) : x || y;
+    if (!q) return;
+    diagramLinks.push({ id: a.id * 100000 + b.id, team: 0, from_user: a.id, from_user_name: a.full_name, to_user: b.id, to_user_name: b.full_name, quality: q });
+  });
+  const diagramMembers = data.members.map((m) => ({ ...m, email: m.login, first_name: "", last_name: "" })) as unknown as UserRecord[];
+  const diagramCenter = ceos[0]?.id ?? null;
+
   return (
     <Stack spacing={3}>
+      <Dialog open={showDiagram} onClose={() => setShowDiagram(false)} maxWidth="md" fullWidth>
+        <DialogContent>
+          <Box sx={{ bgcolor: "#efe9cd", borderRadius: 1, py: 1, mb: 2, textAlign: "center" }}>
+            <Typography sx={{ fontWeight: 800, fontSize: 17, color: BOARD_TEXT }}>
+              {t("committee.diagramTitle").toUpperCase()}
+            </Typography>
+          </Box>
+          <Stack spacing={1} alignItems="center">
+            <Stack direction="row" spacing={1} alignItems="center">
+              <Typography variant="body2" color="text.secondary">{t("committee.diagramTeam")}</Typography>
+              <Box sx={{ bgcolor: "#2f6bad", px: 2, py: 0.4, borderRadius: 0.5 }}>
+                <Typography sx={{ color: "#fff", fontWeight: 700, fontSize: 13 }}>{t("committee.scopeCommittee", { company })}</Typography>
+              </Box>
+            </Stack>
+            <TeamSpiderGraph members={diagramMembers} relationships={diagramLinks} centerId={diagramCenter} size={460} />
+            <Typography variant="caption" color="text.secondary" sx={{ textAlign: "center" }}>
+              {t(data.can_read_all ? "committee.diagramNoteCeo" : "committee.diagramNoteManager")}
+            </Typography>
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setShowDiagram(false)}>{t("committee.close")}</Button>
+        </DialogActions>
+      </Dialog>
       <Paper elevation={0} sx={{ p: { xs: 2, md: 3 }, border: "1px solid", borderColor: "divider" }}>
         <Typography variant="h6" fontWeight={800}>
           {t("committee.title", { company })}
@@ -209,6 +249,9 @@ export default function LeadershipRelationsPanel() {
             <Typography variant="body2" color={mine === others.length ? "success.main" : "text.secondary"} fontWeight={700}>
               {t("committee.progress", { n: mine, total: others.length })}
             </Typography>
+            <Button size="small" variant="contained" disabled={data.ratings.length === 0} onClick={() => setShowDiagram(true)} sx={{ fontWeight: 700 }}>
+              {t("committee.showDiagram")}
+            </Button>
             <Button size="small" variant="outlined" color="warning" disabled={mine === 0 || resetting} onClick={() => setConfirmReset(true)} sx={{ fontWeight: 700 }}>
               {t("committee.reset")}
             </Button>
