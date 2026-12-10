@@ -36,6 +36,10 @@
     "distribution": "Distribution of views",
     "tension": "Pairs to watch",
     "tensionHint": "At least one of the two rates the relationship difficult or toxic.",
-    "noTension": "No pair rated difficult or toxic."
+    "noTension": "No pair rated difficult or toxic.",
+    "reset": "Reset my choices",
+    "resetTitle": "Reset your choices?",
+    "resetConfirm": "Your {{n}} rated relationship(s) will go back to “to rate”. You can then rate them all again.",
+    "cancel": "Cancel"
   }
 }

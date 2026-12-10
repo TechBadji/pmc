@@ -111,3 +111,16 @@ class LeadershipRelationshipViewSet(viewsets.ViewSet):
             company=request.user.company,
         )
         return Response({"rater": rel.rater_id, "to_user": rel.to_user_id, "quality": rel.quality, "updated_at": rel.updated_at})
+
+    @action(detail=False, methods=["post"], url_path="reset")
+    def reset(self, request):
+        """Retire d'un coup tous mes regards, pour tout requalifier."""
+        self._circle(request)
+        deleted, _ = LeadershipRelationship.objects.filter(rater=request.user).delete()
+        if deleted:
+            log_event(
+                request.user, "leadership_relationship.reset",
+                f"a réinitialisé ses {deleted} relation(s) au comité de direction.",
+                company=request.user.company,
+            )
+        return Response({"deleted": deleted})

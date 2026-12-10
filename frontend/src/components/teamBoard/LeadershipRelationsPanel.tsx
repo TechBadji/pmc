@@ -1,4 +1,4 @@
-import { Alert, Avatar, Box, Chip, LinearProgress, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
+import { Alert, Avatar, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, LinearProgress, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { apiClient } from "@/api/client";
@@ -71,6 +71,23 @@ export default function LeadershipRelationsPanel() {
   const [error, setError] = useState<"load" | "forbidden" | null>(null);
   const [saveError, setSaveError] = useState(false);
   const [busy, setBusy] = useState<number | null>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [resetting, setResetting] = useState(false);
+
+  async function resetMine() {
+    setResetting(true);
+    setSaveError(false);
+    try {
+      await apiClient.post("/leadership-relationships/reset/");
+      setData((prev) => (prev && me !== null ? { ...prev, ratings: prev.ratings.filter((r) => r.rater !== me) } : prev));
+      setConfirmReset(false);
+    } catch {
+      setSaveError(true);
+      load();
+    } finally {
+      setResetting(false);
+    }
+  }
 
   const load = useCallback(() => {
     apiClient
@@ -187,9 +204,14 @@ export default function LeadershipRelationsPanel() {
         </Typography>
         <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
           <Typography fontWeight={700}>{t("committee.myRelations")}</Typography>
-          <Typography variant="body2" color={mine === others.length ? "success.main" : "text.secondary"} fontWeight={700}>
-            {t("committee.progress", { n: mine, total: others.length })}
-          </Typography>
+          <Stack direction="row" spacing={2} alignItems="center">
+            <Typography variant="body2" color={mine === others.length ? "success.main" : "text.secondary"} fontWeight={700}>
+              {t("committee.progress", { n: mine, total: others.length })}
+            </Typography>
+            <Button size="small" variant="outlined" color="warning" disabled={mine === 0 || resetting} onClick={() => setConfirmReset(true)} sx={{ fontWeight: 700 }}>
+              {t("committee.reset")}
+            </Button>
+          </Stack>
         </Stack>
         <Stack divider={<Box sx={{ borderTop: "1px solid", borderColor: "divider" }} />}>
           {others.map((m) => {
@@ -227,6 +249,16 @@ export default function LeadershipRelationsPanel() {
           })}
         </Stack>
         {saveError && <Alert severity="error" sx={{ mt: 1 }}>{t("committee.saveFailed")}</Alert>}
+        <Dialog open={confirmReset} onClose={() => !resetting && setConfirmReset(false)}>
+          <DialogTitle>{t("committee.resetTitle")}</DialogTitle>
+          <DialogContent>
+            <DialogContentText>{t("committee.resetConfirm", { n: mine })}</DialogContentText>
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setConfirmReset(false)} disabled={resetting}>{t("committee.cancel")}</Button>
+            <Button variant="contained" color="warning" onClick={resetMine} disabled={resetting}>{t("committee.reset")}</Button>
+          </DialogActions>
+        </Dialog>
       </Paper>
 
       {data.can_read_all && (

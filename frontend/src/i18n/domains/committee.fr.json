@@ -36,6 +36,10 @@
     "distribution": "Répartition des regards",
     "tension": "Binômes à surveiller",
     "tensionHint": "Au moins un des deux juge la relation difficile ou toxique.",
-    "noTension": "Aucun binôme jugé difficile ou toxique."
+    "noTension": "Aucun binôme jugé difficile ou toxique.",
+    "reset": "Réinitialiser mes choix",
+    "resetTitle": "Réinitialiser vos choix ?",
+    "resetConfirm": "Vos {{n}} relation(s) qualifiée(s) repasseront « à qualifier ». Vous pourrez ensuite tout requalifier.",
+    "cancel": "Annuler"
   }
 }
