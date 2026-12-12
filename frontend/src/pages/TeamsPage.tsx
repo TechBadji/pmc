@@ -99,13 +99,6 @@ export default function TeamsPage() {
   // tableau de bord manager, fusionné ici (HSI, SSI, altitude, performance).
   const lastByUser = useMemo(() => lastEvaluationByUser(evaluations), [evaluations]);
 
-  /** Clic sur un collaborateur : sa dernière fiche d'évaluation, sinon
-   * la liste de ses évaluations (vide) pour qu'il en ait une. */
-  function openEvaluation(memberId: number) {
-    const ev = lastByUser.get(memberId);
-    navigate(ev ? `/evaluations/${ev.id}` : `/evaluations?user=${memberId}`);
-  }
-
   // TAP/TPR/TOPR de l'équipe du manager (rubrique "Mon équipe") — dernière
   // évaluation connue de chaque membre, même définition que côté CEO.
   const teamKpis = useMemo(() => {
@@ -436,14 +429,14 @@ export default function TeamsPage() {
                       key={m.id}
                       hover
                       sx={{ cursor: "pointer" }}
-                      onClick={() => openEvaluation(m.id)}
+                      onClick={() => navigate(`/evaluations?user=${m.id}`)}
                       tabIndex={0}
                       role="button"
                       aria-label={m.full_name || m.email}
                       onKeyDown={(e) => {
                         if (e.key === "Enter" || e.key === " ") {
                           e.preventDefault();
-                          openEvaluation(m.id);
+                          navigate(`/evaluations?user=${m.id}`);
                         }
                       }}
                     >
