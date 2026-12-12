@@ -209,7 +209,12 @@ export default function CohesionFormPage() {
   const VIEW_KEYS = { cohesion: "cohesion.sheet", relationship: "cohesion.relationship", strengths: "cohesion.strengths", opinion: "cohesion.opinion", psi: "cohesion.psi", enps: "cohesion.enps" } as const;
   // La page s'ouvre sur la première vue que le périmètre affiché de l'entreprise laisse en place.
   const [view, setView] = useState<"cohesion" | "strengths" | "relationship" | "opinion" | "psi" | "enps">(
-    () => (["cohesion", "relationship", "strengths", "opinion", "psi", "enps"] as const).find((v) => !scope.viewHidden(VIEW_KEYS[v])) ?? "cohesion"
+    () => {
+      // Lien direct depuis le tableau de bord : /cohesion?view=psi, si la vue est affichée.
+      const asked = new URLSearchParams(window.location.search).get("view") as keyof typeof VIEW_KEYS | null;
+      if (asked && asked in VIEW_KEYS && !scope.viewHidden(VIEW_KEYS[asked])) return asked;
+      return (["cohesion", "relationship", "strengths", "opinion", "psi", "enps"] as const).find((v) => !scope.viewHidden(VIEW_KEYS[v])) ?? "cohesion";
+    }
   );
   const [aggregate, setAggregate] = useState<CohesionAggregate | null>(null);
   // La fiche se lit désormais par campagne : une campagne borne une période,

@@ -228,7 +228,26 @@
       "overviewTitle": "Organigramme et parcours de l'équipe",
       "servicesTitle": "Services de la direction ({{count}})",
       "service": "Service",
-      "reviewTeam": "Revue des performances (Collaborateurs)"
+      "reviewTeam": "Revue des performances (Collaborateurs)",
+      "kpi": {
+        "title": "Climat et engagement de l'équipe",
+        "campaign": "Enquêtes : {{name}}",
+        "cohesion": "Cohésion d'équipe",
+        "psi": "Sécurité psychologique",
+        "actionPlans": "Plans d'action en cours",
+        "tpr": "Équipe à 90 % et plus",
+        "noData": "Pas encore de données",
+        "notEnough": "{{count}} répondant(s), résultat publié à partir de {{min}}",
+        "participation": "{{n}} répondants sur {{total}}",
+        "enpsSplit": "{{promoters}} % promoteurs · {{detractors}} % détracteurs",
+        "plansSplit": "{{late}} en retard · {{done}} terminé(s)",
+        "toprCaption": "{{topr}} % au-delà de 100 % · {{n}} évalués",
+        "psiReading": {
+          "solid": "Solide",
+          "improvable": "Perfectible",
+          "fragile": "Fragile"
+        }
+      }
     }
   },
   "companies": {

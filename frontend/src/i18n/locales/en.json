@@ -228,7 +228,26 @@
       "overviewTitle": "Team org chart and background",
       "servicesTitle": "Services in this division ({{count}})",
       "service": "Service",
-      "reviewTeam": "Performance review (team members)"
+      "reviewTeam": "Performance review (team members)",
+      "kpi": {
+        "title": "Team climate and engagement",
+        "campaign": "Surveys: {{name}}",
+        "cohesion": "Team cohesion",
+        "psi": "Psychological safety",
+        "actionPlans": "Open action plans",
+        "tpr": "Team at 90% or more",
+        "noData": "No data yet",
+        "notEnough": "{{count}} respondent(s), published from {{min}}",
+        "participation": "{{n}} respondents out of {{total}}",
+        "enpsSplit": "{{promoters}}% promoters · {{detractors}}% detractors",
+        "plansSplit": "{{late}} late · {{done}} done",
+        "toprCaption": "{{topr}}% above 100% · {{n}} evaluated",
+        "psiReading": {
+          "solid": "Solid",
+          "improvable": "Improvable",
+          "fragile": "Fragile"
+        }
+      }
     }
   },
   "companies": {

@@ -22,6 +22,7 @@ import { useAppSelector } from "@/app/hooks";
 import type { Department, Evaluation, Paginated, UserRecord } from "@/api/types";
 import LeadershipOverview from "@/components/LeadershipOverview";
 import StatCard from "@/components/StatCard";
+import ManagerTeamIndicators from "@/components/dashboard/ManagerTeamIndicators";
 import { EXECUTIVE_BADGE_COLOR, performanceColors } from "@/theme";
 import { SUPPORT_THRESHOLD, average, lastEvaluationByUser, ratingForAltitude } from "@/utils/performance";
 
@@ -210,6 +211,11 @@ export default function ManagerDashboard() {
         />
       </Stack>
 
+      {/* Climat et engagement : les indicateurs des autres rubriques, lus pour l'équipe. */}
+      <ManagerTeamIndicators
+        teamId={myDirection?.id ?? managerRecord?.department ?? null}
+        lastEvaluations={evaluated.map((r) => r.evaluation!)}
+      />
     </Stack>
   );
 }
