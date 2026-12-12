@@ -58,6 +58,28 @@ class ReportPdfTests(TestCase):
         self.assertEqual(self.get(self.manager, kind="person_id", subject=self.outsider.id).status_code, 403)
         self.assertEqual(self.get(self.members[1], kind="person_id", subject=self.members[0].id).status_code, 403)
 
+    def test_page_filters_are_applied_and_checked(self):
+        from apps.evaluations import report_filters as RF
+        from apps.evaluations.talent_reports import People
+
+        # Paliers : seules les personnes du palier retenu restent.
+        with RF.applied({"ratings": ["GOOD"], "campaign_id": self.c2.id}):
+            kept = People.of(self.company, self.dept).evaluations(self.c2)
+        self.assertTrue(all(e.performance_rating == "GOOD" for e in kept))
+        self.assertPdf(self.get(self.manager, kind="tpd", team=self.dept.id, ratings="GOOD,OUTSTANDING,AVERAGE,LOW,VERY_LOW", since=self.c1.id))
+        self.assertPdf(self.get(self.manager, kind="id3a", team=self.dept.id, compare=self.c1.id))
+        self.assertEqual(self.get(self.manager, kind="tpd", team=self.dept.id, ratings="SUPER").status_code, 400)
+        self.assertEqual(self.get(self.manager, kind="psi", team=self.dept.id, ratings="GOOD").status_code, 400)
+        self.assertEqual(self.get(self.manager, kind="id3a", team=self.dept.id, compare=self.c2.id + 99).status_code, 400)
+        late = EvaluationCampaign.objects.create(company=self.company, name="2027", start_date=date(2027, 1, 1), end_date=date(2027, 12, 31))
+        self.assertEqual(self.get(self.manager, kind="tpd", team=self.dept.id, since=late.id).status_code, 400)
+        # Planche : celle de l'équipe choisie seulement.
+        mine = TeamBoard.objects.create(team=self.dept, date=date(2026, 2, 1), people_strengths=["Écoute"])
+        theirs = TeamBoard.objects.create(team=self.other, date=date(2026, 2, 1))
+        self.assertPdf(self.get(self.manager, kind="strengths", team=self.dept.id, board=mine.id))
+        self.assertEqual(self.get(self.manager, kind="strengths", team=self.dept.id, board=theirs.id).status_code, 400)
+        self.assertEqual(self.get(self.manager, kind="id3a", team=self.dept.id, board=mine.id).status_code, 400)
+
     def test_team_reports(self):
         TeamBoard.objects.create(team=self.dept, date=date(2026, 3, 1), people_strengths=["Solidarité"], business_weaknesses=["Outils"],
                                  vision_missions="Servir nos clients", values=["Intégrité"], targets_vs_actuals=[{"year": "2025", "target": 10, "actual": 9}])

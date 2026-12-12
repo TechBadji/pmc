@@ -53,6 +53,7 @@ from .feedforward_report import (
 )
 from .models import Evaluation, EvaluationCampaign, SkillNote
 from .report_ai import render_executive, render_recommendations, strategic_summary
+from . import report_filters as RF
 from .report_photos import PeopleStrip, draw_photo
 
 GREEN = colors.HexColor("#4A9A52")
@@ -128,9 +129,15 @@ class People:
         return qs.distinct()
 
     def evaluations(self, campaign):
-        return list(Evaluation.objects.filter(campaign=campaign, user__in=self.users())
+        qs = Evaluation.objects.filter(campaign=campaign, user__in=self.users())
+        rows = list(qs
                     .select_related("user", "user__department", "campaign")
                     .prefetch_related("skill_scores__skill_item__matrix"))
+        # Paliers retenus à l'écran (palier calculé, d'où le filtre en Python) : seule la
+        # campagne du rapport est filtrée, la comparaison reste complète.
+        if RF.get("ratings") and campaign.pk == RF.get("campaign_id"):
+            rows = [e for e in rows if e.performance_rating in RF.get("ratings")]
+        return rows
 
 
 def _cover(kicker, eyebrow, title, subtitle, prepared_for, scope, campaign, screen, classification="CONFIDENTIEL"):
@@ -172,6 +179,8 @@ def _f(value):
 
 
 def previous_campaign(company, campaign):
+    if RF.get("compare") is not None:
+        return RF.get("compare")
     return EvaluationCampaign.objects.filter(company=company, start_date__lt=campaign.start_date).order_by("-start_date").first()
 
 
@@ -269,6 +278,7 @@ def filters_page(b, filters, indices_title, header, rows, widths, people=None, p
     """Page « Filtres et indices de la période » : la sélection faite à l'écran
     (périmètre, campagne, effectif…) et les indices qui en découlent."""
     b.h1("Filtres et indices de la période", "La sélection faite à l'écran et les indices qui en découlent")
+    filters = list(filters) + [(k, escape(v)) for k, v in RF.extra_rows()]
     b.table("Filtres sélectionnés", ["Filtre", "Valeur"], [[escape(k), v] for k, v in filters], [60 * mm, 110 * mm], align=["left", "left"])
     if people:
         b.h2(people_title or "Personnes concernées", room=30 * mm)
@@ -514,6 +524,8 @@ def talents(scope, campaign):
         e = lst[idx]
         prev = float(lst[idx - 1].altitude_percentage) if idx > 0 else None
         out.append(Talent(e.user, float(e.altitude_percentage), prev, e.performance_rating))
+    if RF.get("ratings"):
+        out = [t for t in out if t.rating in RF.get("ratings")]
     return sorted(out, key=lambda t: -t.performance), history
 
 
@@ -724,7 +736,11 @@ def build_tpd_report(company, campaign, team, prepared_for):
     avg_perf = sum(t.performance for t in points) / n
     avg_prog = sum(t.progression for t in placed) / len(placed) if placed else None
     improving, leaders, at_risk = _talent_kpis(placed) if placed else (0, 0, 0)
-    campaigns = list(EvaluationCampaign.objects.filter(company=company, start_date__lte=campaign.start_date).order_by("start_date"))[-4:]
+    campaigns = EvaluationCampaign.objects.filter(company=company, start_date__lte=campaign.start_date).order_by("start_date")
+    if RF.get("since") is not None:
+        campaigns = list(campaigns.filter(start_date__gte=RF.get("since").start_date))
+    else:
+        campaigns = list(campaigns)[-4:]
     today = timezone.localdate()
     b = Builder(f"ID-PMC, Talents Performance Dashboard, {company.name}, {campaign.name} — {n} talents, édition du {fr_date(today)}", company=company)
     cover = _cover(f"ID-TPD · {campaign.name.upper()}", "TALENTS PERFORMANCE DASHBOARD", "ID-TPD",

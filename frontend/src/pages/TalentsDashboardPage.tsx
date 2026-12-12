@@ -761,6 +761,10 @@ export default function TalentsDashboardPage() {
     `${t("reports.filter.campaign")} : ${evaluations.find((e) => e.campaign === campaignId)?.campaign_name ?? "—"}`,
     `${t("common.department")} : ${departmentFilter || t("talents.allDepartments")}`,
     ...(typeof personFilter === "number" ? [`${t("reports.filter.person")} : ${evaluations.find((e) => e.user === personFilter)?.user_name ?? "—"}`] : []),
+    ...(personFilter === "" && directorFilter !== "" ? [`${t("reports.filter.person")} : ${evaluations.find((e) => e.user === directorFilter)?.user_name ?? "—"}`] : []),
+    ...(personFilter === DIRECTORS_ONLY ? [t("reports.filter.directorsOnly")] : []),
+    ...(ratingFilter.length ? [`${t("reports.filter.ratings")} : ${ratingFilter.map((r) => t(`common.performance.${r}`)).join(", ")}`] : []),
+    ...(fromCampaignId !== "" ? [`${t("reports.filter.since")} : ${evaluations.find((e) => e.campaign === fromCampaignId)?.campaign_name ?? "—"}`] : []),
   ].join(" · ");
   const scope = useDisplayScope();
   const [view, setView] = useState<"boxes" | "trajectory" | "visio">(() => scope.firstShown("talents", ["boxes", "trajectory", "visio"] as const));
@@ -1077,8 +1081,13 @@ export default function TalentsDashboardPage() {
             defaultKind={view === "boxes" ? "ninebox" : "tpd"}
             defaultCampaign={campaignId}
             defaultTeam={departmentRecords.find((d) => d.name === departmentFilter)?.id ?? ""}
-            defaultSubject={typeof personFilter === "number" ? personFilter : ""}
+            defaultSubject={typeof personFilter === "number" ? personFilter : directorFilter}
+            defaultGroup={personFilter === DIRECTORS_ONLY && isCompanyAdmin ? "directors" : undefined}
             pageFilters={reportFilters}
+            extraParams={(kind) => ({
+              ...(ratingFilter.length && kind !== "person_id" ? { ratings: ratingFilter.join(",") } : {}),
+              ...(kind === "tpd" && fromCampaignId !== "" ? { since: fromCampaignId } : {}),
+            })}
           />
         )}
       />

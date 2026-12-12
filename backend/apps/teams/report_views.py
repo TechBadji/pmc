@@ -29,7 +29,9 @@ from apps.evaluations.feedforward_report import ReportError, name_of, slug
 from apps.evaluations.models import EvaluationCampaign
 
 from . import cohesion_report as C
-from .models import GeneratedReport, TeamCohesionAnalysis
+from apps.evaluations import report_filters as RF
+
+from .models import GeneratedReport, TeamBoard, TeamCohesionAnalysis
 from . import team_reports as R
 from . import enps_report as E
 
@@ -129,7 +131,58 @@ def resolve(request, params):
         if analysis is None:
             raise ValidationError({"analysis": "Cette fiche de cohésion n'appartient pas à l'équipe choisie."})
         args = args + (analysis,)
+    filters = _page_filters(params, kind, user, campaign, target)
+    if filters:
+        build = RF.with_filters(build, filters)
     return kind, label, build, args, target_name, file_label
+
+
+TALENT_KINDS = {"id3a", "ninebox", "tpd", "person_id"}
+BOARD_KINDS = {"relational", "strengths", "team_id"}
+
+
+def _param_list(params, key):
+    raw = params.getlist(key) if hasattr(params, "getlist") else params.get(key)
+    if raw in (None, ""):
+        return []
+    if isinstance(raw, str):
+        raw = [raw]
+    out = []
+    for item in raw:
+        out += [x.strip() for x in str(item).split(",") if x.strip()]
+    return out
+
+
+def _page_filters(params, kind, user, campaign, target):
+    """Filtres supplémentaires de la page courante, contrôlés un par un."""
+    filters = {"campaign_id": campaign.pk}
+    ratings = _param_list(params, "ratings")
+    if ratings:
+        if kind not in TALENT_KINDS:
+            raise ValidationError({"ratings": "Le filtre par palier de performance ne s'applique qu'aux rapports de talents."})
+        unknown = [r for r in ratings if r not in RF.RATING_LABELS]
+        if unknown:
+            raise ValidationError({"ratings": f"Palier de performance inconnu : {', '.join(unknown)}."})
+        filters["ratings"] = ratings
+    for key, label in (("compare", "de comparaison"), ("since", "de départ de la trajectoire")):
+        value = params.get(key)
+        if value in (None, ""):
+            continue
+        other = EvaluationCampaign.objects.filter(pk=value, company_id=user.company_id).first() if str(value).isdigit() else None
+        if other is None:
+            raise ValidationError({key: f"Campagne {label} introuvable dans votre entreprise."})
+        if other.start_date > campaign.start_date:
+            raise ValidationError({key: f"La campagne {label} « {other.name} » doit précéder « {campaign.name} »."})
+        filters[key] = other
+    board_id = params.get("board")
+    if board_id not in (None, ""):
+        if kind not in BOARD_KINDS:
+            raise ValidationError({"board": "Une planche d'équipe ne s'applique qu'aux rapports Dynamique relationnelle, Forces & faiblesses et Team Performance ID."})
+        board = TeamBoard.objects.filter(pk=board_id, team__company_id=user.company_id).first() if str(board_id).isdigit() else None
+        if board is None or not isinstance(target, Department) or board.team_id != target.id:
+            raise ValidationError({"board": "Cette planche n'appartient pas à l'équipe choisie."})
+        filters["board"] = board
+    return filters if len(filters) > 1 else None
 
 
 class ReportPdfView(APIView):

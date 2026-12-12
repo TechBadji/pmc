@@ -56,6 +56,7 @@ from apps.evaluations.models import EvaluationCampaign
 from apps.evaluations.report_ai import render_executive, render_recommendations, strategic_summary
 
 from .aggregation import LOW_SCORE, MIN_RESPONDENTS, aggregate_responses
+from apps.evaluations import report_filters as RF
 from apps.evaluations.report_photos import PeopleStrip, team_gallery
 from .models import CohesionResponse, PsychologicalSafetyResponse, TeamBoard, TeamCohesionAnalysis, TeamRelationship
 from .serializers import PSI_DIMENSIONS
@@ -267,7 +268,7 @@ def _period_section(b, perimeter, campaign, headcount, sheet, ind, respondents, 
         ["Effectif", f"{headcount} personnes"],
         ["Fiche de l'encadrant", f"du {fr_date(sheet.date)}"],
         ["Avis des collaborateurs", f"{respondents} répondant(s)" + ("" if published else f" — non publiés sous le seuil de {threshold}")],
-    ], [60 * mm, 110 * mm], align=["left", "left"])
+    ] + [[k, escape(v)] for k, v in RF.extra_rows()], [60 * mm, 110 * mm], align=["left", "left"])
     # Visages de l'équipe, sans lien avec les avis (anonymes).
     team_gallery(b, perimeter.team, "Les avis des collaborateurs sont anonymes : ces portraits présentent l'équipe, pas les répondants.")
     b.kpis([
@@ -626,6 +627,9 @@ POSITIVE, TENSION = {"EXCELLENT", "CORRECT"}, {"DIFFICULT", "TOXIC"}
 
 
 def _boards(company, team, campaign):
+    chosen = RF.get("board")
+    if chosen is not None and team is not None and chosen.team_id == team.id:
+        return [chosen]  # la planche consultée à l'écran
     teams = [team] if team else list(Department.objects.filter(company=company))
     boards = []
     for t in teams:
@@ -727,7 +731,7 @@ def build_relational_report(company, campaign, team, prepared_for):
         ["Équipe", escape(perimeter.name)],
         ["Campagne", f"{escape(campaign.name)} (du {fr_date(campaign.start_date)} au {fr_date(campaign.effective_end_date)})"],
         ["Effectif", f"{len(members)} personnes"],
-    ], [60 * mm, 110 * mm], align=["left", "left"])
+    ] + [[k, escape(v)] for k, v in RF.extra_rows()], [60 * mm, 110 * mm], align=["left", "left"])
     b.table("Indices de la période", ["Indice", "Valeur"], [
         ["Relations qualifiées", str(total)],
         ["Relations positives", f"{positive} ({round(100 * positive / total)} %)" if total else "0"],

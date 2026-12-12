@@ -25,7 +25,7 @@ import type { Department, EvaluationCampaign, Paginated, UserRecord } from "@/ap
 export type ReportKind = "cohesion" | "relational" | "psi" | "enps" | "strengths" | "team_id" | "id3a" | "ninebox" | "tpd" | "person_id";
 
 type Scope = "org" | "group" | "team" | "person";
-type Group = "leadership" | "directors" | "service_heads";
+export type Group = "leadership" | "directors" | "service_heads";
 /** Périmètres acceptés par chaque rapport — mêmes règles que le serveur
  * (`report_views.KINDS`). Les rapports fondés sur des avis anonymes ne
  * descendent pas à la personne. */
@@ -69,6 +69,9 @@ export default function ReportButton({
   cohesionAnalysis = "",
   pageSummary,
   pageFilters,
+  defaultGroup,
+  defaultDate,
+  extraParams,
 }: {
   kinds: ReportKind[];
   defaultKind?: ReportKind;
@@ -82,6 +85,13 @@ export default function ReportButton({
   pageSummary?: { kind: ReportKind; text: string };
   /** Rappel des filtres de la page, valable pour tous les rapports proposés. */
   pageFilters?: string;
+  /** Groupe choisi dans la page (équipe dirigeante, directeurs…), pour le dirigeant. */
+  defaultGroup?: Group;
+  /** Date de la planche consultée : la campagne qui la contient est présélectionnée. */
+  defaultDate?: string;
+  /** Filtres supplémentaires de la page selon le rapport (paliers, comparaison, planche…),
+   * envoyés tant que le périmètre et la campagne restent ceux de la page. */
+  extraParams?: (kind: ReportKind) => Record<string, string | number | undefined>;
 }) {
   const { t } = useTranslation();
   const user = useAppSelector((s) => s.auth.user);
@@ -95,6 +105,9 @@ export default function ReportButton({
   const [perimeter, setPerimeter] = useState<Perimeter>("");
   const [subject, setSubject] = useState<number | "">("");
   const [campaignId, setCampaignId] = useState<number | "">("");
+  // Périmètre et campagne tels que repris de la page : tant qu'ils ne changent pas, les filtres de la page s'appliquent.
+  const [pageCampaign, setPageCampaign] = useState<number | "">("");
+  const [pagePerimeter, setPagePerimeter] = useState<Perimeter | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -115,12 +128,20 @@ export default function ReportButton({
     setCampaigns(sorted);
     setDepartments(depts);
     setPeople([...(p?.data.results ?? [])].sort((a, b) => (a.full_name ?? "").localeCompare(b.full_name ?? "")));
-    setCampaignId(defaultCampaign !== "" ? defaultCampaign : sorted[0]?.id ?? "");
+    const byDate = defaultDate
+      ? sorted.find((x) => x.start_date <= defaultDate && defaultDate <= (x.effective_end_date || x.end_date))
+      : undefined;
+    const startCampaign = defaultCampaign !== "" ? defaultCampaign : byDate?.id ?? sorted[0]?.id ?? "";
+    setCampaignId(startCampaign);
+    setPageCampaign(startCampaign);
     const ownTeam = depts.find((x) => x.manager === user?.id)?.id ?? depts[0]?.id ?? "";
-    setPerimeter(initialPerimeter(startKind, defaultTeam !== "" ? defaultTeam : ownTeam, depts));
+    let startPerimeter = initialPerimeter(startKind, defaultTeam !== "" ? defaultTeam : ownTeam, depts);
     setSubject(defaultSubject !== "" ? defaultSubject : isMember ? user?.id ?? "" : "");
-    // Une personne choisie dans la page : le rapport porte sur elle quand il le permet.
-    if (defaultSubject !== "" && SCOPES[startKind].includes("person")) setPerimeter(PERSON);
+    // Une personne choisie dans la page : le rapport porte sur elle quand il le permet ; sinon le groupe choisi.
+    if (defaultSubject !== "" && SCOPES[startKind].includes("person")) startPerimeter = PERSON;
+    else if (defaultGroup && isCompanyAdmin && SCOPES[startKind].includes("group")) startPerimeter = `g:${defaultGroup}`;
+    setPerimeter(startPerimeter);
+    setPagePerimeter(startPerimeter);
   }
 
   function initialPerimeter(k: ReportKind, team: number | "", depts: Department[]): Perimeter {
@@ -167,10 +188,12 @@ export default function ReportButton({
             ? { group: perimeter.slice(2) }
             : { team: perimeter };
       // Production en arrière-plan : la rédaction de la synthèse par Claude prend une à deux minutes.
+      const samePage = campaignId === pageCampaign && (pagePerimeter === null || perimeter === pagePerimeter);
+      const extra = samePage && extraParams ? extraParams(kind) : {};
       const useSheet = kind === "cohesion" && cohesionAnalysis !== "" && perimeter === defaultTeam && campaignId === defaultCampaign;
       const started = await apiClient.post<ReportJob>(
         "/reports/jobs/",
-        { campaign: campaignId, kind, ...target, ...(useSheet ? { analysis: cohesionAnalysis } : {}) },
+        { campaign: campaignId, kind, ...target, ...(useSheet ? { analysis: cohesionAnalysis } : {}), ...extra },
         { silent: true }
       );
       let job = started.data;

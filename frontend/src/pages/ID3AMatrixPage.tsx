@@ -739,6 +739,9 @@ export default function ID3AMatrixPage() {
     `${t("reports.filter.campaign")} : ${allEvaluations.find((e) => e.campaign === selectedCampaignId)?.campaign_name ?? "—"}`,
     `${t("common.department")} : ${departmentFilter || t("id3aMatrix.allDepartments")}`,
     ...(memberFilter !== "" ? [`${t("reports.filter.person")} : ${allEvaluations.find((e) => e.user === memberFilter)?.user_name ?? "—"}`] : []),
+    ...(memberFilter === "" && directorFilter !== "" ? [`${t("reports.filter.person")} : ${allEvaluations.find((e) => e.user === directorFilter)?.user_name ?? "—"}`] : []),
+    ...(ratingFilter.length ? [`${t("reports.filter.ratings")} : ${ratingFilter.map((r) => t(`common.performance.${r}`)).join(", ")}`] : []),
+    ...(compareCampaignId !== NONE_PERIOD ? [`${t("reports.filter.compare")} : ${allEvaluations.find((e) => e.campaign === compareCampaignId)?.campaign_name ?? "—"}`] : []),
   ].join(" · ");
   const displayScope = useDisplayScope();
   const [viewMode, setViewMode] = useState<"matrix" | "objectives">(() => displayScope.firstShown("matrix", ["matrix", "objectives"] as const));
@@ -986,8 +989,13 @@ export default function ID3AMatrixPage() {
               defaultKind="id3a"
               defaultCampaign={selectedCampaignId}
               defaultTeam={departmentRecords.find((d) => d.name === departmentFilter)?.id ?? ""}
-              defaultSubject={memberFilter}
+              defaultSubject={memberFilter !== "" ? memberFilter : directorFilter}
+              defaultGroup={canFilterLeadership && leadershipOnly && !departmentFilter ? "leadership" : undefined}
               pageFilters={reportFilters}
+              extraParams={(kind) => ({
+                ...(ratingFilter.length && kind !== "person_id" ? { ratings: ratingFilter.join(",") } : {}),
+                ...(kind === "id3a" && compareCampaignId !== NONE_PERIOD ? { compare: compareCampaignId } : {}),
+              })}
             />}
       />
 

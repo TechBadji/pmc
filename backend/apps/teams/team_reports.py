@@ -35,6 +35,7 @@ from apps.evaluations.feedforward_report import (
     pct,
 )
 from apps.evaluations.models import EvaluationCampaign, SkillNote
+from apps.evaluations import report_filters as RF
 from apps.evaluations.report_photos import team_gallery
 from apps.evaluations.talent_reports import campaign_label, filters_page, scope_headcount
 from apps.evaluations.talent_reports import GREEN, QUADRANT, QUADRANTS as QUADRANTS_LIST, People, _cover, _intro, _recommendations, quadrant_of
@@ -98,7 +99,7 @@ def period_filters(b, scope_name, campaign, headcount, respondents, threshold, i
         ["Effectif", f"{headcount} personnes"],
         ["Répondants", f"{respondents}" + (f" — participation {fmt_pct(pct(respondents, headcount))}" if headcount else "")],
         ["Seuil d'anonymat", f"{threshold} répondants"],
-    ], [60 * mm, 110 * mm], align=["left", "left"])
+    ] + [[k, escape(v)] for k, v in RF.extra_rows()], [60 * mm, 110 * mm], align=["left", "left"])
     team_gallery(b, team)
     b.table(indices_title, indices_header, indices_rows, widths, align=["left"] + ["center"] * (len(indices_header) - 1))
 
@@ -217,6 +218,9 @@ def build_psi_report(company, campaign, team, prepared_for):
 # Forces & faiblesses
 # ---------------------------------------------------------------------------
 def _boards(company, team, campaign):
+    chosen = RF.get("board")
+    if chosen is not None and team is not None and chosen.team_id == team.id:
+        return [chosen]  # la planche consultée à l'écran
     teams = [team] if team else list(Department.objects.filter(company=company))
     out = []
     for t in teams:

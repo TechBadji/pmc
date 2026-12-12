@@ -70,6 +70,8 @@ export default function PerformancePage() {
                 defaultKind={view === "team" ? "team_id" : "person_id"}
                 defaultTeam={teamId}
                 defaultSubject={view === "team" ? "" : shownPersonId}
+                defaultDate={view === "team" ? board.dates.find((d) => d.id === board.currentId)?.date : undefined}
+                extraParams={(kind) => (view === "team" && kind === "team_id" && board.currentId !== "" ? { board: board.currentId } : {})}
                 pageFilters={
                   view !== "team" && shownPersonId !== ""
                     ? `${t("reports.filter.person")} : ${people.find((p) => p.id === shownPersonId)?.full_name ?? "—"}`

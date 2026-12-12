@@ -55,7 +55,12 @@
     "pageFilters": "Filters taken from the page (editable below):",
     "filter": {
       "campaign": "Campaign",
-      "person": "Person"
+      "person": "Person",
+      "ratings": "Ratings",
+      "compare": "Compared with",
+      "since": "Trajectory since",
+      "directorsOnly": "Directors only",
+      "board": "Board of"
     }
   }
 }

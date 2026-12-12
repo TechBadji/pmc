@@ -55,7 +55,12 @@
     "pageFilters": "Filtres repris de la page (modifiables ci-dessous) :",
     "filter": {
       "campaign": "Campagne",
-      "person": "Collaborateur"
+      "person": "Collaborateur",
+      "ratings": "Paliers",
+      "compare": "Comparaison avec",
+      "since": "Trajectoire depuis",
+      "directorsOnly": "Directeurs uniquement",
+      "board": "Planche du"
     }
   }
 }

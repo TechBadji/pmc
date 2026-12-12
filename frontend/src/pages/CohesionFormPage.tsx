@@ -623,6 +623,9 @@ export default function CohesionFormPage() {
       tco: achievedAvg !== null && o ? Math.round((achievedAvg / o) * 1000) / 10 : null,
     };
   })();
+  // Vues qui lisent une planche d'équipe datée : le rapport reprend cette planche et la campagne qui la contient.
+  const boardView = (view === "relationship" && relScope === "team") || view === "strengths";
+  const boardDate = board.dates.find((d) => d.id === board.currentId)?.date;
   const teamLabel = `${t("cohesion.team")} : ${
     orgView || directorsView ? user?.company_name ?? "—" : departments.find((d) => d.id === teamId)?.name ?? "—"
   }`;
@@ -877,7 +880,20 @@ export default function CohesionFormPage() {
           defaultKind={view === "relationship" ? "relational" : view === "strengths" ? "strengths" : view === "psi" ? "psi" : view === "enps" ? "enps" : "cohesion"}
           defaultTeam={orgView || directorsView ? "" : teamId}
           defaultCampaign={
-            view === "psi" && psiSelection ? psiSelection.campaignId : view === "enps" && enpsSelection ? enpsSelection.campaignId : campaignId
+            view === "psi" && psiSelection
+              ? psiSelection.campaignId
+              : view === "enps" && enpsSelection
+                ? enpsSelection.campaignId
+                : boardView && boardDate
+                  ? ""
+                  : campaignId
+          }
+          defaultDate={boardView ? boardDate : undefined}
+          defaultGroup={directorsView ? "directors" : undefined}
+          extraParams={(kind) =>
+            boardView && board.currentId !== "" && (kind === "relational" || kind === "strengths" || kind === "team_id")
+              ? { board: board.currentId }
+              : {}
           }
           cohesionAnalysis={periodAnalysis?.id ?? ""}
           pageSummary={
