@@ -3,7 +3,7 @@ import axios from "axios";
 import { clearAllDrafts } from "@/utils/drafts";
 import { broadcast } from "@/utils/sessionChannel";
 import { applyServerInfo, isSessionInfo } from "@/utils/sessionClock";
-import { apiClient, LAST_EMAIL_KEY, markSignedIn, notifyServerLogout, setCsrfToken, tokenStorage } from "@/api/client";
+import { apiClient, LAST_EMAIL_KEY, markSignedIn, notifyServerLogout, setCsrfToken } from "@/api/client";
 import type { Me } from "@/api/types";
 
 interface AuthState {
@@ -63,16 +63,11 @@ export interface LoginFailure {
   twoFactor?: TwoFactorPending;
 }
 
-/** Le client web demande une session par cookie HttpOnly : aucun jeton n'est
- * remis ni stocké. Sans cet en-tête, le serveur répond encore par des JWT
- * (onglets ouverts avant la mise à jour). */
-const SESSION_MODE = { headers: { "X-Auth-Mode": "session" } };
 
 /** Fin de connexion commune (mot de passe seul, ou après le code e-mail) :
- * session ouverte côté serveur, jeton CSRF renouvelé, anciens jetons effacés. */
+ * session ouverte côté serveur, jeton CSRF renouvelé. */
 async function completeLogin(data: { csrf_token?: string }, email: string, rememberMe: boolean): Promise<Me> {
   setCsrfToken(data.csrf_token);
-  tokenStorage.clear();
   markSignedIn(true);
   if (isSessionInfo(data)) applyServerInfo(data);
   broadcast({ type: "login" });
@@ -121,7 +116,7 @@ export const login = createAsyncThunk<
 >("auth/login", async (payload, { rejectWithValue }) => {
   const { email, password, rememberMe } = payload;
   try {
-    const { data } = await apiClient.post("/auth/login/", { email, password, remember_me: rememberMe }, SESSION_MODE);
+    const { data } = await apiClient.post("/auth/login/", { email, password, remember_me: rememberMe });
     if (data.two_factor_required) {
       return rejectWithValue({
         code: "two_factor",
@@ -154,7 +149,7 @@ export const verifyLoginCode = createAsyncThunk<Me, { code: string }, { state: {
       const { data } = await apiClient.post(
         "/auth/login/code/",
         { challenge: pending.challenge, code, remember_me: pending.rememberMe },
-        { silent: true, ...SESSION_MODE },
+        { silent: true },
       );
       return await completeLogin(data, pending.email, pending.rememberMe);
     } catch (err) {
@@ -187,7 +182,6 @@ const authSlice = createSlice({
     logout(state) {
       notifyServerLogout();
       clearAllDrafts();
-      tokenStorage.clear();
       state.user = null;
       state.status = "idle";
     },

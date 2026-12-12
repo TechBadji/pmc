@@ -23,6 +23,7 @@ import { useAppSelector } from "@/app/hooks";
 import InlineApiError from "@/components/feedback/InlineApiError";
 import PageHeader from "@/components/layout/PageHeader";
 import ConfirmActionDialog from "@/components/sessions/ConfirmActionDialog";
+import SessionPolicyCard from "@/components/sessions/SessionPolicyCard";
 import { formatAgo, formatWhen, formatWhere, type DeviceSession } from "@/components/sessions/sessionFormat";
 import StatCard from "@/components/StatCard";
 import { describeApiError, type ApiErrorInfo } from "@/utils/apiError";
@@ -229,6 +230,8 @@ export default function SessionsAdminPage() {
           </Stack>
         </Paper>
       )}
+
+      {selected && <SessionPolicyCard companyId={selected.id} companyName={selected.name} />}
 
       {data && data.sessions.length === 0 ? (
         <Alert severity="info">{t("sessions.admin.none")}</Alert>

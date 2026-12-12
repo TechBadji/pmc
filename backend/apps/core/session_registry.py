@@ -13,6 +13,7 @@ from importlib import import_module
 
 from django.conf import settings
 from django.contrib.auth.signals import user_logged_in, user_logged_out
+from django.db.models.signals import post_save
 from django.dispatch import receiver
 from django.utils import timezone
 
@@ -149,3 +150,12 @@ def enforce_limit(user, keep_key=None):
 
 def users_of(company=None):
     return User.objects.filter(company=company) if company is not None else User.objects.all()
+
+
+@receiver(post_save, sender="core.Company")
+def _company_saved(sender, instance, **kwargs):
+    """Politique de session modifiée (page super admin ou admin Django) :
+    relue dès la requête suivante."""
+    from .web_sessions import forget_policy
+
+    forget_policy(instance.pk)

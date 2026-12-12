@@ -1,7 +1,7 @@
 import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, Typography } from "@mui/material";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { apiClient, endSession, tokenStorage } from "@/api/client";
+import { apiClient, endSession } from "@/api/client";
 import type { UnsavedGuard } from "@/app/unsavedChanges";
 import { getDeadlines, nextDeadline, subscribeDeadlines, warnBefore } from "@/utils/sessionClock";
 
@@ -34,14 +34,13 @@ export default function SessionExpiryWatcher({
   const [busy, setBusy] = useState<"stay" | "save" | null>(null);
   const [failed, setFailed] = useState(false);
   const checking = useRef<number | null>(null);
-  const legacy = Boolean(tokenStorage.access);
 
   useEffect(() => subscribeDeadlines(setDeadlines), []);
 
   // Premier relevé, sans prolonger la session.
   useEffect(() => {
-    if (!legacy) void apiClient.get("/auth/session/", PASSIVE).catch(() => undefined);
-  }, [legacy]);
+    void apiClient.get("/auth/session/", PASSIVE).catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     if (!deadlines) return;
@@ -80,7 +79,7 @@ export default function SessionExpiryWatcher({
     endSession(next.kind === "idle" ? ENDED_IDLE : ENDED_ABSOLUTE);
   }, [next, remaining]);
 
-  if (legacy || !next || !inWarning || checkedAt !== next.at || dismissedAt === next.at || remaining <= 0) return null;
+  if (!next || !inWarning || checkedAt !== next.at || dismissedAt === next.at || remaining <= 0) return null;
 
   const guard = getGuard();
   const canSave = Boolean(guard?.dirty && guard.save);

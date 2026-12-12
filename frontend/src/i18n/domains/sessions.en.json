@@ -66,6 +66,26 @@
       "cancel": "Cancel",
       "ok": "Confirm"
     },
-    "actionFailed": "The action did not go through."
+    "actionFailed": "The action did not go through.",
+    "policy": {
+      "title": "Session policy",
+      "help": "Allowed inactivity (minutes) and maximum session length (hours). Empty: the value from the level above — the role, then the company, then the platform ({{idle}} min, {{absolute}} h). Applies immediately, open sessions included.",
+      "idle": "Inactivity (min)",
+      "absolute": "Maximum length (h)",
+      "effective": "In effect",
+      "effectiveValue": "{{idle}} min · {{absolute}} h",
+      "wholeCompany": "Whole company",
+      "role": {
+        "COMPANY_ADMIN": "Company admin",
+        "MANAGER": "Manager",
+        "MEMBER": "Employee"
+      },
+      "idleRange": "Between {{min}} and {{max}} minutes, or empty.",
+      "absoluteRange": "Between {{min}} and {{max}} hours, or empty.",
+      "idleOverAbsolute": "{{idle}} min of inactivity exceed the maximum length ({{absolute}} h).",
+      "save": "Save the policy",
+      "saved": "Policy saved and applied now.",
+      "loadFailed": "The session policy could not be loaded. Refresh the page."
+    }
   }
 }

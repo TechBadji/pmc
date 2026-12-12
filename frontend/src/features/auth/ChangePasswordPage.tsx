@@ -2,7 +2,7 @@ import { Box, Button, Paper, Stack, TextField, Typography } from "@mui/material"
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
-import { apiClient, tokenStorage } from "@/api/client";
+import { apiClient } from "@/api/client";
 import { useAppDispatch, useAppSelector } from "@/app/hooks";
 import InlineApiError from "@/components/feedback/InlineApiError";
 import ValidationSummary from "@/components/feedback/ValidationSummary";
@@ -37,14 +37,12 @@ export default function ChangePasswordPage() {
     if (!ok) return;
     setLoading(true);
     try {
-      // Le serveur ferme toutes les sessions du compte (autres appareils
-      // compris) et renvoie une nouvelle paire de jetons pour celle-ci.
-      const { data } = await apiClient.post(
+      // Le serveur ferme les autres sessions du compte et garde celle-ci.
+      await apiClient.post(
         "/auth/change-password/",
         { old_password: oldPassword, new_password: newPassword },
         { silent: true }
       );
-      if (data?.access) tokenStorage.set(data.access, data.refresh);
       await dispatch(fetchMe());
       navigate("/", { replace: true });
     } catch (err) {

@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { endSession, isSignedIn, tokenStorage } from "@/api/client";
+import { endSession, isSignedIn } from "@/api/client";
 import { clearAllDrafts } from "@/utils/drafts";
 import { onSessionMessage } from "@/utils/sessionChannel";
 import { receiveDeadlines } from "@/utils/sessionClock";
@@ -12,8 +12,7 @@ export default function SessionSync() {
   useEffect(
     () =>
       onSessionMessage((message) => {
-        // Un ancien onglet (JWT) a ses propres jetons : il n'est pas concerné.
-        const sameSession = isSignedIn() && !tokenStorage.access;
+        const sameSession = isSignedIn();
         switch (message.type) {
           case "clock":
             receiveDeadlines(message);

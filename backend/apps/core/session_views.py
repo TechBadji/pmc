@@ -49,7 +49,7 @@ def _row(row, current_key=None, with_user=False):
 
 
 def _current_key(request):
-    return request.session.session_key if request.auth is None else None
+    return request.session.session_key
 
 
 class MySessionsView(APIView):
@@ -208,3 +208,106 @@ class AdminLoginLockoutsView(APIView):
             raise NotFound("Cet identifiant n'est plus verrouillé : actualisez la liste.")
         log_event(request.user, "auth.login_unlocked", f"a déverrouillé l'identifiant « {identifier} ».")
         return Response(status=204)
+
+
+ROLE_LABELS = {
+    User.Role.COMPANY_ADMIN: "Admin Entreprise",
+    User.Role.MANAGER: "Manager",
+    User.Role.MEMBER: "Collaborateur",
+}
+
+
+def _policy_payload(company):
+    from . import web_sessions
+
+    effective = web_sessions.company_policies(company)
+    roles = company.session_role_policy or {}
+    return {
+        "company": company.id,
+        "platform": {
+            "idle_minutes": round(settings.SESSION_IDLE_TIMEOUT / 60),
+            "absolute_hours": round(settings.SESSION_ABSOLUTE_TIMEOUT / 3600, 1),
+        },
+        "idle_minutes": company.session_idle_minutes,
+        "absolute_hours": company.session_absolute_hours,
+        "roles": {
+            role: {
+                "idle_minutes": (roles.get(role) or {}).get("idle_minutes"),
+                "absolute_hours": (roles.get(role) or {}).get("absolute_hours"),
+                "effective_idle_minutes": round(effective[role]["idle"] / 60),
+                "effective_absolute_hours": round(effective[role]["absolute"] / 3600, 1),
+            }
+            for role in web_sessions.POLICY_ROLES
+        },
+        "limits": {"idle_minutes": list(web_sessions.IDLE_MINUTES_RANGE), "absolute_hours": list(web_sessions.ABSOLUTE_HOURS_RANGE)},
+    }
+
+
+class AdminSessionPolicyView(APIView):
+    """Politique de session d'une entreprise : inactivité tolérée et durée
+    maximale, pour toute l'entreprise et, plus précisément, par rôle. Vide :
+    la valeur du niveau au-dessus. Appliquée dès la requête suivante, sessions
+    ouvertes comprises."""
+
+    permission_classes = [permissions.IsAuthenticated, IsSuperAdmin]
+
+    def get(self, request):
+        return Response(_policy_payload(_company(request.query_params.get("company"), required=True)))
+
+    def post(self, request):
+        from . import web_sessions
+
+        company = _company(request.data.get("company"), required=True)
+        errors = []
+        lo_i, hi_i = web_sessions.IDLE_MINUTES_RANGE
+        lo_a, hi_a = web_sessions.ABSOLUTE_HOURS_RANGE
+
+        def number(value, lo, hi, label):
+            if value in (None, ""):
+                return None
+            if isinstance(value, bool) or not isinstance(value, int) or not lo <= value <= hi:
+                errors.append(f"{label} : indiquez un nombre entier de {lo} à {hi}, ou laissez vide.")
+                return None
+            return value
+
+        idle = number(request.data.get("idle_minutes"), lo_i, hi_i, "Inactivité de l'entreprise (minutes)")
+        absolute = number(request.data.get("absolute_hours"), lo_a, hi_a, "Durée maximale de l'entreprise (heures)")
+        raw_roles = request.data.get("roles") or {}
+        if not isinstance(raw_roles, dict):
+            raise ValidationError({"detail": "Format des réglages par rôle invalide. Actualisez la page."})
+        roles = {}
+        for role, label in ROLE_LABELS.items():
+            entry = raw_roles.get(role) or {}
+            if not isinstance(entry, dict):
+                errors.append(f"{label} : réglage illisible.")
+                continue
+            r_idle = number(entry.get("idle_minutes"), lo_i, hi_i, f"{label}, inactivité (minutes)")
+            r_abs = number(entry.get("absolute_hours"), lo_a, hi_a, f"{label}, durée maximale (heures)")
+            if r_idle or r_abs:
+                roles[role] = {k: v for k, v in (("idle_minutes", r_idle), ("absolute_hours", r_abs)) if v}
+        unknown = set(raw_roles) - set(ROLE_LABELS)
+        if unknown:
+            errors.append("Rôle inconnu : " + ", ".join(sorted(unknown)) + ".")
+        if not errors:
+            # Contrôle sur les valeurs effectives : l'inactivité tolérée ne peut
+            # pas dépasser la durée maximale de la session.
+            probe = Company(session_idle_minutes=idle, session_absolute_hours=absolute, session_role_policy=roles)
+            for role, policy in web_sessions.company_policies(probe).items():
+                if policy["idle"] > policy["absolute"]:
+                    errors.append(
+                        f"{ROLE_LABELS[role]} : l'inactivité tolérée ({policy['idle'] // 60} min) dépasse "
+                        f"la durée maximale ({policy['absolute'] // 3600} h)."
+                    )
+        if errors:
+            raise ValidationError({"detail": " ".join(errors), "errors": errors})
+        company.session_idle_minutes = idle
+        company.session_absolute_hours = absolute
+        company.session_role_policy = roles
+        company.save(update_fields=["session_idle_minutes", "session_absolute_hours", "session_role_policy"])
+        web_sessions.forget_policy(company.id)
+        payload = _policy_payload(company)
+        summary = "; ".join(
+            f"{ROLE_LABELS[r]} {v['effective_idle_minutes']} min / {v['effective_absolute_hours']:g} h" for r, v in payload["roles"].items()
+        )
+        log_event(request.user, "company.session_policy", f"a réglé la politique de session de « {company.name} » : {summary}.", company=company)
+        return Response(payload)

@@ -7,7 +7,6 @@ from django.http import HttpResponse
 from django.urls import include, path, re_path
 from django.views.static import serve as serve_static
 from rest_framework.routers import DefaultRouter
-from rest_framework_simplejwt.views import TokenRefreshView
 
 from apps.core import session_views
 
@@ -23,7 +22,7 @@ from apps.core.views import (
     GuessSheetViewSet,
     PerformanceProfileViewSet,
     LoginCodeView,
-    PMCTokenObtainPairView,
+    LoginView,
     LogoutView,
     CsrfView,
     SessionStateView,
@@ -94,9 +93,8 @@ router.register("performance-profiles", PerformanceProfileViewSet, basename="per
 urlpatterns = [
     path("health/", lambda request: HttpResponse("ok"), name="health"),
     path("admin/", admin.site.urls),
-    path("api/auth/login/", PMCTokenObtainPairView.as_view(), name="token_obtain_pair"),
+    path("api/auth/login/", LoginView.as_view(), name="login"),
     path("api/auth/login/code/", LoginCodeView.as_view(), name="login_code"),
-    path("api/auth/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
     path("api/auth/logout/", LogoutView.as_view(), name="logout"),
     path("api/auth/csrf/", CsrfView.as_view(), name="csrf"),
     path("api/auth/session/", SessionStateView.as_view(), name="session"),
@@ -106,6 +104,7 @@ urlpatterns = [
     path("api/auth/sessions/<int:pk>/", session_views.MySessionDetailView.as_view(), name="my_session"),
     path("api/admin/sessions/", session_views.AdminSessionsView.as_view(), name="admin_sessions"),
     path("api/admin/sessions/revoke/", session_views.AdminRevokeSessionsView.as_view(), name="admin_sessions_revoke"),
+    path("api/admin/sessions/policy/", session_views.AdminSessionPolicyView.as_view(), name="admin_session_policy"),
     path("api/admin/sessions/limit/", session_views.AdminSessionLimitView.as_view(), name="admin_sessions_limit"),
     path("api/admin/sessions/<int:pk>/", session_views.AdminSessionDetailView.as_view(), name="admin_session"),
     path("api/admin/login-lockouts/", session_views.AdminLoginLockoutsView.as_view(), name="admin_login_lockouts"),

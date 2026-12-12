@@ -11,7 +11,6 @@ from rest_framework.exceptions import APIException, PermissionDenied, Validation
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from rest_framework_simplejwt.views import TokenObtainPairView
 from django_filters.rest_framework import DjangoFilterBackend
 
 from datetime import timedelta
@@ -23,11 +22,10 @@ from django.contrib.auth import SESSION_KEY, logout as django_logout, update_ses
 from django.middleware.csrf import get_token
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import ensure_csrf_cookie
-from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
 
 from . import web_sessions
 from .audit import log_event
-from .auth_tokens import LogoutSerializer, issue_tokens, revoke_sessions
+from .auth_tokens import revoke_sessions
 from .middleware import client_ip
 from .constants import DEFAULT_PASSWORD
 from .exceptions import AccountBlocked, LoginLocked
@@ -53,7 +51,7 @@ from .serializers import (
     MeUpdateSerializer,
     PasswordResetRequestSerializer,
     PerformanceProfileSerializer,
-    PMCTokenObtainPairSerializer,
+    LoginSerializer,
     UserCreateSerializer,
     UserSerializer,
     unique_login_email,
@@ -62,28 +60,28 @@ from .text_utils import make_login, unique_login
 from .validators import require_same_company
 
 
-class PMCTokenObtainPairView(TokenObtainPairView):
-    serializer_class = PMCTokenObtainPairSerializer
+class LoginView(APIView):
+    """Connexion : ouvre une session par cookie HttpOnly (ou passe à la
+    double authentification). Aucun jeton n'est jamais remis."""
+
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
     throttle_scope = "login"
 
-    def get_serializer_context(self):
-        return {**super().get_serializer_context(), "session_mode": web_sessions.wants_session(self.request)}
+    def get_authenticate_header(self, request):
+        # Mot de passe refusé : 401 (et non 403, que DRF choisit faute de
+        # classe d'authentification), comme l'attend l'écran de connexion.
+        return 'Session realm="api"'
 
     def post(self, request, *args, **kwargs):
         identifier = str(request.data.get("email") or "").strip().lower()[:255]
-        session_mode = web_sessions.wants_session(request)
-        if session_mode:
-            web_sessions.require_csrf(request)
+        web_sessions.require_csrf(request)
         self._reject_if_locked(identifier)
         try:
-            serializer = self.get_serializer(data=request.data)
-            try:
-                serializer.is_valid(raise_exception=True)
-            except TokenError as e:
-                raise InvalidToken(e.args[0])
+            serializer = LoginSerializer(data=request.data, context={"request": request})
+            serializer.is_valid(raise_exception=True)
             data = serializer.validated_data
-            if session_mode and not data.get("two_factor_required"):
-                # Client web : session par cookie HttpOnly, aucun jeton remis.
+            if not data.get("two_factor_required"):
                 data = {"authenticated": True, **web_sessions.start_session(
                     request, serializer.user, remember=request.data.get("remember_me") is True
                 )}
@@ -131,7 +129,7 @@ class PMCTokenObtainPairView(TokenObtainPairView):
 
 class LoginCodeView(APIView):
     """Deuxième étape de la double authentification : le code reçu par e-mail
-    contre les jetons de session. `action == "resend"` renvoie un nouveau code."""
+    contre l'ouverture de la session. `action == "resend"` renvoie un nouveau code."""
 
     permission_classes = [permissions.AllowAny]
     authentication_classes = []
@@ -155,8 +153,7 @@ class LoginCodeView(APIView):
         return challenge
 
     def post(self, request):
-        if web_sessions.wants_session(request):
-            web_sessions.require_csrf(request)
+        web_sessions.require_csrf(request)
         challenge = self._challenge(request.data.get("challenge"))
         if request.data.get("action") == "resend":
             return self._resend(challenge)
@@ -184,12 +181,9 @@ class LoginCodeView(APIView):
         user = challenge.user
         User.objects.filter(pk=user.pk).update(last_login=timezone.now())
         log_event(user, "auth.login_succeeded", f"s'est connecté(e) ({user.get_role_display()}) avec un code reçu par e-mail.")
-        if web_sessions.wants_session(request):
-            return Response({"authenticated": True, **web_sessions.start_session(
-                request, user, remember=request.data.get("remember_me") is True
-            )})
-        refresh = PMCTokenObtainPairSerializer.get_token(user)
-        return Response({"access": str(refresh.access_token), "refresh": str(refresh)})
+        return Response({"authenticated": True, **web_sessions.start_session(
+            request, user, remember=request.data.get("remember_me") is True
+        )})
 
     def _resend(self, challenge):
         elapsed = (timezone.now() - challenge.sent_at).total_seconds()
@@ -229,51 +223,35 @@ class ChangePasswordView(APIView):
         serializer.is_valid(raise_exception=True)
         serializer.save()
         # Toutes les sessions sont fermées (autres appareils compris) ; celle-ci
-        # reste ouverte : session web re-signée, ou nouvelle paire de jetons.
+        # reste ouverte, re-signée avec le nouveau mot de passe.
         user = request.user
         from .models import UserSession
 
-        current_key = request.session.session_key if request.auth is None else None
+        current_key = request.session.session_key
         revoke_sessions([user], reason=UserSession.Reason.USER, keep_session_key=current_key)
         log_event(user, "auth.sessions_revoked", "a fermé ses autres sessions en changeant son mot de passe.")
-        if request.auth is None:
-            user.refresh_from_db(fields=["sessions_revoked_at"])
-            update_session_auth_hash(request._request, user)
-            # La clé de session vient d'être renouvelée : la ligne « Mes
-            # appareils » de cet appareil la suit.
-            UserSession.objects.filter(session_key=current_key).update(session_key=request.session.session_key)
-            request.session[web_sessions.AUTH_AT] = user.sessions_revoked_at.timestamp()
-            return Response({"detail": "Mot de passe mis à jour."})
-        return Response({"detail": "Mot de passe mis à jour.", **issue_tokens(user)})
+        user.refresh_from_db(fields=["sessions_revoked_at"])
+        update_session_auth_hash(request._request, user)
+        # La clé de session vient d'être renouvelée : la ligne « Mes
+        # appareils » de cet appareil la suit.
+        UserSession.objects.filter(session_key=current_key).update(session_key=request.session.session_key)
+        request.session[web_sessions.AUTH_AT] = user.sessions_revoked_at.timestamp()
+        return Response({"detail": "Mot de passe mis à jour."})
 
 
 class LogoutView(APIView):
-    """Déconnexion côté serveur : le jeton de rafraîchissement de cet appareil
-    passe en liste noire (les autres appareils restent connectés)."""
+    """Déconnexion de cet appareil (les autres restent connectés)."""
 
     permission_classes = [permissions.AllowAny]
     authentication_classes = []
 
     def post(self, request):
-        from rest_framework_simplejwt.tokens import RefreshToken
-
-        serializer = LogoutSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        raw = serializer.validated_data.get("refresh") or ""
         user = None
-        if raw:
-            try:
-                token = RefreshToken(raw)
-                user = User.objects.filter(id=token.payload.get("user_id")).first()
-                token.blacklist()
-            except Exception:
-                # Jeton déjà expiré ou révoqué : la session est fermée de toute façon.
-                pass
         # Session web : lue directement (DRF a déjà remplacé request.user par
         # un anonyme, cette vue n'ayant aucune classe d'authentification).
         session = request._request.session
         if SESSION_KEY in session:
-            user = user or User.objects.filter(pk=session.get(SESSION_KEY)).first()
+            user = User.objects.filter(pk=session.get(SESSION_KEY)).first()
             django_logout(request._request)
         if user is not None:
             log_event(user, "auth.logout", "s'est déconnecté(e).")
@@ -298,8 +276,6 @@ class SessionStateView(APIView):
 
     def get(self, request):
         user = MeSerializer(request.user, context={"request": request}).data
-        if request.auth is not None:
-            return Response({"auth_mode": "jwt", "user": user})
         return Response({**web_sessions.session_info(request._request), "user": user})
 
 
@@ -308,8 +284,6 @@ class SessionRefreshView(APIView):
     la minute qui limite les écritures."""
 
     def post(self, request):
-        if request.auth is not None:
-            return Response({"auth_mode": "jwt"})
         web_sessions.touch(request._request, force=True)
         return Response(web_sessions.session_info(request._request))
 

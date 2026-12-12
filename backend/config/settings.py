@@ -3,7 +3,6 @@ Configuration Django pour ID-PMC.
 Django settings for the ID-PMC (People Management Canvas) SaaS backend.
 """
 import os
-from datetime import timedelta
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -44,8 +43,6 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "rest_framework",
-    "rest_framework_simplejwt",
-    "rest_framework_simplejwt.token_blacklist",
     "django_filters",
     "corsheaders",
     # Applications ID-PMC
@@ -140,12 +137,9 @@ MEDIA_ROOT = BASE_DIR / "media"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 REST_FRAMEWORK = {
-    # Cohabitation (phase 1) : le JWT d'abord, pour qu'une requête sans
-    # identification reçoive 401 (en-tête WWW-Authenticate) et non 403 ; il
-    # ne répond que si un en-tête Authorization est présent, sinon la session
-    # (cookie HttpOnly, CSRF exigé sur les écritures) prend le relais.
+    # Session par cookie HttpOnly, CSRF exigé sur les écritures (phase 4 :
+    # plus de JWT).
     "DEFAULT_AUTHENTICATION_CLASSES": (
-        "apps.core.authentication.PMCJWTAuthentication",
         "apps.core.authentication.PMCSessionAuthentication",
     ),
     "DEFAULT_PERMISSION_CLASSES": (
@@ -193,22 +187,6 @@ EMAIL_BACKEND = (
 TWO_FACTOR_DEV_CODE = os.getenv("TWO_FACTOR_DEV_CODE", "").strip()
 TWO_FACTOR_CONSOLE_EMAIL = os.getenv("TWO_FACTOR_CONSOLE_EMAIL", "0") == "1"
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "ID-PMC <no-reply@id-pmc.com>")
-
-# Jeton d'accès court (15 min par défaut) rafraîchi en silence par le front ;
-# jeton de rafraîchissement de 7 jours, sans rotation : la rotation avec mise
-# en liste noire ferait tomber les onglets qui partagent le même jeton (le
-# premier qui rafraîchit invalide celui des autres). La révocation passe par
-# `User.sessions_revoked_at` (tous les jetons émis avant sont refusés, y
-# compris ceux d'avant l'installation de la liste noire) et par la liste
-# noire pour une déconnexion d'un seul appareil.
-SIMPLE_JWT = {
-    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=int(os.getenv("ACCESS_TOKEN_MINUTES", "15"))),
-    "REFRESH_TOKEN_LIFETIME": timedelta(days=int(os.getenv("REFRESH_TOKEN_DAYS", "7"))),
-    "ROTATE_REFRESH_TOKENS": False,
-    "BLACKLIST_AFTER_ROTATION": False,
-    "SIGNING_KEY": os.getenv("JWT_SIGNING_KEY") or SECRET_KEY,
-    "TOKEN_REFRESH_SERIALIZER": "apps.core.auth_tokens.PMCTokenRefreshSerializer",
-}
 
 # Verrouillage d'un identifiant après plusieurs mots de passe erronés,
 # indépendamment de l'adresse IP (le throttle ci-dessus, lui, est par IP).

@@ -6,7 +6,6 @@ from django.conf import settings
 from django.core.cache import cache
 from django.test import Client, TestCase, override_settings
 from django.utils import timezone
-from rest_framework_simplejwt.token_blacklist.models import OutstandingToken
 
 from apps.core import web_sessions
 from apps.core.models import Company, LoginChallenge, User
@@ -73,7 +72,6 @@ class WebSessionTests(TestCase):
         self.assertTrue(body["authenticated"])
         self.assertNotIn("access", body)
         self.assertNotIn("refresh", body)
-        self.assertFalse(OutstandingToken.objects.filter(user=self.member).exists())
         cookie = client.cookies[settings.SESSION_COOKIE_NAME]
         self.assertTrue(cookie["httponly"])
         self.assertNotEqual(before and before.value, cookie.value)
@@ -89,16 +87,17 @@ class WebSessionTests(TestCase):
         self.assertEqual(res.status_code, 403)
         self.assertEqual(res.json()["code"], "csrf_failed")
 
-    def test_legacy_login_still_returns_jwt(self):
-        res = Client().post(
+    def test_login_without_mode_header_also_opens_session(self):
+        # Phase 4 : plus de JWT, l'en-tête X-Auth-Mode n'a plus d'effet.
+        client = Client()
+        res = client.post(
             "/api/auth/login/", {"email": "m@w.co", "password": "Member-pass-123"},
             content_type="application/json", **H,
         )
         self.assertEqual(res.status_code, 200)
-        self.assertIn("access", res.json())
-        # …et le jeton est accepté (cohabitation).
-        me = Client().get("/api/auth/me/", HTTP_AUTHORIZATION=f"Bearer {res.json()['access']}", **H)
-        self.assertEqual(me.status_code, 200)
+        self.assertTrue(res.json()["authenticated"])
+        self.assertNotIn("access", res.json())
+        self.assertEqual(self.me(client).status_code, 200)
 
     def test_unauthenticated_gets_401(self):
         self.assertEqual(Client().get("/api/auth/me/", **H).status_code, 401)
@@ -267,11 +266,16 @@ class WebSessionTests(TestCase):
         self.assertEqual(res.status_code, 401)
         self.assertEqual(self.me(client).status_code, 401)  # session fermée
 
-    def test_authorization_header_never_uses_cookie(self):
+    def test_authorization_header_neither_grants_nor_skips(self):
         client, _ = self.sign_in("m@w.co", "Member-pass-123")
-        self.assertEqual(client.get("/api/auth/me/", HTTP_AUTHORIZATION="Basic Zm9vOmJhcg==", **H).status_code, 401)
-        self.assertEqual(client.get("/api/auth/me/", HTTP_AUTHORIZATION="Bearer invalide", **H).status_code, 401)
-        self.assertEqual(self.me(client).status_code, 200)  # le cookie seul reste valable
+        # Un en-tête Authorization n'a plus de sens : la session décide seule…
+        self.assertEqual(client.get("/api/auth/me/", HTTP_AUTHORIZATION="Bearer invalide", **H).status_code, 200)
+        self.assertEqual(Client().get("/api/auth/me/", HTTP_AUTHORIZATION="Bearer invalide", **H).status_code, 401)
+        # …avec ses contrôles d'expiration.
+        with self.shift(settings.SESSION_IDLE_TIMEOUT + 5):
+            res = client.get("/api/auth/me/", HTTP_AUTHORIZATION="Basic Zm9vOmJhcg==", **H)
+        self.assertEqual(res.status_code, 401)
+        self.assertEqual(res.json()["code"], "session_expired_idle")
 
     def test_bearer_header_does_not_skip_checks_outside_api(self):
         client = Client()
@@ -303,3 +307,66 @@ class WebSessionTests(TestCase):
             body = client.post("/api/auth/session/refresh/", HTTP_X_CSRFTOKEN=client.csrf, **H).json()
             self.assertGreaterEqual(body["idle_expires_at"], int(time.time()) + settings.SESSION_IDLE_TIMEOUT - 1)
         self.assertLessEqual(body["idle_expires_at"], body["expires_at"])
+
+    # ------------------------------------------------- phase 4 : politique
+    def admin_api(self):
+        from rest_framework.test import APIClient
+
+        api = APIClient()
+        api.force_authenticate(self.admin)
+        return api
+
+    def test_policy_by_company_then_role(self):
+        self.company.session_idle_minutes = 10
+        self.company.session_absolute_hours = 4
+        self.company.session_role_policy = {"COMPANY_ADMIN": {"idle_minutes": 5}}
+        self.company.save()
+        member = web_sessions.policy_for(self.member)
+        ceo = web_sessions.policy_for(self.ceo)
+        self.assertEqual(member, {"idle": 600, "absolute": 4 * 3600})
+        self.assertEqual(ceo, {"idle": 300, "absolute": 4 * 3600})
+        self.assertEqual(web_sessions.policy_for(self.admin)["idle"], settings.SESSION_IDLE_TIMEOUT)
+
+    def test_policy_change_applies_to_open_sessions(self):
+        client, _ = self.sign_in("m@w.co", "Member-pass-123")
+        self.assertEqual(client.session[web_sessions.IDLE], settings.SESSION_IDLE_TIMEOUT)
+        res = self.admin_api().post(
+            "/api/admin/sessions/policy/",
+            {"company": self.company.id, "roles": {"MEMBER": {"idle_minutes": 5}}},
+            format="json", **H,
+        )
+        self.assertEqual(res.status_code, 200, res.content)
+        self.assertEqual(res.json()["roles"]["MEMBER"]["effective_idle_minutes"], 5)
+        state = client.get("/api/auth/session/", HTTP_X_SESSION_PASSIVE="1", **H).json()
+        self.assertEqual(state["idle_timeout"], 300)
+        with self.shift(6 * 60):
+            res = client.get("/api/auth/me/", **H)
+        self.assertEqual(res.status_code, 401)
+        self.assertEqual(res.json()["code"], "session_expired_idle")
+
+    def test_policy_validation_explains_every_problem(self):
+        res = self.admin_api().post(
+            "/api/admin/sessions/policy/",
+            {"company": self.company.id, "idle_minutes": 2, "absolute_hours": 30,
+             "roles": {"MANAGER": {"idle_minutes": "x"}, "BOSS": {}}},
+            format="json", **H,
+        )
+        self.assertEqual(res.status_code, 400)
+        errors = res.json()["errors"]
+        self.assertEqual(len(errors), 4, errors)
+        res = self.admin_api().post(
+            "/api/admin/sessions/policy/",
+            {"company": self.company.id, "absolute_hours": 1, "roles": {"MEMBER": {"idle_minutes": 90}}},
+            format="json", **H,
+        )
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("dépasse", res.json()["detail"])
+        self.company.refresh_from_db()
+        self.assertIsNone(self.company.session_absolute_hours)
+
+    def test_policy_reserved_to_super_admin(self):
+        from rest_framework.test import APIClient
+
+        api = APIClient()
+        api.force_authenticate(self.ceo)
+        self.assertEqual(api.get(f"/api/admin/sessions/policy/?company={self.company.id}", **H).status_code, 403)

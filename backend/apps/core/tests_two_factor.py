@@ -31,7 +31,7 @@ class TwoFactorTests(TestCase):
     def sent_code(self):
         return re.search(r"\b(\d{6})\b", mail.outbox[-1].body).group(1)
 
-    def test_login_by_login_sends_code_then_code_gives_tokens(self):
+    def test_login_by_login_sends_code_then_code_opens_session(self):
         r = self.login("AWA1")
         self.assertEqual(r.status_code, 200)
         self.assertTrue(r.data["two_factor_required"])
@@ -39,7 +39,7 @@ class TwoFactorTests(TestCase):
         self.assertEqual(mail.outbox[-1].to, ["awa@example.com"])
         r2 = self.code({"challenge": r.data["challenge"], "code": self.sent_code()})
         self.assertEqual(r2.status_code, 200)
-        self.assertIn("access", r2.data)
+        self.assertTrue(r2.data["authenticated"])
         # Code à usage unique
         r3 = self.code({"challenge": r.data["challenge"], "code": self.sent_code()})
         self.assertEqual(r3.status_code, 400)
@@ -49,7 +49,7 @@ class TwoFactorTests(TestCase):
         r = self.login("AWA1")
         self.assertEqual(r.data["dev_code"], "121212")
         self.assertEqual(len(mail.outbox), 1)
-        self.assertIn("access", self.code({"challenge": r.data["challenge"], "code": "121212"}).data)
+        self.assertTrue(self.code({"challenge": r.data["challenge"], "code": "121212"}).data["authenticated"])
 
     @override_settings(TWO_FACTOR_DEV_CODE="")
     def test_no_dev_code_when_unset(self):
@@ -90,7 +90,7 @@ class TwoFactorTests(TestCase):
     def test_company_without_2fa_logs_in_directly(self):
         self.company.two_factor_enabled = False
         self.company.save()
-        self.assertIn("access", self.login("BOB1").data)
+        self.assertTrue(self.login("BOB1").data["authenticated"])
 
     @override_settings(EMAIL_HOST="", TWO_FACTOR_CONSOLE_EMAIL=False)
     def test_cannot_enable_without_smtp(self):

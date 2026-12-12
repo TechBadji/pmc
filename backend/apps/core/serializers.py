@@ -2,7 +2,6 @@ from django.contrib.auth.password_validation import validate_password
 from django.db.models import Q
 from rest_framework import serializers
 from rest_framework.validators import UniqueValidator
-from rest_framework_simplejwt.serializers import TokenObtainPairSerializer, TokenObtainSerializer
 
 from . import branding as company_branding
 from . import two_factor
@@ -518,19 +517,27 @@ class ForgotPasswordSerializer(serializers.Serializer):
     email = serializers.CharField()
 
 
-class PMCTokenObtainPairSerializer(TokenObtainPairSerializer):
-    """Ajoute le rôle et l'entreprise dans le payload du JWT pour un routage
-    frontend immédiat, sans appel API supplémentaire. Refuse également la
-    connexion si l'entreprise de l'utilisateur a été bloquée par le Super
-    Admin."""
+class LoginSerializer(serializers.Serializer):
+    """Identifiant (email ou login court) et mot de passe. Refuse la connexion
+    d'un compte bloqué ou d'une entreprise suspendue, et passe à la double
+    authentification quand l'entreprise l'exige. La session elle-même est
+    ouverte par la vue."""
+
+    email = serializers.CharField()
+    password = serializers.CharField(trim_whitespace=False)
 
     def validate(self, attrs):
         self._reject_blocked_account(attrs)
-        if self.context.get("session_mode"):
-            # Session web : on authentifie sans fabriquer de jeton.
-            data = TokenObtainSerializer.validate(self, attrs)
-        else:
-            data = super().validate(attrs)
+        from django.contrib.auth import authenticate
+        from rest_framework.exceptions import AuthenticationFailed
+
+        user = authenticate(self.context.get("request"), email=attrs["email"], password=attrs["password"])
+        if user is None or not user.is_active:
+            raise AuthenticationFailed(
+                "Aucun compte actif n'a été trouvé avec les identifiants fournis", code="no_active_account"
+            )
+        self.user = user
+        data = {}
         company = self.user.company
         if company is not None and not company.is_active:
             raise serializers.ValidationError(

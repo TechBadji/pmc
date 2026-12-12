@@ -1,8 +1,7 @@
 """Double expiration des sessions web : inactivité et durée absolue.
 
-Placé après AuthenticationMiddleware. Ne concerne que les requêtes portées
-par le cookie de session ; celles qui présentent un JWT (anciens onglets,
-pendant la cohabitation) sont contrôlées par PMCJWTAuthentication.
+Placé après AuthenticationMiddleware. La politique (inactivité, durée
+maximale) est celle de l'entreprise et du rôle, relue à chaque requête.
 
 - Une session expirée, révoquée, d'un compte bloqué ou d'une entreprise
   suspendue est fermée ; sur /api/ la réponse est un 401 JSON avec un code
@@ -15,7 +14,6 @@ pendant la cohabitation) sont contrôlées par PMCJWTAuthentication.
 import time
 
 from django.conf import settings
-from django.contrib.auth.models import AnonymousUser
 from django.contrib.auth import BACKEND_SESSION_KEY, SESSION_KEY, logout
 from django.http import JsonResponse
 
@@ -46,15 +44,8 @@ class SessionTimeoutMiddleware:
             return None
         if SESSION_KEY not in session:
             # Cookie d'une session retirée du stockage par un tiers.
-            if cookie_key and not web_sessions.has_bearer(request) and session_registry.message_for(cookie_key):
+            if cookie_key and session_registry.message_for(cookie_key):
                 return "session_revoked"
-            return None
-        if web_sessions.has_bearer(request):
-            # Requête JWT : la session n'y sert jamais, quel que soit le
-            # chemin (API ou admin Django). L'utilisateur Django est donc
-            # anonyme ; sur l'API, PMCJWTAuthentication accepte ou refuse le
-            # jeton (un jeton invalide n'est jamais repris par la session).
-            request.user = AnonymousUser()
             return None
         # Identifiant relevé avant de lire request.user : Django vide la
         # session quand l'empreinte du mot de passe ne correspond plus.
@@ -73,6 +64,8 @@ class SessionTimeoutMiddleware:
             # Session ouverte ailleurs que par l'API (connexion à l'admin
             # Django) : la politique s'applique à partir de maintenant.
             self._adopt(session, user)
+        else:
+            web_sessions.sync_policy(session, user)
         reason = web_sessions.end_reason(request, user)
         if reason:
             logout(request)

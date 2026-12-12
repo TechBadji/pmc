@@ -3,7 +3,7 @@ from datetime import timedelta
 from unittest import mock
 
 from django.core.cache import cache
-from django.test import RequestFactory, TestCase, override_settings
+from django.test import Client, RequestFactory, TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -11,14 +11,13 @@ from apps.core.middleware import client_ip
 from apps.core.models import Company, LoginFailure, PasswordResetRequest, User
 
 LOGIN = "/api/auth/login/"
-REFRESH = "/api/auth/refresh/"
 ME = "/api/auth/me/"
 LOGOUT = "/api/auth/logout/"
 H = {"HTTP_HOST": "localhost"}
 
 
 class SessionSecurityTests(TestCase):
-    """Phase 0 : jetons révocables, verrouillage des identifiants, IP fiable."""
+    """Sessions révocables, verrouillage des identifiants, IP fiable."""
 
     def setUp(self):
         cache.clear()
@@ -39,14 +38,12 @@ class SessionSecurityTests(TestCase):
     def login(self, email, password):
         return APIClient().post(LOGIN, {"email": email, "password": password}, format="json", **H)
 
-    def tokens(self, user, password):
-        res = self.login(user.email, password)
-        self.assertEqual(res.status_code, 200, res.data)
-        return res.data["access"], res.data["refresh"]
-
-    def bearer(self, access):
-        client = APIClient()
-        client.credentials(HTTP_AUTHORIZATION=f"Bearer {access}")
+    def device(self, user, password):
+        """Un navigateur connecté (session par cookie)."""
+        client = Client()
+        res = client.post(LOGIN, {"email": user.email, "password": password}, content_type="application/json", **H)
+        self.assertEqual(res.status_code, 200, res.content)
+        self.assertNotIn("access", res.json())
         return client
 
     def as_user(self, user):
@@ -54,86 +51,85 @@ class SessionSecurityTests(TestCase):
         client.force_authenticate(user)
         return client
 
-    def assert_cut(self, access, refresh, code):
-        res = self.bearer(access).get(ME, **H)
+    def assert_cut(self, client, code):
+        res = client.get(ME, **H)
         self.assertEqual(res.status_code, 401)
-        self.assertEqual(res.data["code"] if "code" in res.data else res.data["detail"].code, code)
-        self.assertEqual(APIClient().post(REFRESH, {"refresh": refresh}, format="json", **H).status_code, 401)
+        self.assertEqual(res.json()["code"], code)
 
     def backdate(self):
-        """Les jetons de test sont émis dans la même seconde que la révocation :
-        on avance l'horloge pour que la révocation soit postérieure."""
+        """La session de test est ouverte dans la même seconde que la
+        révocation : on avance l'horloge pour que la révocation soit postérieure."""
         return mock.patch("django.utils.timezone.now", return_value=timezone.now() + timedelta(seconds=2))
 
     # ------------------------------------------------------------- révocation
-    def test_access_and_refresh_work_normally(self):
-        access, refresh = self.tokens(self.member, "Member-pass-123")
-        self.assertEqual(self.bearer(access).get(ME, **H).status_code, 200)
-        res = APIClient().post(REFRESH, {"refresh": refresh}, format="json", **H)
-        self.assertEqual(res.status_code, 200)
-        self.assertNotIn("refresh", res.data)  # pas de rotation : les onglets partagent le même jeton
+    def test_session_works_and_no_token_endpoint(self):
+        client = self.device(self.member, "Member-pass-123")
+        self.assertEqual(client.get(ME, **H).status_code, 200)
+        self.assertEqual(Client().post("/api/auth/refresh/", {"refresh": "x"}, content_type="application/json", **H).status_code, 404)
+        # Un en-tête Bearer n'authentifie plus rien.
+        self.assertEqual(Client().get(ME, HTTP_AUTHORIZATION="Bearer abc", **H).status_code, 401)
+        # Visiteur non connecté : 401, pas 403.
+        self.assertEqual(Client().get(ME, **H).status_code, 401)
 
-    def test_block_user_cuts_tokens(self):
-        access, refresh = self.tokens(self.member, "Member-pass-123")
+    def test_block_user_cuts_sessions(self):
+        client = self.device(self.member, "Member-pass-123")
         with self.backdate():
             self.as_user(self.ceo).post(f"/api/users/{self.member.id}/toggle-active/", **H)
         self.member.refresh_from_db()
         self.assertFalse(self.member.is_active)
-        self.assert_cut(access, refresh, "account_blocked")
+        self.assert_cut(client, "account_blocked")
 
-    def test_reset_password_cuts_tokens(self):
-        access, refresh = self.tokens(self.member, "Member-pass-123")
+    def test_reset_password_cuts_sessions(self):
+        client = self.device(self.member, "Member-pass-123")
         with self.backdate():
             res = self.as_user(self.ceo).post(f"/api/users/{self.member.id}/reset-password/", **H)
         self.assertEqual(res.status_code, 200)
-        self.assert_cut(access, refresh, "session_revoked")
+        self.assert_cut(client, "session_revoked")
 
-    def test_resolve_reset_request_cuts_tokens(self):
-        access, refresh = self.tokens(self.member, "Member-pass-123")
+    def test_resolve_reset_request_cuts_sessions(self):
+        client = self.device(self.member, "Member-pass-123")
         req = PasswordResetRequest.objects.create(user=self.member)
         with self.backdate():
             res = self.as_user(self.ceo).post(f"/api/password-reset-requests/{req.id}/resolve/", **H)
         self.assertEqual(res.status_code, 200, res.data)
-        self.assert_cut(access, refresh, "session_revoked")
+        self.assert_cut(client, "session_revoked")
 
-    def test_platform_force_reset_cuts_tokens(self):
-        access, refresh = self.tokens(self.member, "Member-pass-123")
+    def test_platform_force_reset_cuts_sessions(self):
+        client = self.device(self.member, "Member-pass-123")
         with self.backdate():
             res = self.as_user(self.admin).post(
                 "/api/platform-users/force-reset/", {"company": self.company.id}, format="json", **H
             )
         self.assertEqual(res.status_code, 200, res.data)
-        self.assert_cut(access, refresh, "session_revoked")
+        self.assert_cut(client, "session_revoked")
 
-    def test_company_suspension_cuts_tokens(self):
-        access, refresh = self.tokens(self.member, "Member-pass-123")
+    def test_company_suspension_cuts_sessions(self):
+        client = self.device(self.member, "Member-pass-123")
         self.as_user(self.admin).post(f"/api/companies/{self.company.id}/toggle-active/", **H)
-        self.assert_cut(access, refresh, "company_suspended")
+        self.assert_cut(client, "company_suspended")
 
     def test_change_password_keeps_current_session_only(self):
-        old_access, old_refresh = self.tokens(self.member, "Member-pass-123")
-        # Ici la nouvelle paire est émise à l'heure réelle : on attend que la
-        # seconde change plutôt que de décaler l'horloge.
+        here = self.device(self.member, "Member-pass-123")
+        other = self.device(self.member, "Member-pass-123")
         time.sleep(1.1)
-        res = self.bearer(old_access).post(
+        res = here.post(
             "/api/auth/change-password/",
             {"old_password": "Member-pass-123", "new_password": "Nouveau-mdp-2026"},
-            format="json", **H,
+            content_type="application/json", **H,
         )
-        self.assertEqual(res.status_code, 200, res.data)
-        # La nouvelle paire remise par la réponse fonctionne…
-        self.assertEqual(self.bearer(res.data["access"]).get(ME, **H).status_code, 200)
-        # …l'ancienne (et donc celle des autres appareils) est refusée.
-        self.assert_cut(old_access, old_refresh, "session_revoked")
+        self.assertEqual(res.status_code, 200, res.content)
+        self.assertNotIn("access", res.json())
+        self.assertEqual(here.get(ME, **H).status_code, 200)
+        self.assertEqual(other.get(ME, **H).status_code, 401)
 
-    def test_logout_blacklists_this_device_only(self):
-        _, refresh_a = self.tokens(self.member, "Member-pass-123")
-        _, refresh_b = self.tokens(self.member, "Member-pass-123")
-        self.assertEqual(APIClient().post(LOGOUT, {"refresh": refresh_a}, format="json", **H).status_code, 204)
-        self.assertEqual(APIClient().post(REFRESH, {"refresh": refresh_a}, format="json", **H).status_code, 401)
-        self.assertEqual(APIClient().post(REFRESH, {"refresh": refresh_b}, format="json", **H).status_code, 200)
-        # Jeton absent ou illisible : la déconnexion réussit quand même.
-        self.assertEqual(APIClient().post(LOGOUT, {"refresh": "abc"}, format="json", **H).status_code, 204)
+    def test_logout_closes_this_device_only(self):
+        a = self.device(self.member, "Member-pass-123")
+        b = self.device(self.member, "Member-pass-123")
+        self.assertEqual(a.post(LOGOUT, **H).status_code, 204)
+        self.assertEqual(a.get(ME, **H).status_code, 401)
+        self.assertEqual(b.get(ME, **H).status_code, 200)
+        # Sans session : la déconnexion réussit quand même.
+        self.assertEqual(Client().post(LOGOUT, **H).status_code, 204)
 
     # ------------------------------------------------------------ verrouillage
     @override_settings(LOGIN_LOCKOUT_ATTEMPTS=3, LOGIN_LOCKOUT_MINUTES=15)

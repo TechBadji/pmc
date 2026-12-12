@@ -1,10 +1,8 @@
 # Gestion des sessions — ID-PMC
 
-État : phase 0 (jetons révocables, verrouillage, IP fiable, durcissement) et
-phase 1 (sessions web par cookie HttpOnly, en cohabitation avec le JWT).
-Phases suivantes : 2 sessions visibles et révocables (« Mes appareils »),
-3 avertissement avant expiration et synchronisation des onglets, 4 politique
-par entreprise et retrait du JWT.
+État : phases 0 à 4 en production (2026-12-12). Sessions web par cookie
+HttpOnly uniquement — le JWT a été retiré en phase 4. Les sections ci-dessous
+gardent l'historique de chaque phase.
 
 ## Architecture
 
@@ -24,10 +22,8 @@ Navigateur ──HTTPS──▶ Traefik (Coolify, TLS) ──HTTP──▶ nginx
   session, si bien qu'un redémarrage ou une purge de Redis ne déconnecte
   personne. Redis indisponible : le cache est ignoré, les sessions sont lues
   en base.
-- **Cohabitation** : une connexion qui envoie `X-Auth-Mode: session` ouvre
-  une session ; sans cet en-tête (ancien front resté ouvert), elle répond
-  encore par des jetons JWT, toujours acceptés (`Authorization: Bearer`).
-  Le front actuel ne crée plus de jetons et efface les anciens à la connexion.
+- **Connexion** : ouvre toujours une session (aucun jeton remis). La
+  cohabitation avec le JWT des phases 1 à 3 a pris fin en phase 4.
 
 ## Flux de connexion
 
@@ -166,8 +162,24 @@ ouverture, dernière activité). Une session fermée garde sa ligne, avec la rai
   auparavant, ils gardaient ouverte indéfiniment la session d'un onglet admin
   laissé sans surveillance.
 
+## Phase 4 : politique par entreprise, fin du JWT
+
+- **Politique de session** (super admin → « Sessions ouvertes », entreprise
+  choisie) : inactivité tolérée (5 à 240 min) et durée maximale (1 à 24 h),
+  pour toute l'entreprise et par rôle (Admin Entreprise, Manager,
+  Collaborateur). Le plus précis l'emporte : rôle, puis entreprise, puis
+  plateforme (`SESSION_IDLE_TIMEOUT`, `SESSION_ABSOLUTE_TIMEOUT`). Le super
+  admin suit la plateforme. API : `GET/POST /api/admin/sessions/policy/`.
+- La politique est relue à chaque requête (cache de 5 min par entreprise,
+  vidé à chaque enregistrement) : un changement s'applique aux sessions
+  ouvertes, qui se ferment si elles dépassent déjà la nouvelle limite.
+- **Plus de JWT** : `djangorestframework-simplejwt` retiré, ainsi que
+  `/api/auth/refresh/`, le jeton dans la réponse de connexion et les tables de
+  la liste noire (migration 0027). `X-Auth-Mode` n'a plus d'effet ; un en-tête
+  `Authorization` n'authentifie rien. Le front efface au chargement les
+  anciens jetons restés dans le navigateur.
+
 ## Points restants
 
-- Phase 4 : politique de session par entreprise et par rôle ; retrait du JWT et de simplejwt.
 - Avant la production réelle : retirer `TWO_FACTOR_DEV_CODE`, revoir `LOGIN_RATE`.
 - Supervision de Redis (mémoire, redémarrages) ; changement du mot de passe PostgreSQL, visible dans l'historique public du dépôt.

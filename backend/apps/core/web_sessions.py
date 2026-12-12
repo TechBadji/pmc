@@ -4,14 +4,15 @@ La session porte, en plus de l'utilisateur :
 - `_auth_at`       : heure de connexion (durée absolue, révocation) ;
 - `_last_activity` : dernière activité (inactivité), écrite au plus une fois
                      par minute ;
-- `_idle`, `_absolute` : politique figée à la connexion (phase 4 : par
-                     entreprise et par rôle) ;
+- `_idle`, `_absolute` : politique de l'entreprise et du rôle, relue à
+                     chaque requête (un changement s'applique tout de suite) ;
 - `_remember`      : cookie conservé à la fermeture du navigateur ou non.
 """
 import time
 
 from django.conf import settings
 from django.contrib.auth import login as django_login
+from django.core.cache import cache
 from django.middleware.csrf import get_token
 
 from .models import User
@@ -35,23 +36,69 @@ MESSAGES = {
 }
 
 
-def wants_session(request):
-    """Le client web demande une session (cookie) plutôt que des jetons JWT.
-    Sans cet en-tête (ancien front encore ouvert dans un onglet), la
-    connexion répond toujours par des jetons : c'est la cohabitation."""
-    return request.headers.get("X-Auth-Mode", "").lower() == "session"
+# Bornes de la politique réglable par entreprise et par rôle.
+IDLE_MINUTES_RANGE = (5, 240)
+ABSOLUTE_HOURS_RANGE = (1, 24)
+POLICY_ROLES = (User.Role.COMPANY_ADMIN, User.Role.MANAGER, User.Role.MEMBER)
+POLICY_CACHE_SECONDS = 300
 
 
-def has_bearer(request):
-    """En-tête Authorization au format attendu par l'authentification JWT."""
-    from rest_framework_simplejwt.settings import api_settings
+def _policy_cache_key(company_id):
+    return f"session_policy:{company_id}"
 
-    parts = request.headers.get("Authorization", "").split()
-    return len(parts) >= 1 and parts[0] in api_settings.AUTH_HEADER_TYPES
+
+def company_policies(company):
+    """Politique effective de chaque rôle d'une entreprise, en secondes."""
+    base_idle = company.session_idle_minutes * 60 if company.session_idle_minutes else settings.SESSION_IDLE_TIMEOUT
+    base_abs = company.session_absolute_hours * 3600 if company.session_absolute_hours else settings.SESSION_ABSOLUTE_TIMEOUT
+    roles = company.session_role_policy or {}
+    out = {}
+    for role in POLICY_ROLES:
+        override = roles.get(role) or {}
+        idle = override.get("idle_minutes")
+        absolute = override.get("absolute_hours")
+        out[role] = {
+            "idle": idle * 60 if idle else base_idle,
+            "absolute": absolute * 3600 if absolute else base_abs,
+        }
+    return out
+
+
+def forget_policy(company_id):
+    cache.delete(_policy_cache_key(company_id))
 
 
 def policy_for(user):
-    return {"idle": settings.SESSION_IDLE_TIMEOUT, "absolute": settings.SESSION_ABSOLUTE_TIMEOUT}
+    """Inactivité et durée maximale (secondes) applicables à ce compte. Le
+    super admin, sans entreprise, suit la plateforme. Mise en cache par
+    entreprise : lue à chaque requête."""
+    platform = {"idle": settings.SESSION_IDLE_TIMEOUT, "absolute": settings.SESSION_ABSOLUTE_TIMEOUT}
+    if not user.company_id or user.role == User.Role.SUPER_ADMIN:
+        return platform
+    key = _policy_cache_key(user.company_id)
+    policies = cache.get(key)
+    if policies is None:
+        company = user.company
+        policies = company_policies(company)
+        cache.set(key, policies, POLICY_CACHE_SECONDS)
+    return policies.get(user.role, platform)
+
+
+def sync_policy(session, user):
+    """Aligne la session sur la politique en vigueur. Renvoie True si elle a
+    changé (réglage modifié par le super admin depuis la connexion)."""
+    policy = policy_for(user)
+    if session.get(IDLE) == policy["idle"] and session.get(ABSOLUTE) == policy["absolute"]:
+        return False
+    session[IDLE] = policy["idle"]
+    session[ABSOLUTE] = policy["absolute"]
+    apply_expiry(session, time.time())
+    from .models import UserSession
+
+    UserSession.objects.filter(session_key=session.session_key).update(
+        idle_timeout=policy["idle"], absolute_timeout=policy["absolute"]
+    )
+    return True
 
 
 def start_session(request, user, remember=False):

@@ -57,6 +57,13 @@ class Company(models.Model):
     max_sessions_per_user = models.PositiveSmallIntegerField(
         "Sessions simultanées par compte", null=True, blank=True
     )
+    # Politique de session (phase 4). Vide : valeur de la plateforme
+    # (SESSION_IDLE_TIMEOUT / SESSION_ABSOLUTE_TIMEOUT). `session_role_policy`
+    # précise par rôle : {"MANAGER": {"idle_minutes": 20, "absolute_hours": 8}}.
+    # Le plus précis l'emporte : rôle, puis entreprise, puis plateforme.
+    session_idle_minutes = models.PositiveSmallIntegerField("Inactivité tolérée (minutes)", null=True, blank=True)
+    session_absolute_hours = models.PositiveSmallIntegerField("Durée maximale de session (heures)", null=True, blank=True)
+    session_role_policy = models.JSONField("Politique de session par rôle", default=dict, blank=True)
     admin_first_name = models.CharField("Prénom du CEO", max_length=150, blank=True)
     admin_last_name = models.CharField("Nom du CEO", max_length=150, blank=True)
     admin_user = models.OneToOneField(
