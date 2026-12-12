@@ -56,6 +56,7 @@ from apps.evaluations.models import EvaluationCampaign
 from apps.evaluations.report_ai import render_executive, render_recommendations, strategic_summary
 
 from .aggregation import LOW_SCORE, MIN_RESPONDENTS, aggregate_responses
+from apps.evaluations.report_photos import PeopleStrip
 from .models import CohesionResponse, PsychologicalSafetyResponse, TeamBoard, TeamCohesionAnalysis, TeamRelationship
 from .serializers import PSI_DIMENSIONS
 
@@ -719,6 +720,27 @@ def build_relational_report(company, campaign, team, prepared_for):
         action = "Une cartographie des relations encore à établir ; les facteurs relationnels sont décrits"
     factors = _factor_counts(boards)
     recs = _relational_recommendations(total, tension, asymmetric, isolated, pivots, factors, coverage)
+    b.h1("Filtres et indices de la période", "La sélection faite à l'écran et les indices qui en découlent")
+    b.table("Filtres sélectionnés", ["Filtre", "Valeur"], [
+        ["Équipe", escape(perimeter.name)],
+        ["Campagne", f"{escape(campaign.name)} (du {fr_date(campaign.start_date)} au {fr_date(campaign.effective_end_date)})"],
+        ["Effectif", f"{len(members)} personnes"],
+    ], [60 * mm, 110 * mm], align=["left", "left"])
+    b.table("Indices de la période", ["Indice", "Valeur"], [
+        ["Relations qualifiées", str(total)],
+        ["Relations positives", f"{positive} ({round(100 * positive / total)} %)" if total else "0"],
+        ["Relations en tension", f"{tension} ({round(100 * tension / total)} %)" if total else "0"],
+        ["Relations réciproques", str(reciprocal)], ["Perceptions asymétriques", str(len(asymmetric))],
+        ["Couverture des relations possibles", f"{round(100 * coverage)} %" if coverage is not None else "—"],
+        ["Personnes sans relation qualifiée", str(len(isolated))],
+    ], [110 * mm, 60 * mm], align=["left", "center"])
+    if pivots:
+        b.h2("Personnes pivots (au moins deux relations excellentes reçues)", room=30 * mm)
+        b.add(PeopleStrip([(m, name_of(m), f"{received[m.id]['EXCELLENT']} relations excellentes", GREEN) for m in pivots]))
+    if tensions:
+        b.h2("Points de tension à accompagner", room=30 * mm)
+        b.add(PeopleStrip([(m, name_of(m), f"{received[m.id]['TOXIC'] + received[m.id]['DIFFICULT']} relations difficiles", RED) for m in tensions]))
+
     ai = strategic_summary("Dynamique relationnelle", perimeter.label, campaign.name, {
         "grille_du_cabinet": {
             "qualites": "chaque relation est qualifiée dans un sens (de A vers B) : excellente, correcte, difficile, toxique",

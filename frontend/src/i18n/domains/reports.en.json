@@ -51,6 +51,11 @@
     "noSheetForPeriod": "no sheet saved for this campaign",
     "respondents": "Respondents",
     "notPublished": "results not published below {{min}} respondents",
-    "enpsSplit": "{{promoters}}% promoters, {{passives}}% passives, {{detractors}}% detractors"
+    "enpsSplit": "{{promoters}}% promoters, {{passives}}% passives, {{detractors}}% detractors",
+    "pageFilters": "Filters taken from the page (editable below):",
+    "filter": {
+      "campaign": "Campaign",
+      "person": "Person"
+    }
   }
 }

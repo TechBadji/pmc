@@ -35,6 +35,7 @@ from apps.evaluations.feedforward_report import (
     pct,
 )
 from apps.evaluations.models import EvaluationCampaign, SkillNote
+from apps.evaluations.talent_reports import campaign_label, filters_page, scope_headcount
 from apps.evaluations.talent_reports import GREEN, QUADRANT, QUADRANTS as QUADRANTS_LIST, People, _cover, _intro, _recommendations, quadrant_of
 
 from .aggregation import MIN_RESPONDENTS, aggregate_responses
@@ -263,6 +264,17 @@ def build_strengths_report(company, campaign, team, prepared_for):
 
     top_soft_s = sorted(by_cat["SOFT_STRENGTH"].items(), key=lambda kv: -len(kv[1]))[:3]
     top_hard_w = sorted(by_cat["HARD_WEAKNESS"].items(), key=lambda kv: -len(kv[1]))[:3]
+    filters_page(b, [("Périmètre", escape(scope.name)), ("Campagne", campaign_label(campaign)),
+                     ("Effectif", f"{scope_headcount(scope)} personnes")],
+                 "Indices de la période", ["Indice", "Valeur"],
+                 [["Cartes « Forces & faiblesses » d'équipe", str(len(boards))], ["Personnes évaluées", str(people_evaluated)],
+                  ["Forces People (carte)", str(len(collected["people_strengths"]))], ["Faiblesses People (carte)", str(len(collected["people_weaknesses"]))],
+                  ["Forces Business (carte)", str(len(collected["business_strengths"]))], ["Faiblesses Business (carte)", str(len(collected["business_weaknesses"]))]]
+                 + [[label, str(len(by_cat[cat]))] for cat, label in (("HARD_STRENGTH", "Forces individuelles — savoir-faire"),
+                                                                     ("SOFT_STRENGTH", "Forces individuelles — savoir-être"),
+                                                                     ("HARD_WEAKNESS", "Axes de progrès — savoir-faire"),
+                                                                     ("SOFT_WEAKNESS", "Axes de progrès — savoir-être"))],
+                 [110 * mm, 60 * mm])
     ai = strategic_summary("Forces & faiblesses", scope.label, campaign.name, {
         "consigne": "Consolider la carte collective (People / Business) et les forces et axes de progrès individuels relevés en évaluation, présentés de façon agrégée.",
         "cartes_d_equipe": len(boards), "personnes_evaluees": people_evaluated,
@@ -357,6 +369,20 @@ def build_team_id_report(company, campaign, team, prepared_for):
     ], ["Ce document est destiné à la Direction Générale, à l'encadrant de l'équipe et à la fonction RH."])
 
     alt = [float(e.altitude_percentage) for e in evals]
+    _team_members = list(scope.users().filter(is_active=True).order_by("last_name", "first_name"))
+    _evals_by_user = {e.user_id: e for e in evals}
+    filters_page(b, [("Équipe", escape(team.name)), ("Campagne", campaign_label(campaign)),
+                     ("Effectif", f"{scope_headcount(scope)} personnes"), ("Membres évalués", str(len(evals)))],
+                 "Indices de la période", ["Indice", "Valeur"],
+                 [["Altitude moyenne", fmt_pct(round(sum(float(e.altitude_percentage) for e in evals) / len(evals))) if evals else "—"],
+                  ["Aptitudes moyennes (HSI)", fmt_num(sum(float(e.hsi) for e in evals) / len(evals), 2) if evals else "—"],
+                  ["Attitudes moyennes (SSI)", fmt_num(sum(float(e.ssi) for e in evals) / len(evals), 2) if evals else "—"],
+                  ["ICE (avis des membres)", f"{fmt_num(cohesion['score'], 2)} — {ICE_READING[ice_band(cohesion['score'])][0]}" if cohesion["published"] else "non publié"]],
+                 [110 * mm, 60 * mm],
+                 people=[(u, f"{u.first_name} {u.last_name}".strip() or u.generated_login,
+                          (f"{fmt_num(float(_evals_by_user[u.id].altitude_percentage), 1)} %" if u.id in _evals_by_user else (u.position or "")), None)
+                         for u in _team_members[:30]],
+                 people_title="Les membres de l'équipe" + (f" (30 premiers sur {len(_team_members)})" if len(_team_members) > 30 else ""))
     ai = strategic_summary("Team Performance ID (carte d'identité de la performance de l'équipe)", scope.label, campaign.name, {
         "grille_du_cabinet": {"ICE": "< 3 un groupe ; 3 à 3,9 équipe moyennement soudée ; >= 4 vraie équipe à forte cohésion",
                               "niveau_moyen_competence": "3 sur 5 (HSI aptitudes, SSI attitudes)", "quadrants_ID3A": {label: text for _k, label, text, _c in QUADRANTS_LIST}},

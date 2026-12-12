@@ -68,6 +68,7 @@ export default function ReportButton({
   defaultSubject = "",
   cohesionAnalysis = "",
   pageSummary,
+  pageFilters,
 }: {
   kinds: ReportKind[];
   defaultKind?: ReportKind;
@@ -79,6 +80,8 @@ export default function ReportButton({
   cohesionAnalysis?: number | "";
   /** Rappel des filtres et indices de la page pour un type de rapport, affiché dans le dialogue. */
   pageSummary?: { kind: ReportKind; text: string };
+  /** Rappel des filtres de la page, valable pour tous les rapports proposés. */
+  pageFilters?: string;
 }) {
   const { t } = useTranslation();
   const user = useAppSelector((s) => s.auth.user);
@@ -116,6 +119,8 @@ export default function ReportButton({
     const ownTeam = depts.find((x) => x.manager === user?.id)?.id ?? depts[0]?.id ?? "";
     setPerimeter(initialPerimeter(startKind, defaultTeam !== "" ? defaultTeam : ownTeam, depts));
     setSubject(defaultSubject !== "" ? defaultSubject : isMember ? user?.id ?? "" : "");
+    // Une personne choisie dans la page : le rapport porte sur elle quand il le permet.
+    if (defaultSubject !== "" && SCOPES[startKind].includes("person")) setPerimeter(PERSON);
   }
 
   function initialPerimeter(k: ReportKind, team: number | "", depts: Department[]): Perimeter {
@@ -227,6 +232,12 @@ export default function ReportButton({
             <Typography variant="body2" color="text.secondary">
               {t("reports.intro")}
             </Typography>
+            {pageFilters && !(pageSummary && kind === pageSummary.kind) && (
+              <Alert severity="info" icon={false}>
+                <Typography variant="body2" fontWeight={700}>{t("reports.pageFilters")}</Typography>
+                <Typography variant="body2">{pageFilters}</Typography>
+              </Alert>
+            )}
             {pageSummary && kind === pageSummary.kind && perimeter === defaultTeam && campaignId === defaultCampaign && (
               <Alert severity="info" icon={false}>
                 <Typography variant="body2" fontWeight={700}>{t("reports.cohesionFilters")}</Typography>

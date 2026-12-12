@@ -51,6 +51,11 @@
     "noSheetForPeriod": "aucune fiche enregistrée pour cette campagne",
     "respondents": "Répondants",
     "notPublished": "résultats non publiés sous {{min}} répondants",
-    "enpsSplit": "{{promoters}} % promoteurs, {{passives}} % neutres, {{detractors}} % détracteurs"
+    "enpsSplit": "{{promoters}} % promoteurs, {{passives}} % neutres, {{detractors}} % détracteurs",
+    "pageFilters": "Filtres repris de la page (modifiables ci-dessous) :",
+    "filter": {
+      "campaign": "Campagne",
+      "person": "Collaborateur"
+    }
   }
 }

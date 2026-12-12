@@ -734,6 +734,12 @@ export default function ID3AMatrixPage() {
   // Exceptionnelle) ou de ne montrer que les performances moyennes.
   const [ratingFilter, setRatingFilter] = useState<PerformanceRating[]>([]);
   const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
+  // Rappel des filtres de la page dans la fenêtre « Générer un rapport ».
+  const reportFilters = [
+    `${t("reports.filter.campaign")} : ${allEvaluations.find((e) => e.campaign === selectedCampaignId)?.campaign_name ?? "—"}`,
+    `${t("common.department")} : ${departmentFilter || t("id3aMatrix.allDepartments")}`,
+    ...(memberFilter !== "" ? [`${t("reports.filter.person")} : ${allEvaluations.find((e) => e.user === memberFilter)?.user_name ?? "—"}`] : []),
+  ].join(" · ");
   const displayScope = useDisplayScope();
   const [viewMode, setViewMode] = useState<"matrix" | "objectives">(() => displayScope.firstShown("matrix", ["matrix", "objectives"] as const));
   const [matrixBackground, setMatrixBackground] = useState(false);
@@ -975,7 +981,14 @@ export default function ID3AMatrixPage() {
         title={t("id3aMatrix.title")}
         view={t(viewMode === "matrix" ? "id3aMatrix.viewMatrix" : "id3aMatrix.viewObjectives")}
         subtitle={viewMode === "matrix" ? t("id3aMatrix.subtitleMatrix") : t("id3aMatrix.subtitleObjectives")}
-        actions={(isManager || isCompanyAdmin) && <ReportButton kinds={["id3a", "ninebox", "tpd"]} defaultKind="id3a" />}
+        actions={(isManager || isCompanyAdmin) && <ReportButton
+              kinds={["id3a", "ninebox", "tpd"]}
+              defaultKind="id3a"
+              defaultCampaign={selectedCampaignId}
+              defaultTeam={departmentRecords.find((d) => d.name === departmentFilter)?.id ?? ""}
+              defaultSubject={memberFilter}
+              pageFilters={reportFilters}
+            />}
       />
 
       {canFilterLeadership && viewMode === "matrix" && teamKpis && (

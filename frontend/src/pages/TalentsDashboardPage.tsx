@@ -756,6 +756,12 @@ export default function TalentsDashboardPage() {
   // "" = tout le monde, DIRECTORS_ONLY = les seuls directeurs de département,
   // un identifiant = un collaborateur suivi individuellement.
   const [personFilter, setPersonFilter] = useState<number | "" | typeof DIRECTORS_ONLY>("");
+  // Rappel des filtres de la page dans la fenêtre « Générer un rapport ».
+  const reportFilters = [
+    `${t("reports.filter.campaign")} : ${evaluations.find((e) => e.campaign === campaignId)?.campaign_name ?? "—"}`,
+    `${t("common.department")} : ${departmentFilter || t("talents.allDepartments")}`,
+    ...(typeof personFilter === "number" ? [`${t("reports.filter.person")} : ${evaluations.find((e) => e.user === personFilter)?.user_name ?? "—"}`] : []),
+  ].join(" · ");
   const scope = useDisplayScope();
   const [view, setView] = useState<"boxes" | "trajectory" | "visio">(() => scope.firstShown("talents", ["boxes", "trajectory", "visio"] as const));
   const [loading, setLoading] = useState(true);
@@ -1066,7 +1072,14 @@ export default function TalentsDashboardPage() {
         )}
         subtitle={t("talents.subtitle")}
         actions={(user?.role === "COMPANY_ADMIN" || user?.role === "MANAGER") && (
-          <ReportButton kinds={["ninebox", "tpd", "id3a"]} defaultKind={view === "boxes" ? "ninebox" : "tpd"} defaultCampaign={campaignId} />
+          <ReportButton
+            kinds={["ninebox", "tpd", "id3a"]}
+            defaultKind={view === "boxes" ? "ninebox" : "tpd"}
+            defaultCampaign={campaignId}
+            defaultTeam={departmentRecords.find((d) => d.name === departmentFilter)?.id ?? ""}
+            defaultSubject={typeof personFilter === "number" ? personFilter : ""}
+            pageFilters={reportFilters}
+          />
         )}
       />
 

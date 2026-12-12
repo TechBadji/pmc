@@ -1,0 +1,124 @@
+"""Photos des collaborateurs dans les schémas des rapports PDF.
+
+Les photos de profil déjà enregistrées dans l'application (`User.avatar`) sont
+lues, recadrées au carré et réduites une seule fois par rapport, puis posées en
+vignette ronde. Sans photo lisible, la vignette garde les initiales sur la
+couleur du schéma : un rapport ne doit jamais échouer pour une image.
+"""
+
+from io import BytesIO
+
+from PIL import Image, ImageOps
+from reportlab.lib import colors
+from reportlab.lib.utils import ImageReader
+from reportlab.platypus import Flowable
+
+from .feedforward_report import CONTENT_W, F_BOLD, F_REG, GREY, NAVY, TEXT
+
+_cache = {}
+PIXELS = 192
+
+
+def photo_of(user):
+    """ImageReader carré de la photo de `user`, ou None."""
+    if user is None:
+        return None
+    key = (user.pk, getattr(user.avatar, "name", "") or "")
+    if key in _cache:
+        return _cache[key]
+    reader = None
+    try:
+        if user.avatar and user.avatar.name:
+            with user.avatar.open("rb") as handle:
+                image = Image.open(handle)
+                image = ImageOps.exif_transpose(image).convert("RGB")
+                image = ImageOps.fit(image, (PIXELS, PIXELS), Image.LANCZOS, centering=(0.5, 0.35))
+                buffer = BytesIO()
+                image.save(buffer, "JPEG", quality=85)
+                buffer.seek(0)
+                reader = ImageReader(buffer)
+    except Exception:  # noqa: BLE001 — fichier absent ou illisible : on garde les initiales
+        reader = None
+    if len(_cache) > 2000:
+        _cache.clear()
+    _cache[key] = reader
+    return reader
+
+
+def initials_of(user):
+    first = (getattr(user, "first_name", "") or "").strip()
+    last = (getattr(user, "last_name", "") or "").strip()
+    text = (first[:1] + last[:1]).upper()
+    return text or (getattr(user, "generated_login", "") or "?")[:2].upper()
+
+
+def draw_photo(c, user, cx, cy, radius, ring=None, ring_width=0.9, label=None):
+    """Vignette ronde centrée en (cx, cy) : photo si elle existe, sinon initiales
+    sur la couleur `ring`. `ring` entoure la vignette (couleur du quadrant, de la case…)."""
+    fill = ring or NAVY
+    reader = photo_of(user)
+    c.saveState()
+    if reader is not None:
+        path = c.beginPath()
+        path.circle(cx, cy, radius)
+        c.clipPath(path, stroke=0, fill=0)
+        c.drawImage(reader, cx - radius, cy - radius, width=2 * radius, height=2 * radius, mask="auto")
+        c.restoreState()
+        c.saveState()
+    else:
+        c.setFillColor(fill)
+        c.circle(cx, cy, radius, stroke=0, fill=1)
+        text = label if label is not None else initials_of(user)
+        c.setFillColor(colors.white)
+        size = radius * (0.95 if len(text) <= 2 else 0.75)
+        c.setFont(F_BOLD, size)
+        c.drawCentredString(cx, cy - size * 0.35, text)
+    c.setStrokeColor(fill if reader is not None else colors.white)
+    c.setLineWidth(ring_width)
+    c.circle(cx, cy, radius, stroke=1, fill=0)
+    c.restoreState()
+
+
+def _fit(text, font, size, width):
+    from reportlab.pdfbase.pdfmetrics import stringWidth
+
+    text = str(text or "")
+    if stringWidth(text, font, size) <= width:
+        return text
+    while text and stringWidth(text + "…", font, size) > width:
+        text = text[:-1]
+    return text + "…"
+
+
+class PeopleStrip(Flowable):
+    """Rangée de portraits (photo, nom, mention) — personnes pivots, équipe, etc."""
+
+    def __init__(self, people, ring=None, per_row=6, radius=7.5):
+        super().__init__()
+        from reportlab.lib.units import mm
+
+        self.people, self.ring, self.per_row = people, ring, per_row
+        self.radius = radius * mm
+        self.cell_h = 2 * self.radius + 9 * mm
+        rows = max(1, -(-len(people) // per_row))
+        self.width, self.height = CONTENT_W, rows * self.cell_h
+
+    def wrap(self, *_args):
+        return self.width, self.height
+
+    def draw(self):
+        c = self.canv
+        cw = self.width / self.per_row
+        for i, (user, name, caption, ring) in enumerate(self.people):
+            row, col = divmod(i, self.per_row)
+            cx = cw * col + cw / 2
+            top = self.height - row * self.cell_h
+            cy = top - self.radius - 0.5
+            draw_photo(c, user, cx, cy, self.radius, ring=ring or self.ring)
+            c.setFillColor(TEXT)
+            c.setFont(F_BOLD, 6.6)
+            c.drawCentredString(cx, cy - self.radius - 3.2 * 2.83, _fit(name, F_BOLD, 6.6, cw - 4))
+            if caption:
+                c.setFillColor(GREY)
+                c.setFont(F_REG, 6)
+                c.drawCentredString(cx, cy - self.radius - 6.2 * 2.83, _fit(caption, F_REG, 6, cw - 4))

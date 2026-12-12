@@ -53,6 +53,7 @@ from .feedforward_report import (
 )
 from .models import Evaluation, EvaluationCampaign, SkillNote
 from .report_ai import render_executive, render_recommendations, strategic_summary
+from .report_photos import PeopleStrip, draw_photo
 
 GREEN = colors.HexColor("#4A9A52")
 RATINGS = [("VERY_LOW", "Très faible", "< 50 %", RED), ("LOW", "Faible", "50-74 %", ORANGE), ("AVERAGE", "Moyen", "75-89 %", colors.HexColor("#D9B42C")),
@@ -256,15 +257,33 @@ class QuadrantChart(Flowable):
         c.rotate(90)
         c.drawCentredString(0, 0, "APTITUDES — HSI (Hard Skills)")
         c.restoreState()
-        for label, ssi, hsi, color in self.points:
+        for point in self.points:
+            label, ssi, hsi, color = point[:4]
+            user = point[4] if len(point) > 4 else None
             px, py = x0 + s * min(ssi, m) / m, y0 + s * min(hsi, m) / m
-            c.setFillColor(color)
-            c.setStrokeColor(colors.white)
-            c.setLineWidth(0.8)
-            c.circle(px, py, 2.9 * mm, stroke=1, fill=1)
-            c.setFillColor(colors.white)
-            c.setFont(F_BOLD, 5.6 if len(label) <= 2 else 4.6)
-            c.drawCentredString(px, py - 2, label)
+            # Vignette : la photo de la personne cerclée de la couleur de son quadrant, sinon ses initiales.
+            draw_photo(c, user, px, py, 3.4 * mm, ring=color, ring_width=1.2, label=label)
+
+
+def filters_page(b, filters, indices_title, header, rows, widths, people=None, people_title=None):
+    """Page « Filtres et indices de la période » : la sélection faite à l'écran
+    (périmètre, campagne, effectif…) et les indices qui en découlent."""
+    b.h1("Filtres et indices de la période", "La sélection faite à l'écran et les indices qui en découlent")
+    b.table("Filtres sélectionnés", ["Filtre", "Valeur"], [[escape(k), v] for k, v in filters], [60 * mm, 110 * mm], align=["left", "left"])
+    if people:
+        b.h2(people_title or "Personnes concernées", room=30 * mm)
+        b.add(PeopleStrip(people))
+    if rows:
+        b.table(indices_title, header, rows, widths, align=["left"] + ["center"] * (len(header) - 1))
+
+
+def campaign_label(campaign):
+    return f"{escape(campaign.name)} (du {fr_date(campaign.start_date)} au {fr_date(campaign.effective_end_date)})"
+
+
+def scope_headcount(scope):
+    users = scope.users()
+    return users.filter(is_active=True).count() or users.count()
 
 
 def build_id3a_report(company, campaign, team, prepared_for):
@@ -309,6 +328,13 @@ def build_id3a_report(company, campaign, team, prepared_for):
     by_dept_facts = defaultdict(list)
     for r in rows:
         by_dept_facts[_department_name(r["user"])].append(r)
+    filters_page(b, [("Périmètre", escape(scope.name)), ("Campagne", campaign_label(campaign)),
+                     ("Effectif", f"{scope_headcount(scope)} personnes"), ("Personnes évaluées", str(n))],
+                 "Indices de la période", ["Indice", "Valeur"],
+                 [["Aptitudes moyennes (HSI)", f"{fmt_num(avg('hsi'), 2)} / 5"], ["Attitudes moyennes (SSI)", f"{fmt_num(avg('ssi'), 2)} / 5"],
+                  ["Altitude moyenne", fmt_pct(round(avg('alt')))]]
+                 + [[QUADRANT[k][0], f"{by_q.get(k, 0)} personne(s)"] for k in ("talents", "experts", "relational", "watch")],
+                 [110 * mm, 60 * mm])
     ai = strategic_summary("Matrice ID-3A (Aptitudes × Attitudes = Altitude)", scope.label, campaign.name, {
         "grille_du_cabinet": {
             "niveau_moyen_competence": "3 sur 5, en Hard Skills (HSI, aptitudes) comme en Soft Skills (SSI, attitudes)",
@@ -359,8 +385,9 @@ def build_id3a_report(company, campaign, team, prepared_for):
     ])
 
     b.h1("La matrice", "Où se situe chacun")
-    points = [(initials(r["user"]), r["ssi"], r["hsi"], QUADRANT[r["q"]][2]) for r in rows]
-    b.figure_block("Matrice ID-3A — Aptitudes × Attitudes", QuadrantChart(points), note="pastille = initiales, couleur = quadrant")
+    points = [(initials(r["user"]), r["ssi"], r["hsi"], QUADRANT[r["q"]][2], r["user"]) for r in rows]
+    b.figure_block("Matrice ID-3A — Aptitudes × Attitudes", QuadrantChart(points),
+                   note="vignette = photo de la personne (initiales à défaut), cercle = couleur du quadrant")
     for key, label, text, color in QUADRANTS:
         members = sorted([r for r in rows if r["q"] == key], key=lambda r: -(r["hsi"] + r["ssi"]))
         if members:
@@ -535,10 +562,13 @@ class NineBoxGrid(Flowable):
                 names = self.names.get(key, [])
                 fit = max(0, int((ch - 18 * mm) / (3.3 * mm)))
                 shown = names if len(names) <= fit else names[: max(0, fit - 1)]
-                c.setFillColor(TEXT)
-                c.setFont(F_REG, 6.4)
-                for i, nm in enumerate(shown):
-                    c.drawString(x + 3 * mm, y + ch - 15 * mm - i * 3.3 * mm, _fit(nm, F_REG, 6.4, cw - 16 * mm))
+                for i, entry in enumerate(shown):
+                    nm, person = entry if isinstance(entry, tuple) else (entry, None)
+                    line_y = y + ch - 15 * mm - i * 3.3 * mm
+                    draw_photo(c, person, x + 4.4 * mm, line_y + 0.8 * mm, 1.45 * mm, ring=color, ring_width=0.5)
+                    c.setFillColor(TEXT)
+                    c.setFont(F_REG, 6.4)
+                    c.drawString(x + 6.8 * mm, line_y, _fit(nm, F_REG, 6.4, cw - 19 * mm))
                 if len(names) > len(shown):
                     c.setFillColor(GREY)
                     c.drawString(x + 3 * mm, y + ch - 15 * mm - len(shown) * 3.3 * mm, f"+ {len(names) - len(shown)} autre(s)")
@@ -587,7 +617,7 @@ def build_ninebox_report(company, campaign, team, prepared_for):
     counts = Counter(t.box for t in placed)
     names = defaultdict(list)
     for t in placed:
-        names[t.box].append(name_of(t.user))
+        names[t.box].append((name_of(t.user), t.user))
     improving, leaders, at_risk = _talent_kpis(placed)
     n = len(placed)
     today = timezone.localdate()
@@ -602,6 +632,13 @@ def build_ninebox_report(company, campaign, team, prepared_for):
         "priorités d'accompagnement ; il se discute avec chaque manager avant toute décision.",
     ], ["Ce rapport est nominatif. Il est destiné à la Direction Générale, à l'encadrement concerné et à la fonction RH."])
 
+    filters_page(b, [("Périmètre", escape(scope.name)), ("Campagne", campaign_label(campaign)),
+                     ("Effectif", f"{scope_headcount(scope)} personnes"), ("Talents positionnés", str(n)),
+                     ("Évalués pour la première fois", str(len(unrated)))],
+                 "Indices de la période", ["Indice", "Valeur"],
+                 [["En progression", str(improving)], ["Leaders (≥ 90 % et en progression)", str(leaders)], ["À risque", str(at_risk)]]
+                 + [[BOXES[k][0], str(counts.get(k, 0))] for k in sorted(BOXES, key=lambda k: (-int(k[1]), -int(k[0])))],
+                 [110 * mm, 60 * mm])
     ai = strategic_summary("9 Box Performance Trajectory", scope.label, campaign.name, {
         "grille_du_cabinet": {
             "performance": "Altitude = moyenne des taux d'atteinte des objectifs business et people ; paliers faible < 75 %, moyen 75-89 %, élevé >= 90 %",
@@ -699,6 +736,14 @@ def build_tpd_report(company, campaign, team, prepared_for):
         "Là où le 9 Box classe, l'ID-TPD mesure : il permet de suivre dans la durée la dynamique de chaque talent et de l'équipe.",
     ], ["Ce rapport est nominatif. Il est destiné à la Direction Générale, à l'encadrement concerné et à la fonction RH."])
 
+    filters_page(b, [("Périmètre", escape(scope.name)), ("Campagne", campaign_label(campaign)),
+                     ("Effectif", f"{scope_headcount(scope)} personnes"), ("Talents évalués", str(n))],
+                 "Indices de la période", ["Indice", "Valeur"],
+                 [["Performance moyenne (Altitude)", fmt_pct(round(avg_perf))],
+                  ["Progression moyenne", (f"{'+' if avg_prog > 0 else ''}{fmt_num(avg_prog, 1)} %") if avg_prog is not None else "—"],
+                  ["En progression", str(improving)], ["Leaders", str(leaders)], ["À risque", str(at_risk)]]
+                 + [[f"Palier « {RATING_LABEL[k]} »", str(ratings.get(k, 0))] for k, _l, _r, _c in RATINGS],
+                 [110 * mm, 60 * mm])
     ai = strategic_summary("ID-TPD — Talents Performance Dashboard", scope.label, campaign.name, {
         "grille_du_cabinet": {"paliers_de_performance": {label: rng for _k, label, rng, _c in RATINGS},
                               "progression": "écart relatif avec la propre évaluation précédente de la personne"},
@@ -815,6 +860,19 @@ def build_person_id_report(company, campaign, subject, prepared_for):
             value = getattr(profile, f)
             if value:
                 profile_facts[PerformanceProfile._meta.get_field(f).verbose_name] = value
+    filters_page(b, [("Personne", escape(name_of(subject)) + (f", {escape(subject.position)}" if subject.position else "")),
+                     ("Direction", escape(_department_name(subject)) if subject.department_id else escape(company.name)),
+                     ("Campagne", campaign_label(campaign)),
+                     ("Évaluation de la campagne", "oui" if current else "aucune")],
+                 "Indices de la période", ["Indice", "Valeur"],
+                 ([["Objectifs Business", f"{fmt_num(float(current.business_objectives_score), 1)} %"],
+                   ["Objectifs People", f"{fmt_num(float(current.people_objectives_score), 1)} %"],
+                   ["Altitude", f"{f"{fmt_num(float(current.altitude_percentage), 1)} %"} — {RATING_LABEL.get(current.performance_rating, '')}"],
+                   ["Aptitudes (HSI)", f"{fmt_num(float(current.hsi), 2)} / 5"], ["Attitudes (SSI)", f"{fmt_num(float(current.ssi), 2)} / 5"],
+                   ["Quadrant ID-3A", QUADRANT[quadrant_of(float(current.hsi), float(current.ssi))][0]]]
+                  + ([["Case 9 Box", BOXES[talent.box][0]]] if talent and talent.box else [])) if current else [],
+                 [110 * mm, 60 * mm],
+                 people=[(subject, name_of(subject), subject.position, None)], people_title="La personne")
     ai = strategic_summary("Performance ID individuelle (carte d'identité de la performance)", name_of(subject), campaign.name, {
         "grille_du_cabinet": {"niveau_moyen_competence": "3 sur 5 (HSI aptitudes, SSI attitudes)", "quadrants_ID3A": {label: text for _k, label, text, _c in QUADRANTS},
                               "cases_9_box": {v[0]: v[1] for v in BOXES.values()}},
