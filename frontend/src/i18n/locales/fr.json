@@ -367,7 +367,7 @@
       "years_other": "{{count}} ans",
       "inCompany": "Ancienneté",
       "inRole": "Dans le poste",
-      "experience": "Expérience totale",
+      "experience": "Expérience",
       "noEvaluation": "Aucune évaluation pour l'instant.",
       "lastEvaluation": "Dernière évaluation — {{campaign}}",
       "vsPrevious": "{{delta}} vs précédente",
@@ -375,11 +375,21 @@
       "people": "Objectifs People",
       "hsi": "Aptitudes (HSI)",
       "ssi": "Attitudes (SSI)",
-      "strengths": "Points forts",
+      "strengths": "Les mieux notées",
       "toWork": "À travailler",
       "history": "Historique",
       "openFull": "Voir la fiche complète",
-      "newEvaluation": "Nouvelle évaluation"
+      "newEvaluation": "Nouvelle évaluation",
+      "career": "Parcours",
+      "skills": "Compétences notées",
+      "strengthsWeaknesses": "Forces & faiblesses",
+      "forces": "Forces",
+      "weaknesses": "Faiblesses",
+      "noForces": "Aucune force renseignée.",
+      "noWeaknesses": "Aucune faiblesse renseignée.",
+      "notesError": "Impossible de charger les forces et faiblesses. Réessayez en rouvrant le panneau.",
+      "soft": "Soft",
+      "hard": "Hard"
     }
   },
   "skills": {

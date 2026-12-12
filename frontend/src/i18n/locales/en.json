@@ -367,7 +367,7 @@
       "years_other": "{{count}} years",
       "inCompany": "In company",
       "inRole": "In role",
-      "experience": "Total experience",
+      "experience": "Experience",
       "noEvaluation": "No evaluation yet.",
       "lastEvaluation": "Last evaluation — {{campaign}}",
       "vsPrevious": "{{delta}} vs previous",
@@ -375,11 +375,21 @@
       "people": "People objectives",
       "hsi": "Hard skills (HSI)",
       "ssi": "Soft skills (SSI)",
-      "strengths": "Strengths",
+      "strengths": "Highest rated",
       "toWork": "To work on",
       "history": "History",
       "openFull": "Open full profile",
-      "newEvaluation": "New evaluation"
+      "newEvaluation": "New evaluation",
+      "career": "Career",
+      "skills": "Rated skills",
+      "strengthsWeaknesses": "Strengths & weaknesses",
+      "forces": "Strengths",
+      "weaknesses": "Weaknesses",
+      "noForces": "No strength recorded.",
+      "noWeaknesses": "No weakness recorded.",
+      "notesError": "Could not load strengths and weaknesses. Reopen the panel to retry.",
+      "soft": "Soft",
+      "hard": "Hard"
     }
   },
   "skills": {

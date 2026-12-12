@@ -1,12 +1,35 @@
+import AutoGraphOutlinedIcon from "@mui/icons-material/AutoGraphOutlined";
+import BadgeOutlinedIcon from "@mui/icons-material/BadgeOutlined";
 import CloseIcon from "@mui/icons-material/Close";
+import FitnessCenterOutlinedIcon from "@mui/icons-material/FitnessCenterOutlined";
+import HistoryOutlinedIcon from "@mui/icons-material/HistoryOutlined";
+import InsightsOutlinedIcon from "@mui/icons-material/InsightsOutlined";
 import TrendingDownIcon from "@mui/icons-material/TrendingDown";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
-import { Avatar, Box, Button, Chip, Divider, Drawer, IconButton, Stack, Typography } from "@mui/material";
+import {
+  alpha,
+  Avatar,
+  Box,
+  Button,
+  Chip,
+  CircularProgress,
+  Drawer,
+  IconButton,
+  LinearProgress,
+  Stack,
+  Typography,
+} from "@mui/material";
+import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
-import type { Evaluation, UserRecord } from "@/api/types";
+import { apiClient } from "@/api/client";
+import type { Evaluation, Paginated, SkillNote, UserRecord } from "@/api/types";
 import { performanceColors } from "@/theme";
 import { ratingForAltitude } from "@/utils/performance";
+
+/** Mêmes teintes que la rubrique Forces & Faiblesses de la fiche complète. */
+const STRENGTH = "#3F9142";
+const WEAKNESS = "#8B2E2E";
 
 interface Props {
   member: UserRecord | null;
@@ -16,9 +39,66 @@ interface Props {
   onClose: () => void;
 }
 
+/** Bloc du panneau : carte arrondie, pictogramme et titre en tête. */
+function Block({ icon, title, color, children }: { icon: ReactNode; title: string; color: string; children: ReactNode }) {
+  return (
+    <Box sx={{ borderRadius: 3, border: "1px solid", borderColor: "divider", bgcolor: "background.paper", overflow: "hidden" }}>
+      <Stack direction="row" spacing={1} alignItems="center" sx={{ px: 2, py: 1.25, bgcolor: alpha(color, 0.08) }}>
+        <Box sx={{ color, display: "flex" }}>{icon}</Box>
+        <Typography variant="subtitle2" fontWeight={700} sx={{ color, letterSpacing: 0.3, textTransform: "uppercase" }}>
+          {title}
+        </Typography>
+      </Stack>
+      <Box sx={{ p: 2 }}>{children}</Box>
+    </Box>
+  );
+}
+
+/** Petite tuile chiffrée. */
+function Tile({ label, value, color }: { label: string; value: string; color?: string }) {
+  return (
+    <Box sx={{ p: 1.25, borderRadius: 2, bgcolor: (th) => alpha(th.palette.text.primary, 0.035), minWidth: 0 }}>
+      <Typography variant="caption" color="text.secondary" noWrap component="div">{label}</Typography>
+      <Typography fontWeight={700} sx={{ color, fontSize: 17 }} noWrap>{value}</Typography>
+    </Box>
+  );
+}
+
+/** Liste de forces ou de faiblesses, regroupées Soft / Hard. */
+function NotesList({ notes, color, emptyLabel }: { notes: SkillNote[]; color: string; emptyLabel: string }) {
+  const { t } = useTranslation();
+  if (!notes.length) return <Typography variant="body2" color="text.secondary">{emptyLabel}</Typography>;
+  return (
+    <Stack spacing={0.75}>
+      {notes.map((n) => (
+        <Stack
+          key={n.id}
+          direction="row"
+          spacing={1}
+          alignItems="center"
+          sx={{ px: 1.25, py: 0.75, borderRadius: 2, bgcolor: alpha(color, 0.07), borderLeft: `3px solid ${color}` }}
+        >
+          <Typography variant="body2" sx={{ flex: 1, minWidth: 0 }}>{n.text}</Typography>
+          <Chip
+            size="small"
+            variant="outlined"
+            label={n.category.startsWith("SOFT") ? t("teams.summary.soft") : t("teams.summary.hard")}
+            sx={{ height: 20, fontSize: 11 }}
+          />
+          {n.score !== null && (
+            <Typography variant="body2" fontWeight={700} sx={{ color, minWidth: 24, textAlign: "right" }}>
+              {Number(n.score).toFixed(1)}
+            </Typography>
+          )}
+        </Stack>
+      ))}
+    </Stack>
+  );
+}
+
 /** Résumé de la fiche d'un collaborateur, ouvert depuis « Mon équipe » sans
- * quitter la liste : identité, parcours, dernière évaluation et son évolution,
- * points forts et à travailler, historique ; la page complète reste à un clic. */
+ * quitter la liste, organisé en blocs : parcours, performance, compétences,
+ * forces et faiblesses, historique ; la fiche complète reste à un clic. */
 export default function MemberSummaryDrawer({ member, evaluations, canEvaluate, onClose }: Props) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -29,129 +109,221 @@ export default function MemberSummaryDrawer({ member, evaluations, canEvaluate, 
     : [];
   const last = history[0];
   const previous = history[1];
+  const lastId = last?.id ?? null;
+
+  // Forces et faiblesses de la dernière évaluation, chargées à l'ouverture.
+  const [notes, setNotes] = useState<SkillNote[] | null>(null);
+  const [notesError, setNotesError] = useState(false);
+  useEffect(() => {
+    setNotes(null);
+    setNotesError(false);
+    if (lastId === null) return;
+    let alive = true;
+    apiClient
+      .get<Paginated<SkillNote>>("/skill-notes/", { params: { evaluation: lastId, page_size: 100 } })
+      .then((r) => alive && setNotes(r.data.results.filter((n) => n.text.trim() !== "")))
+      .catch(() => alive && setNotesError(true));
+    return () => {
+      alive = false;
+    };
+  }, [lastId]);
+
   const delta = last && previous ? Number(last.altitude_percentage) - Number(previous.altitude_percentage) : null;
   const scores = last ? [...last.skill_scores].sort((a, b) => Number(b.score) - Number(a.score)) : [];
-  const strengths = scores.slice(0, 3);
+  const best = scores.slice(0, 3);
   const toWork = scores.length > 3 ? scores.slice(-3).reverse() : [];
-  const color = (altitude: string) => performanceColors[ratingForAltitude(Number(altitude))];
+  const colorOf = (altitude: string) => performanceColors[ratingForAltitude(Number(altitude))];
   const years = (n: number | null | undefined) => (n == null ? "—" : t("teams.summary.years", { count: n }));
+  const byOrder = (a: SkillNote, b: SkillNote) => a.category.localeCompare(b.category) || a.order - b.order;
+  const strengths = (notes ?? []).filter((n) => n.category.endsWith("STRENGTH")).sort(byOrder);
+  const weaknesses = (notes ?? []).filter((n) => n.category.endsWith("WEAKNESS")).sort(byOrder);
+  const accent = (last && performanceColors[last.performance_rating]) || "#2E5AAC";
 
-  const fact = (label: string, value: string) => (
-    <Box key={label} sx={{ minWidth: 0 }}>
-      <Typography variant="caption" color="text.secondary">{label}</Typography>
-      <Typography fontWeight={600}>{value}</Typography>
+  const scoreRow = (s: { id: number; skill_name: string; score: string }, color: string) => (
+    <Box key={s.id}>
+      <Stack direction="row" justifyContent="space-between" spacing={1}>
+        <Typography variant="body2" noWrap>{s.skill_name}</Typography>
+        <Typography variant="body2" fontWeight={700} sx={{ color }}>{s.score}</Typography>
+      </Stack>
+      <LinearProgress
+        variant="determinate"
+        value={Math.min(100, (Number(s.score) / 5) * 100)}
+        sx={{ height: 4, borderRadius: 2, mt: 0.25, bgcolor: alpha(color, 0.12), "& .MuiLinearProgress-bar": { bgcolor: color } }}
+      />
     </Box>
   );
 
   return (
-    <Drawer anchor="right" open={member !== null} onClose={onClose} PaperProps={{ sx: { width: { xs: "100%", sm: 440 } } }}>
+    <Drawer
+      anchor="right"
+      open={member !== null}
+      onClose={onClose}
+      PaperProps={{ sx: { width: { xs: "100%", sm: 500 }, bgcolor: (th) => (th.palette.mode === "dark" ? "background.default" : "#F6F7F9") } }}
+    >
       {member && (
-        <Stack spacing={2.5} sx={{ p: 3 }}>
-          <Stack direction="row" spacing={2} alignItems="center">
-            <Avatar src={member.avatar ?? undefined} sx={{ width: 64, height: 64, bgcolor: "primary.main" }}>
-              {(member.full_name || member.email).charAt(0).toUpperCase()}
-            </Avatar>
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography variant="h6" fontWeight={700} noWrap>{member.full_name || member.email}</Typography>
-              <Typography color="text.secondary" noWrap>{member.position || "—"}</Typography>
-              <Typography variant="body2" color="text.secondary" noWrap>{member.department_name ?? ""}</Typography>
-            </Box>
-            <IconButton onClick={onClose} aria-label={t("common.close")}><CloseIcon /></IconButton>
-          </Stack>
-
-          <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1.5 }}>
-            {fact(t("teams.age"), member.age == null ? "—" : String(member.age))}
-            {fact(t("teams.summary.inCompany"), years(member.years_in_company))}
-            {fact(t("teams.summary.inRole"), years(member.years_in_current_role))}
-            {fact(t("teams.summary.experience"), years(member.total_experience_years))}
-          </Box>
-
-          <Divider />
-
-          {!last ? (
-            <Typography color="text.secondary">{t("teams.summary.noEvaluation")}</Typography>
-          ) : (
-            <>
-              <Box>
-                <Typography variant="caption" color="text.secondary">
-                  {t("teams.summary.lastEvaluation", { campaign: last.campaign_name })}
-                </Typography>
-                <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap" useFlexGap>
-                  <Typography variant="h4" fontWeight={700} sx={{ color: color(last.altitude_percentage) }}>
-                    {last.altitude_percentage}%
-                  </Typography>
+        <Stack sx={{ minHeight: "100%" }}>
+          {/* En-tête : bandeau aux couleurs de la performance. */}
+          <Box
+            sx={{
+              position: "relative",
+              px: 3,
+              pt: 3,
+              pb: 2.5,
+              color: "#fff",
+              background: `linear-gradient(135deg, ${accent} 0%, ${alpha(accent, 0.75)} 100%)`,
+            }}
+          >
+            <IconButton onClick={onClose} aria-label={t("common.close")} sx={{ position: "absolute", top: 8, right: 8, color: "#fff" }}>
+              <CloseIcon />
+            </IconButton>
+            <Stack direction="row" spacing={2} alignItems="center">
+              <Avatar
+                src={member.avatar ?? undefined}
+                sx={{ width: 76, height: 76, border: "3px solid rgba(255,255,255,0.85)", bgcolor: "rgba(255,255,255,0.25)", fontSize: 28 }}
+              >
+                {(member.full_name || member.email).charAt(0).toUpperCase()}
+              </Avatar>
+              <Box sx={{ minWidth: 0, pr: 4 }}>
+                <Typography variant="h6" fontWeight={800} noWrap>{member.full_name || member.email}</Typography>
+                <Typography sx={{ opacity: 0.92 }} noWrap>{member.position || "—"}</Typography>
+                <Typography variant="body2" sx={{ opacity: 0.8 }} noWrap>{member.department_name ?? ""}</Typography>
+                {last && (
                   <Chip
                     size="small"
                     label={t(`common.performance.${last.performance_rating}`)}
-                    sx={{
-                      bgcolor: performanceColors[last.performance_rating] + "22",
-                      color: performanceColors[last.performance_rating],
-                      fontWeight: 600,
-                    }}
+                    sx={{ mt: 1, bgcolor: "rgba(255,255,255,0.22)", color: "#fff", fontWeight: 700 }}
                   />
-                  {delta !== null && (
-                    <Stack direction="row" spacing={0.5} alignItems="center" sx={{ color: delta >= 0 ? "success.main" : "error.main" }}>
-                      {delta >= 0 ? <TrendingUpIcon fontSize="small" /> : <TrendingDownIcon fontSize="small" />}
-                      <Typography variant="body2" fontWeight={600}>
-                        {t("teams.summary.vsPrevious", { delta: `${delta >= 0 ? "+" : ""}${delta.toFixed(1)}` })}
+                )}
+              </Box>
+            </Stack>
+          </Box>
+
+          <Stack spacing={2} sx={{ p: 2, flex: 1 }}>
+            <Block icon={<BadgeOutlinedIcon fontSize="small" />} title={t("teams.summary.career")} color="#2E5AAC">
+              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, 1fr)", sm: "repeat(4, 1fr)" }, gap: 1 }}>
+                <Tile label={t("teams.age")} value={member.age == null ? "—" : String(member.age)} />
+                <Tile label={t("teams.summary.inCompany")} value={years(member.years_in_company)} />
+                <Tile label={t("teams.summary.inRole")} value={years(member.years_in_current_role)} />
+                <Tile label={t("teams.summary.experience")} value={years(member.total_experience_years)} />
+              </Box>
+            </Block>
+
+            {!last ? (
+              <Box sx={{ p: 3, borderRadius: 3, border: "1px dashed", borderColor: "divider", textAlign: "center" }}>
+                <Typography color="text.secondary">{t("teams.summary.noEvaluation")}</Typography>
+              </Box>
+            ) : (
+              <>
+                <Block
+                  icon={<InsightsOutlinedIcon fontSize="small" />}
+                  title={t("teams.summary.lastEvaluation", { campaign: last.campaign_name })}
+                  color={accent}
+                >
+                  <Stack direction="row" spacing={2} alignItems="center" sx={{ mb: 1.5 }}>
+                    <Box>
+                      <Typography variant="caption" color="text.secondary">Altitude</Typography>
+                      <Typography sx={{ fontSize: 40, lineHeight: 1, fontWeight: 800, color: accent }}>
+                        {last.altitude_percentage}%
                       </Typography>
+                    </Box>
+                    {delta !== null && (
+                      <Chip
+                        icon={delta >= 0 ? <TrendingUpIcon /> : <TrendingDownIcon />}
+                        label={t("teams.summary.vsPrevious", { delta: `${delta >= 0 ? "+" : ""}${delta.toFixed(1)}` })}
+                        color={delta >= 0 ? "success" : "error"}
+                        variant="outlined"
+                        sx={{ fontWeight: 700 }}
+                      />
+                    )}
+                  </Stack>
+                  <Box sx={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 1 }}>
+                    <Tile label={t("teams.summary.business")} value={`${last.business_objectives_score}%`} />
+                    <Tile label={t("teams.summary.people")} value={`${last.people_objectives_score}%`} />
+                    <Tile label={t("teams.summary.hsi")} value={last.hsi} color="#2E5AAC" />
+                    <Tile label={t("teams.summary.ssi")} value={last.ssi} color={STRENGTH} />
+                  </Box>
+                </Block>
+
+                {best.length > 0 && (
+                  <Block icon={<FitnessCenterOutlinedIcon fontSize="small" />} title={t("teams.summary.skills")} color="#6B4FA0">
+                    <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 2 }}>
+                      <Stack spacing={1}>
+                        <Typography variant="caption" fontWeight={700} sx={{ color: STRENGTH }}>{t("teams.summary.strengths")}</Typography>
+                        {best.map((s) => scoreRow(s, STRENGTH))}
+                      </Stack>
+                      {toWork.length > 0 && (
+                        <Stack spacing={1}>
+                          <Typography variant="caption" fontWeight={700} sx={{ color: WEAKNESS }}>{t("teams.summary.toWork")}</Typography>
+                          {toWork.map((s) => scoreRow(s, WEAKNESS))}
+                        </Stack>
+                      )}
+                    </Box>
+                  </Block>
+                )}
+
+                <Block icon={<AutoGraphOutlinedIcon fontSize="small" />} title={t("teams.summary.strengthsWeaknesses")} color="#7A5C1E">
+                  {notesError ? (
+                    <Typography variant="body2" color="error">{t("teams.summary.notesError")}</Typography>
+                  ) : notes === null ? (
+                    <Box sx={{ display: "flex", justifyContent: "center", py: 1 }}><CircularProgress size={22} /></Box>
+                  ) : (
+                    <Stack spacing={2}>
+                      <Box>
+                        <Typography variant="caption" fontWeight={700} sx={{ color: STRENGTH, display: "block", mb: 0.75 }}>
+                          {t("teams.summary.forces")}
+                        </Typography>
+                        <NotesList notes={strengths} color={STRENGTH} emptyLabel={t("teams.summary.noForces")} />
+                      </Box>
+                      <Box>
+                        <Typography variant="caption" fontWeight={700} sx={{ color: WEAKNESS, display: "block", mb: 0.75 }}>
+                          {t("teams.summary.weaknesses")}
+                        </Typography>
+                        <NotesList notes={weaknesses} color={WEAKNESS} emptyLabel={t("teams.summary.noWeaknesses")} />
+                      </Box>
                     </Stack>
                   )}
-                </Stack>
-              </Box>
-              <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1.5 }}>
-                {fact(t("teams.summary.business"), `${last.business_objectives_score}%`)}
-                {fact(t("teams.summary.people"), `${last.people_objectives_score}%`)}
-                {fact(t("teams.summary.hsi"), last.hsi)}
-                {fact(t("teams.summary.ssi"), last.ssi)}
-              </Box>
+                </Block>
 
-              {strengths.length > 0 && (
-                <Box>
-                  <Typography variant="subtitle2" fontWeight={700} color="success.main">{t("teams.summary.strengths")}</Typography>
-                  {strengths.map((s) => (
-                    <Stack key={s.id} direction="row" justifyContent="space-between" spacing={1}>
-                      <Typography variant="body2" noWrap>{s.skill_name}</Typography>
-                      <Typography variant="body2" fontWeight={600}>{s.score}</Typography>
+                {history.length > 1 && (
+                  <Block icon={<HistoryOutlinedIcon fontSize="small" />} title={t("teams.summary.history")} color="#4A5568">
+                    <Stack spacing={1}>
+                      {history.slice(0, 5).map((e) => (
+                        <Stack key={e.id} direction="row" spacing={1.5} alignItems="center">
+                          <Typography variant="body2" noWrap sx={{ width: 140, flexShrink: 0 }}>{e.campaign_name}</Typography>
+                          <LinearProgress
+                            variant="determinate"
+                            value={Math.min(100, Number(e.altitude_percentage) / 1.2)}
+                            sx={{
+                              flex: 1,
+                              height: 8,
+                              borderRadius: 4,
+                              bgcolor: alpha(colorOf(e.altitude_percentage), 0.12),
+                              "& .MuiLinearProgress-bar": { bgcolor: colorOf(e.altitude_percentage), borderRadius: 4 },
+                            }}
+                          />
+                          <Typography variant="body2" fontWeight={700} sx={{ width: 56, textAlign: "right", color: colorOf(e.altitude_percentage) }}>
+                            {e.altitude_percentage}%
+                          </Typography>
+                        </Stack>
+                      ))}
                     </Stack>
-                  ))}
-                </Box>
-              )}
-              {toWork.length > 0 && (
-                <Box>
-                  <Typography variant="subtitle2" fontWeight={700} color="error.main">{t("teams.summary.toWork")}</Typography>
-                  {toWork.map((s) => (
-                    <Stack key={s.id} direction="row" justifyContent="space-between" spacing={1}>
-                      <Typography variant="body2" noWrap>{s.skill_name}</Typography>
-                      <Typography variant="body2" fontWeight={600}>{s.score}</Typography>
-                    </Stack>
-                  ))}
-                </Box>
-              )}
+                  </Block>
+                )}
+              </>
+            )}
+          </Stack>
 
-              {history.length > 1 && (
-                <Box>
-                  <Typography variant="subtitle2" fontWeight={700}>{t("teams.summary.history")}</Typography>
-                  {history.slice(0, 5).map((e) => (
-                    <Stack key={e.id} direction="row" justifyContent="space-between" spacing={1}>
-                      <Typography variant="body2" noWrap>{e.campaign_name}</Typography>
-                      <Typography variant="body2" fontWeight={600} sx={{ color: color(e.altitude_percentage) }}>
-                        {e.altitude_percentage}%
-                      </Typography>
-                    </Stack>
-                  ))}
-                </Box>
-              )}
-            </>
-          )}
-
-          <Divider />
-          <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-            <Button variant="contained" onClick={() => navigate(`/evaluations?user=${member.id}`)}>
+          {/* Actions toujours visibles en bas du panneau. */}
+          <Stack
+            direction="row"
+            spacing={1}
+            sx={{ position: "sticky", bottom: 0, p: 2, bgcolor: "background.paper", borderTop: "1px solid", borderColor: "divider" }}
+          >
+            <Button fullWidth variant="contained" onClick={() => navigate(`/evaluations?user=${member.id}`)}>
               {t("teams.summary.openFull")}
             </Button>
             {canEvaluate && (
-              <Button variant="outlined" onClick={() => navigate(`/evaluations/new?user=${member.id}`)}>
+              <Button fullWidth variant="outlined" onClick={() => navigate(`/evaluations/new?user=${member.id}`)}>
                 {t("teams.summary.newEvaluation")}
               </Button>
             )}
