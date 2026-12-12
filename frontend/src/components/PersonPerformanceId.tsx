@@ -450,8 +450,11 @@ export default function PersonPerformanceId({
   people,
   selectablePeople,
   guess = false,
+  onSelect,
 }: {
   people: UserRecord[];
+  /** Personne affichée, transmise à la page (bouton de rapport). */
+  onSelect?: (id: number | "") => void;
   selectablePeople?: UserRecord[];
   /** Mode jeu (« Ma fiche ») : même fiche, vierge et saisie à la main pour un
    * collègue dont on tape le nom et prénom. Rien n'est chargé ni enregistré. */
@@ -460,6 +463,10 @@ export default function PersonPerformanceId({
   const selectable = selectablePeople ?? people;
   const { t } = useTranslation();
   const [selectedId, setSelectedId] = useState<number | "">("");
+  useEffect(() => {
+    onSelect?.(selectedId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedId]);
   const [evaluations, setEvaluations] = useState<Evaluation[]>([]);
   const [skillNotes, setSkillNotes] = useState<SkillNote[]>([]);
   const [relationships, setRelationships] = useState<TeamRelationship[]>([]);

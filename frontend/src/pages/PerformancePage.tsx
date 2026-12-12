@@ -24,6 +24,8 @@ export default function PerformancePage() {
   const scope = useDisplayScope();
   const [view, setView] = useState<"person" | "team" | "entry">(() => scope.firstShown("performance", ["person", "team", "entry"] as const));
   const [teamId, setTeamId] = useState<number | "">("");
+  // Personne affichée dans la fiche Performance ID, reprise par le bouton de rapport.
+  const [shownPersonId, setShownPersonId] = useState<number | "">("");
   const board = useTeamBoard(teamId);
   // La planche se lit en texte ; on n'ouvre les champs que pendant une saisie,
   // qu'il s'agisse d'une nouvelle entrée ou d'une correction demandée.
@@ -63,7 +65,17 @@ export default function PerformancePage() {
                 ? "performanceEntry.toggleLabel"
                 : "performanceId.viewTeam"
           )}
-          actions={canEditBoard && <ReportButton kinds={["person_id", "team_id"]} defaultKind={view === "team" ? "team_id" : "person_id"} defaultTeam={teamId} />}
+          actions={canEditBoard && <ReportButton
+                kinds={["person_id", "team_id"]}
+                defaultKind={view === "team" ? "team_id" : "person_id"}
+                defaultTeam={teamId}
+                defaultSubject={view === "team" ? "" : shownPersonId}
+                pageFilters={
+                  view !== "team" && shownPersonId !== ""
+                    ? `${t("reports.filter.person")} : ${people.find((p) => p.id === shownPersonId)?.full_name ?? "—"}`
+                    : undefined
+                }
+              />}
         />
       </Box>
 
@@ -107,7 +119,7 @@ export default function PerformancePage() {
       </Stack>
 
       {view === "person" ? (
-        <PersonPerformanceId people={people} selectablePeople={selectablePeople} />
+        <PersonPerformanceId people={people} selectablePeople={selectablePeople} onSelect={setShownPersonId} />
       ) : view === "entry" ? (
         <PerformanceEntryWithPicker
           selectable={people}
