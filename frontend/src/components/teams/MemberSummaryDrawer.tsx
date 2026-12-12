@@ -8,6 +8,7 @@ import TrendingDownIcon from "@mui/icons-material/TrendingDown";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import {
   alpha,
+  lighten,
   Avatar,
   Box,
   Button,
@@ -18,6 +19,7 @@ import {
   LinearProgress,
   Stack,
   Typography,
+  useTheme,
 } from "@mui/material";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -102,6 +104,11 @@ function NotesList({ notes, color, emptyLabel }: { notes: SkillNote[]; color: st
 export default function MemberSummaryDrawer({ member, evaluations, canEvaluate, onClose }: Props) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  // En thème sombre, les teintes foncées des titres sont éclaircies pour rester lisibles.
+  const dark = useTheme().palette.mode === "dark";
+  const tone = (c: string) => (dark ? lighten(c, 0.45) : c);
+  const green = tone(STRENGTH);
+  const red = tone(WEAKNESS);
   const history = member
     ? evaluations
         .filter((e) => e.user === member.id)
@@ -199,7 +206,7 @@ export default function MemberSummaryDrawer({ member, evaluations, canEvaluate, 
           </Box>
 
           <Stack spacing={2} sx={{ p: 2, flex: 1 }}>
-            <Block icon={<BadgeOutlinedIcon fontSize="small" />} title={t("teams.summary.career")} color="#2E5AAC">
+            <Block icon={<BadgeOutlinedIcon fontSize="small" />} title={t("teams.summary.career")} color={tone("#2E5AAC")}>
               <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, 1fr)", sm: "repeat(4, 1fr)" }, gap: 1 }}>
                 <Tile label={t("teams.age")} value={member.age == null ? "—" : String(member.age)} />
                 <Tile label={t("teams.summary.inCompany")} value={years(member.years_in_company)} />
@@ -239,29 +246,29 @@ export default function MemberSummaryDrawer({ member, evaluations, canEvaluate, 
                   <Box sx={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 1 }}>
                     <Tile label={t("teams.summary.business")} value={`${last.business_objectives_score}%`} />
                     <Tile label={t("teams.summary.people")} value={`${last.people_objectives_score}%`} />
-                    <Tile label={t("teams.summary.hsi")} value={last.hsi} color="#2E5AAC" />
-                    <Tile label={t("teams.summary.ssi")} value={last.ssi} color={STRENGTH} />
+                    <Tile label={t("teams.summary.hsi")} value={last.hsi} color={tone("#2E5AAC")} />
+                    <Tile label={t("teams.summary.ssi")} value={last.ssi} color={green} />
                   </Box>
                 </Block>
 
                 {best.length > 0 && (
-                  <Block icon={<FitnessCenterOutlinedIcon fontSize="small" />} title={t("teams.summary.skills")} color="#6B4FA0">
+                  <Block icon={<FitnessCenterOutlinedIcon fontSize="small" />} title={t("teams.summary.skills")} color={tone("#6B4FA0")}>
                     <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 2 }}>
                       <Stack spacing={1}>
-                        <Typography variant="caption" fontWeight={700} sx={{ color: STRENGTH }}>{t("teams.summary.strengths")}</Typography>
-                        {best.map((s) => scoreRow(s, STRENGTH))}
+                        <Typography variant="caption" fontWeight={700} sx={{ color: green }}>{t("teams.summary.strengths")}</Typography>
+                        {best.map((s) => scoreRow(s, green))}
                       </Stack>
                       {toWork.length > 0 && (
                         <Stack spacing={1}>
-                          <Typography variant="caption" fontWeight={700} sx={{ color: WEAKNESS }}>{t("teams.summary.toWork")}</Typography>
-                          {toWork.map((s) => scoreRow(s, WEAKNESS))}
+                          <Typography variant="caption" fontWeight={700} sx={{ color: red }}>{t("teams.summary.toWork")}</Typography>
+                          {toWork.map((s) => scoreRow(s, red))}
                         </Stack>
                       )}
                     </Box>
                   </Block>
                 )}
 
-                <Block icon={<AutoGraphOutlinedIcon fontSize="small" />} title={t("teams.summary.strengthsWeaknesses")} color="#7A5C1E">
+                <Block icon={<AutoGraphOutlinedIcon fontSize="small" />} title={t("teams.summary.strengthsWeaknesses")} color={tone("#7A5C1E")}>
                   {notesError ? (
                     <Typography variant="body2" color="error">{t("teams.summary.notesError")}</Typography>
                   ) : notes === null ? (
@@ -269,23 +276,23 @@ export default function MemberSummaryDrawer({ member, evaluations, canEvaluate, 
                   ) : (
                     <Stack spacing={2}>
                       <Box>
-                        <Typography variant="caption" fontWeight={700} sx={{ color: STRENGTH, display: "block", mb: 0.75 }}>
+                        <Typography variant="caption" fontWeight={700} sx={{ color: green, display: "block", mb: 0.75 }}>
                           {t("teams.summary.forces")}
                         </Typography>
-                        <NotesList notes={strengths} color={STRENGTH} emptyLabel={t("teams.summary.noForces")} />
+                        <NotesList notes={strengths} color={green} emptyLabel={t("teams.summary.noForces")} />
                       </Box>
                       <Box>
-                        <Typography variant="caption" fontWeight={700} sx={{ color: WEAKNESS, display: "block", mb: 0.75 }}>
+                        <Typography variant="caption" fontWeight={700} sx={{ color: red, display: "block", mb: 0.75 }}>
                           {t("teams.summary.weaknesses")}
                         </Typography>
-                        <NotesList notes={weaknesses} color={WEAKNESS} emptyLabel={t("teams.summary.noWeaknesses")} />
+                        <NotesList notes={weaknesses} color={red} emptyLabel={t("teams.summary.noWeaknesses")} />
                       </Box>
                     </Stack>
                   )}
                 </Block>
 
                 {history.length > 1 && (
-                  <Block icon={<HistoryOutlinedIcon fontSize="small" />} title={t("teams.summary.history")} color="#4A5568">
+                  <Block icon={<HistoryOutlinedIcon fontSize="small" />} title={t("teams.summary.history")} color={tone("#4A5568")}>
                     <Stack spacing={1}>
                       {history.slice(0, 5).map((e) => (
                         <Stack key={e.id} direction="row" spacing={1.5} alignItems="center">
