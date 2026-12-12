@@ -66,12 +66,19 @@ export default function ReportButton({
   defaultTeam = "",
   defaultCampaign = "",
   defaultSubject = "",
+  cohesionAnalysis = "",
+  cohesionSummary,
 }: {
   kinds: ReportKind[];
   defaultKind?: ReportKind;
   defaultTeam?: number | "";
   defaultCampaign?: number | "";
   defaultSubject?: number | "";
+  /** Fiche de cohésion affichée à l'écran : le rapport de cohésion en reprend les indices
+   * tant que l'équipe et la campagne du dialogue restent celles de la page. */
+  cohesionAnalysis?: number | "";
+  /** Rappel des filtres et indices de la page, affiché dans le dialogue. */
+  cohesionSummary?: string;
 }) {
   const { t } = useTranslation();
   const user = useAppSelector((s) => s.auth.user);
@@ -155,7 +162,12 @@ export default function ReportButton({
             ? { group: perimeter.slice(2) }
             : { team: perimeter };
       // Production en arrière-plan : la rédaction de la synthèse par Claude prend une à deux minutes.
-      const started = await apiClient.post<ReportJob>("/reports/jobs/", { campaign: campaignId, kind, ...target }, { silent: true });
+      const useSheet = kind === "cohesion" && cohesionAnalysis !== "" && perimeter === defaultTeam && campaignId === defaultCampaign;
+      const started = await apiClient.post<ReportJob>(
+        "/reports/jobs/",
+        { campaign: campaignId, kind, ...target, ...(useSheet ? { analysis: cohesionAnalysis } : {}) },
+        { silent: true }
+      );
       let job = started.data;
       const deadline = Date.now() + 6 * 60 * 1000;
       while (job.status === "PENDING" && Date.now() < deadline) {
@@ -215,6 +227,12 @@ export default function ReportButton({
             <Typography variant="body2" color="text.secondary">
               {t("reports.intro")}
             </Typography>
+            {kind === "cohesion" && cohesionSummary && perimeter === defaultTeam && campaignId === defaultCampaign && (
+              <Alert severity="info" icon={false}>
+                <Typography variant="body2" fontWeight={700}>{t("reports.cohesionFilters")}</Typography>
+                <Typography variant="body2">{cohesionSummary}</Typography>
+              </Alert>
+            )}
             {kinds.length > 1 && (
               <RadioGroup value={kind} onChange={(e) => changeKind(e.target.value as ReportKind)}>
                 {kinds.map((k) => (

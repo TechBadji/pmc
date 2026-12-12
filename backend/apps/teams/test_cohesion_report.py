@@ -6,7 +6,7 @@ from rest_framework.test import APIClient
 from apps.core.models import Company, Department, User
 from apps.evaluations.models import EvaluationCampaign
 from apps.teams.cohesion_report import CRITERIA, criterion_of
-from apps.teams.models import CohesionResponse, TeamBoard, TeamRelationship
+from apps.teams.models import CohesionCriterionScore, CohesionResponse, TeamBoard, TeamCohesionAnalysis, TeamRelationship
 
 URL = "/api/cohesion-responses/report/"
 LABELS = [
@@ -83,6 +83,53 @@ class CohesionReportTests(TestCase):
         response = self.get(self.ceo, kind="relational", team=self.dept.id)
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.content.startswith(b"%PDF"))
+
+
+class CohesionSheetReportTests(CohesionReportTests):
+    """Rapport généré depuis la fiche : équipe, campagne, effectif et indices de la période."""
+
+    PDF = "/api/reports/pdf/"
+
+    def sheet(self, day, ice="3.5"):
+        a = TeamCohesionAnalysis.objects.create(team=self.dept, date=day, ice_score=ice, oce_score="4.0")
+        for i, label in enumerate(LABELS):
+            CohesionCriterionScore.objects.create(analysis=a, criterion=label.format(c=self.dept.name), criterion_index=i + 1,
+                                                  score=3, objective_score="4.0", achieved_score="3.6")
+        return a
+
+    def pdf(self, user, **params):
+        client = APIClient()
+        client.force_authenticate(user)
+        return client.get(self.PDF, {"campaign": self.campaign.id, "kind": "cohesion", **params}, HTTP_HOST="localhost")
+
+    def test_sheet_alone_gives_a_report_below_the_threshold(self):
+        self.sheet(date(2026, 2, 1))
+        self.answer(self.members[0], scope="TEAM")
+        response = self.pdf(self.manager, team=self.dept.id)
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.content.startswith(b"%PDF"))
+
+    def test_without_sheet_nor_threshold_the_reason_is_given(self):
+        response = self.pdf(self.manager, team=self.dept.id)
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("fiche de cohésion", str(response.data))
+
+    def test_the_viewed_sheet_is_used_and_must_belong_to_the_team(self):
+        old = self.sheet(date(2026, 2, 1), ice="2.0")
+        self.sheet(date(2026, 4, 1))
+        for member in self.members:
+            self.answer(member, scope="TEAM")
+        self.assertEqual(self.pdf(self.manager, team=self.dept.id, analysis=old.id).status_code, 200)
+        foreign = TeamCohesionAnalysis.objects.create(team=self.other, date=date(2026, 2, 1), ice_score="3", oce_score="4")
+        refused = self.pdf(self.manager, team=self.dept.id, analysis=foreign.id)
+        self.assertEqual(refused.status_code, 400)
+        self.assertIn("analysis", refused.data)
+        self.assertEqual(self.pdf(self.manager, team=self.dept.id, analysis="abc").status_code, 400)
+
+    def test_sheet_indices_match_the_screen(self):
+        from apps.teams.cohesion_report import sheet_indices
+        ind = sheet_indices(self.sheet(date(2026, 2, 1)))
+        self.assertEqual((ind["ice"], ind["oce"], round(ind["achieved"], 1), ind["tco"]), (3.5, 4.0, 3.6, 90.0))
 
 
 class IceReadingTests(TestCase):

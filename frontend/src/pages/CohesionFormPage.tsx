@@ -595,6 +595,40 @@ export default function CohesionFormPage() {
   // Sans fiche d'encadrant (une direction sans directeur, ou pas encore remplie),
   // l'ICE de l'en-tête reprend la moyenne des avis des collaborateurs dès que
   // le seuil de publication est atteint, au lieu de rester vide.
+  // Fiche de la période pour le rapport : celle consultée, sinon la plus récente
+  // enregistrée dans la campagne choisie.
+  const selectedCampaign = campaigns.find((c) => c.id === campaignId);
+  const periodAnalysis =
+    (viewedAnalysisId !== "" ? history.find((h) => h.id === viewedAnalysisId) : undefined) ??
+    (selectedCampaign
+      ? [...history]
+          .filter((h) => h.date >= selectedCampaign.start_date && h.date <= selectedCampaign.effective_end_date)
+          .sort((a, b) => b.date.localeCompare(a.date))[0]
+      : undefined);
+  const periodIndices = (() => {
+    if (!periodAnalysis) return null;
+    const ach = periodAnalysis.criterion_scores
+      .map((c) => c.achieved_score)
+      .filter((v): v is number => v !== null && v !== undefined)
+      .map(Number);
+    const achievedAvg = ach.length ? ach.reduce((a, b) => a + b, 0) / ach.length : null;
+    const o = Number(periodAnalysis.oce_score) || null;
+    return {
+      ice: Number(periodAnalysis.ice_score),
+      oce: o,
+      achieved: achievedAvg,
+      tco: achievedAvg !== null && o ? Math.round((achievedAvg / o) * 1000) / 10 : null,
+    };
+  })();
+  const fmt1 = (v: number | null) => (v === null ? "—" : v.toFixed(1));
+  const reportSummary = [
+    `${t("cohesion.team")} : ${departments.find((d) => d.id === teamId)?.name ?? "—"}`,
+    `${t("cohesion.campaign")} : ${selectedCampaign?.name ?? "—"}`,
+    `${t("cohesion.headcount")} : ${departments.find((d) => d.id === teamId)?.member_count ?? "—"}`,
+    periodIndices
+      ? `ICE ${fmt1(periodIndices.ice)} · OCE ${fmt1(periodIndices.oce)} · ${t("cohesion.achievedLabel")} ${fmt1(periodIndices.achieved)} · TCO ${periodIndices.tco === null ? "—" : `${periodIndices.tco} %`}`
+      : t("reports.noSheetForPeriod"),
+  ].join(" · ");
   const opinionIce = !orgView && sheetOpinion?.published && sheetOpinion.score != null ? sheetOpinion.score : null;
   const iceFromOpinion = ice === null && opinionIce !== null;
 
@@ -837,6 +871,8 @@ export default function CohesionFormPage() {
           defaultKind={view === "relationship" ? "relational" : view === "strengths" ? "strengths" : view === "psi" ? "psi" : view === "enps" ? "enps" : "cohesion"}
           defaultTeam={orgView || directorsView ? "" : teamId}
           defaultCampaign={campaignId}
+          cohesionAnalysis={periodAnalysis?.id ?? ""}
+          cohesionSummary={reportSummary}
         />
 
         {/* La campagne borne la vue des avis comme elle borne la fiche : les

@@ -240,15 +240,93 @@ def _psi(perimeter, campaign, threshold):
 # ---------------------------------------------------------------------------
 # Rapport « Cohésion d'équipe »
 # ---------------------------------------------------------------------------
-def build_cohesion_report(company, campaign, team, prepared_for):
+def sheet_indices(sheet):
+    """Indices de la fiche de l'encadrant, calculés comme à l'écran : ICE et OCE
+    enregistrés, Réalisé = moyenne des réalisés saisis, TCO = Réalisé / OCE."""
+    rows = []
+    for row in sorted(sheet.criterion_scores.all(), key=lambda r: (r.criterion_index or 99, r.id)):
+        crit = criterion_of(row)
+        rows.append((crit.short if crit else row.criterion, row.score,
+                     float(row.objective_score) if row.objective_score is not None else None,
+                     float(row.achieved_score) if row.achieved_score is not None else None))
+    achieved_values = [r[3] for r in rows if r[3] is not None]
+    achieved = sum(achieved_values) / len(achieved_values) if achieved_values else None
+    oce = float(sheet.oce_score) if sheet.oce_score else None
+    tco = round(achieved / oce * 100, 1) if achieved is not None and oce else None
+    return {"ice": float(sheet.ice_score), "oce": oce, "achieved": achieved, "tco": tco, "rows": rows}
+
+
+def _period_section(b, perimeter, campaign, headcount, sheet, ind, respondents, threshold):
+    """Les filtres choisis à l'écran (équipe, campagne, effectif) et les indices de la période."""
+    b.h1("Filtres et indices de la période", "Ce que l'encadrant a sélectionné et mesuré sur sa fiche")
+    published = respondents >= threshold
+    b.table("Filtres sélectionnés", ["Filtre", "Valeur"], [
+        ["Équipe", escape(perimeter.name)],
+        ["Campagne", f"{escape(campaign.name)} (du {fr_date(campaign.start_date)} au {fr_date(campaign.effective_end_date)})"],
+        ["Effectif", f"{headcount} personnes"],
+        ["Fiche de l'encadrant", f"du {fr_date(sheet.date)}"],
+        ["Avis des collaborateurs", f"{respondents} répondant(s)" + ("" if published else f" — non publiés sous le seuil de {threshold}")],
+    ], [60 * mm, 110 * mm], align=["left", "left"])
+    b.kpis([
+        (f"{fmt_num(ind['ice'], 1)} / 5", "ICE — indice de cohésion noté par l'encadrant"),
+        (f"{fmt_num(ind['oce'], 1)} / 5" if ind["oce"] is not None else "—", "OCE — objectif de cohésion"),
+        (f"{fmt_num(ind['achieved'], 1)} / 5" if ind["achieved"] is not None else "—", "Réalisé — moyenne des réalisés"),
+        (f"{fmt_num(ind['tco'], 1)} %" if ind["tco"] is not None else "—", "TCO — taux de cohésion obtenu (Réalisé / OCE)"),
+    ])
+    b.table("Fiche de cohésion de la période", ["Critère", "ICE", "OCE", "Réalisé"],
+            [[escape(r[0]), str(r[1]), fmt_num(r[2], 1) if r[2] is not None else "—", fmt_num(r[3], 1) if r[3] is not None else "—"]
+             for r in ind["rows"]],
+            [100 * mm, 22 * mm, 22 * mm, 26 * mm], align=["left", "center", "center", "center"])
+
+
+def _build_sheet_only(company, campaign, perimeter, headcount, sheet, respondents, threshold, prepared_for):
+    """Rapport tiré de la seule fiche de l'encadrant, quand les avis des
+    collaborateurs n'atteignent pas le seuil de publication."""
+    ind = sheet_indices(sheet)
+    today = timezone.localdate()
+    b = Builder(f"ID-PMC, Cohésion d'équipe, {company.name}, {campaign.name} — fiche de l'encadrant, édition du {fr_date(today)}", company=company)
+    cover_info = dict(
+        label="RAPPORT D'ANALYSE", kicker=f"COHÉSION D'ÉQUIPE · {campaign.name.upper()}",
+        eyebrow="FICHE DE COHÉSION DE L'ENCADRANT",
+        title="Cohésion d'équipe", subtitle=f"{perimeter.name} — {campaign.name}",
+        meta=[("Préparé pour", prepared_for), ("Périmètre", f"{perimeter.name} · {headcount} personnes"),
+              ("Période couverte", f"Du {fr_date(campaign.start_date)} au {fr_date(campaign.end_date)}"), ("Date d'édition", fr_date(today))],
+        classification="CONFIDENTIEL", screen="ICE",
+    )
+    b.add(Spacer(1, 1), NextPageTemplate("body"))
+    b.h1_plain("À propos de ce rapport")
+    b.p(f"Ce rapport reprend la fiche de cohésion de <b>{escape(perimeter.label)}</b> pour la campagne « {escape(campaign.name)} » : "
+        "les filtres choisis par l'encadrant et les indices de la période (ICE, OCE, Réalisé, TCO).")
+    b.box("Avis des collaborateurs", [
+        f"{respondents} collaborateur(s) ont déposé leur avis sur cette campagne. En dessous de {threshold} répondants, "
+        "leurs résultats ne sont pas publiés, pour qu'aucun avis ne puisse être rattaché à une personne : ce rapport "
+        "ne contient donc que la lecture de l'encadrant.",
+    ], tint=TINT_ORANGE, color=ORANGE)
+    _period_section(b, perimeter, campaign, headcount, sheet, ind, respondents, threshold)
+    band = ice_band(ind["ice"])
+    title, reading = ICE_READING[band]
+    b.box("Lecture de l'ICE", [f"<b>{escape(title)}</b> — {escape(reading)}"], tint=TINT_BLUE, color=BLUE)
+    t = f"Cohésion d'équipe — {perimeter.name} — {campaign.name}"
+    return b.render(t, "Rapport de cohésion d'équipe", f"Cohésion d'équipe · {perimeter.name}", campaign.name, "CONFIDENTIEL", cover_info)
+
+
+def build_cohesion_report(company, campaign, team, prepared_for, analysis=None):
     perimeter = Perimeter(company, team)
     threshold = _min_respondents(company)
     headcount = perimeter.headcount()
     responses = perimeter.responses(campaign)
+    # La fiche de la période : celle consultée à l'écran si elle est transmise,
+    # sinon la plus récente de la campagne.
+    sheet = None
+    if not perimeter.is_org:
+        sheet = analysis or _window(TeamCohesionAnalysis.objects.filter(team=team), campaign).order_by("-date").first()
     if len(responses) < threshold:
+        if sheet is not None:
+            return _build_sheet_only(company, campaign, perimeter, headcount, sheet, len(responses), threshold, prepared_for)
         raise ReportError(
             f"Le rapport de cohésion de {perimeter.label} sera disponible dès que {threshold} collaborateurs auront déposé leur avis "
-            f"sur la campagne « {campaign.name} » ({len(responses)} à ce jour) : en dessous, les résultats ne sont pas publiés, "
+            f"sur la campagne « {campaign.name} » ({len(responses)} à ce jour), ou dès que l'encadrant aura enregistré sa fiche "
+            "de cohésion pour cette campagne : en dessous du seuil, les avis ne sont pas publiés, "
             "pour qu'aucun avis ne puisse être rattaché à une personne."
         )
     agg = aggregate_responses(responses, headcount=headcount, min_respondents=threshold)
@@ -272,9 +350,6 @@ def build_cohesion_report(company, campaign, team, prepared_for):
                 prev_by_key[crit.key] = c["score"]
     delta = (score - previous["score"]) if previous and previous["score"] is not None else None
 
-    sheet = None
-    if not perimeter.is_org:
-        sheet = _window(TeamCohesionAnalysis.objects.filter(team=team), campaign).order_by("-date").first()
     sheet_scores = {}
     if sheet:
         for row in sheet.criterion_scores.all():
@@ -319,6 +394,9 @@ def build_cohesion_report(company, campaign, team, prepared_for):
         "Ce document est destiné à la Direction Générale, à l'encadrement concerné et à la fonction RH.",
     ], tint=TINT_ORANGE, color=ORANGE)
     b.toc()
+
+    if sheet is not None:
+        _period_section(b, perimeter, campaign, headcount, sheet, sheet_indices(sheet), len(responses), threshold)
 
     # 1. Synthèse exécutive
     participation = agg["participation"]

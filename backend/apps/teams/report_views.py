@@ -29,7 +29,7 @@ from apps.evaluations.feedforward_report import ReportError, name_of, slug
 from apps.evaluations.models import EvaluationCampaign
 
 from . import cohesion_report as C
-from .models import GeneratedReport
+from .models import GeneratedReport, TeamCohesionAnalysis
 from . import team_reports as R
 from . import enps_report as E
 
@@ -115,6 +115,20 @@ def resolve(request, params):
             raise ValidationError({"team": "Le rapport sur l'organisation entière est réservé au dirigeant : choisissez une de vos directions."})
         target, target_name = None, "Organisation"
     args = (user.company, campaign, target, prepared_for)
+    # Cohésion : la fiche consultée à l'écran, pour que le rapport reprenne
+    # exactement les indices de la période sélectionnée.
+    analysis_id = params.get("analysis")
+    if kind == "cohesion" and analysis_id not in (None, ""):
+        if not isinstance(target, Department):
+            raise ValidationError({"analysis": "Une fiche de cohésion se rattache à une équipe : choisissez une direction."})
+        try:
+            analysis_id = int(analysis_id)
+        except (TypeError, ValueError):
+            raise ValidationError({"analysis": "Fiche de cohésion invalide."})
+        analysis = TeamCohesionAnalysis.objects.filter(pk=analysis_id, team=target).first()
+        if analysis is None:
+            raise ValidationError({"analysis": "Cette fiche de cohésion n'appartient pas à l'équipe choisie."})
+        args = args + (analysis,)
     return kind, label, build, args, target_name, file_label
 
 
