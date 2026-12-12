@@ -117,6 +117,8 @@ def session_info(request):
         "idle_expires_at": int(d["idle_expires_at"]),
         "idle_timeout": d["idle"],
         "absolute_timeout": d["absolute"],
+        "warn_before": settings.SESSION_WARNING_SECONDS,
+        "activity_write_interval": settings.SESSION_ACTIVITY_WRITE_INTERVAL,
         "server_time": int(time.time()),
     }
 

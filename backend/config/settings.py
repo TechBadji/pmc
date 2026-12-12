@@ -296,6 +296,8 @@ SESSION_SAVE_EVERY_REQUEST = False
 SESSION_IDLE_TIMEOUT = int(os.getenv("SESSION_IDLE_TIMEOUT", "1800"))         # 30 min
 SESSION_ABSOLUTE_TIMEOUT = int(os.getenv("SESSION_ABSOLUTE_TIMEOUT", "36000"))  # 10 h
 SESSION_ACTIVITY_WRITE_INTERVAL = 60  # au plus une écriture par minute
+# Délai d'avertissement avant la fin d'une session (fenêtre « Rester connecté »).
+SESSION_WARNING_SECONDS = int(os.environ.get("SESSION_WARNING_SECONDS", "120"))
 # Sessions web simultanées par compte (0 : sans limite), surchargé par
 # entreprise (Company.max_sessions_per_user). Au-delà, les plus anciennes
 # sont fermées.

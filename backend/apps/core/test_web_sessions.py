@@ -284,3 +284,22 @@ class WebSessionTests(TestCase):
         with self.shift(settings.SESSION_IDLE_TIMEOUT + 5):
             self.assertEqual(client.get("/admin/", **H).status_code, 302)
         self.assertNotIn("_auth_user_id", client.session)
+
+    # ------------------------------------------------- phase 3 : avertissement
+    @override_settings(SESSION_WARNING_SECONDS=90)
+    def test_state_gives_warning_delay_without_extending(self):
+        client, _ = self.sign_in("m@w.co", "Member-pass-123")
+        last = client.session[web_sessions.LAST_ACTIVITY]
+        with self.shift(300):
+            body = client.get("/api/auth/session/", HTTP_X_SESSION_PASSIVE="1", **H).json()
+        self.assertEqual(body["warn_before"], 90)
+        self.assertEqual(body["activity_write_interval"], settings.SESSION_ACTIVITY_WRITE_INTERVAL)
+        self.assertEqual(body["idle_expires_at"], int(last + settings.SESSION_IDLE_TIMEOUT))
+        self.assertEqual(client.session[web_sessions.LAST_ACTIVITY], last)
+
+    def test_refresh_pushes_idle_deadline(self):
+        client, _ = self.sign_in("m@w.co", "Member-pass-123")
+        with self.shift(600):
+            body = client.post("/api/auth/session/refresh/", HTTP_X_CSRFTOKEN=client.csrf, **H).json()
+            self.assertGreaterEqual(body["idle_expires_at"], int(time.time()) + settings.SESSION_IDLE_TIMEOUT - 1)
+        self.assertLessEqual(body["idle_expires_at"], body["expires_at"])

@@ -47,7 +47,7 @@ import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { apiClient } from "@/api/client";
+import { apiClient, PASSIVE_HEADERS } from "@/api/client";
 import { useAppDispatch, useAppSelector } from "@/app/hooks";
 import { DEFAULT_BRANDING, HEADER_LOGO_HEIGHT } from "@/utils/branding";
 import { UnsavedChangesProvider, type UnsavedGuard } from "@/app/unsavedChanges";
@@ -55,6 +55,7 @@ import { logout } from "@/features/auth/authSlice";
 import { useDisplayScope } from "@/utils/displayScope";
 import { leavePresence, pingPresence, PRESENCE_PING_MS } from "@/utils/presence";
 import { useSessionActivity } from "@/utils/sessionActivity";
+import SessionExpiryWatcher from "@/components/sessions/SessionExpiryWatcher";
 import { NAV_BY_ROLE, type NavItem } from "./navConfig";
 
 const PENDING_RESET_POLL_MS = 20000;
@@ -117,6 +118,7 @@ export default function AppLayout() {
       apiClient
         .get<{ count: number }>("/password-reset-requests/", {
           params: { resolved: false, page_size: 1 },
+          headers: PASSIVE_HEADERS,
           silent: true, // pastille décorative rafraîchie en boucle : un échec passager n'a rien à annoncer
         })
         .then((r) => setPendingResetCount(r.data.count))
@@ -393,6 +395,8 @@ export default function AppLayout() {
             <Outlet />
           </UnsavedChangesProvider>
         </Box>
+
+        <SessionExpiryWatcher getGuard={() => guardRef.current} onLogout={handleLogout} />
 
         <Dialog open={pendingPath !== null} onClose={() => setPendingPath(null)} maxWidth="xs" fullWidth>
           <DialogTitle>{t("common.unsavedTitle")}</DialogTitle>

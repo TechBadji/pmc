@@ -147,9 +147,27 @@ ouverture, dernière activité). Une session fermée garde sa ligne, avec la rai
   les lignes anciennes, les échecs de connexion de plus d'un jour et les
   journaux `auth.*` au-delà de `AUTH_LOG_RETENTION_DAYS`.
 
+## Phase 3 : avertissement, onglets, brouillons
+
+- `GET /api/auth/session/` donne aussi `warn_before` (`SESSION_WARNING_SECONDS`,
+  120 s) et `activity_write_interval`. Le front (`utils/sessionClock.ts`) tient
+  les échéances sur l'horloge du poste (écart serveur retiré) et ouvre, à
+  l'approche de la fin, la fenêtre « Votre session va expirer » : rester
+  connecté, enregistrer maintenant (si la page a des modifications), se
+  déconnecter. Pour la durée maximale, pas de prolongation possible.
+- L'échéance est relue sur le serveur (requête passive) avant d'avertir.
+- Onglets (`BroadcastChannel`, `utils/sessionChannel.ts`) : prolongation,
+  déconnexion, fin de session et connexion se propagent aux autres onglets.
+- Brouillons (`utils/drafts.ts`, sessionStorage, clé par compte) : fiche
+  Performance ID (saisie et vue manager), PSI, eNPS. Proposés à la réouverture,
+  effacés après enregistrement et à la déconnexion volontaire.
+- Les rafraîchissements automatiques (pastille des demandes de mot de passe,
+  pages Connexions, Sessions, Logs, Archives) sont passifs (`PASSIVE_HEADERS`) :
+  auparavant, ils gardaient ouverte indéfiniment la session d'un onglet admin
+  laissé sans surveillance.
+
 ## Points restants
 
-- Phase 3 : avertissement 2 min avant expiration, synchronisation entre onglets, brouillons des formulaires longs.
 - Phase 4 : politique de session par entreprise et par rôle ; retrait du JWT et de simplejwt.
 - Avant la production réelle : retirer `TWO_FACTOR_DEV_CODE`, revoir `LOGIN_RATE`.
 - Supervision de Redis (mémoire, redémarrages) ; changement du mot de passe PostgreSQL, visible dans l'historique public du dépôt.

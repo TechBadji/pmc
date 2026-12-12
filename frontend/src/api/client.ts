@@ -2,6 +2,9 @@ import axios from "axios";
 import { getPeerDirection } from "@/app/peerState";
 import { describeApiError } from "@/utils/apiError";
 import { feedbackBus } from "@/utils/feedbackBus";
+import { broadcast } from "@/utils/sessionChannel";
+import { applyServerInfo, clearDeadlines, isSessionInfo, noteActivity } from "@/utils/sessionClock";
+import { allowLeave } from "@/utils/unloadGuard";
 
 declare module "axios" {
   interface AxiosRequestConfig {
@@ -96,6 +99,9 @@ let signedIn = false;
 export function markSignedIn(value: boolean) {
   signedIn = value;
 }
+export function isSignedIn() {
+  return signedIn;
+}
 
 /** Déconnexion côté serveur : session fermée et, pour un ancien onglet, jeton
  * de rafraîchissement mis en liste noire. Sans attente ; un échec réseau est
@@ -103,8 +109,15 @@ export function markSignedIn(value: boolean) {
 export function notifyServerLogout() {
   const refresh = tokenStorage.refresh;
   signedIn = false;
+  clearDeadlines();
+  broadcast({ type: "logout" });
   axios.post("/api/auth/logout/", refresh ? { refresh } : {}, { withCredentials: true }).catch(() => undefined);
 }
+
+/** Requête automatique (rafraîchissement en boucle, pastille) : elle ne compte
+ * pas comme une activité, sinon un onglet laissé ouvert garderait la session
+ * ouverte indéfiniment. */
+export const PASSIVE_HEADERS = { "X-Session-Passive": "1" };
 
 const UNSAFE = new Set(["post", "put", "patch", "delete"]);
 
@@ -150,15 +163,36 @@ async function refreshAccessToken(): Promise<string | null> {
   }
 }
 
-function endSession(reason: string | null) {
+/** Fin de session constatée : message posé pour la page de connexion, puis
+ * redirection. Les autres onglets, qui partagent le cookie, sont prévenus —
+ * sauf quand l'avis vient justement d'eux (`fromOtherTab`). */
+export function endSession(reason: string | null, fromOtherTab = false) {
+  if (!fromOtherTab) broadcast({ type: "ended", reason });
   signedIn = false;
   csrfToken = null;
+  clearDeadlines();
+  allowLeave();
   sessionStorage.setItem(SESSION_EXPIRED_KEY, reason ?? "1");
   window.location.assign("/login");
 }
 
+/** Requête qui compte comme activité : ni signal passif (présence, lecture de
+ * l'état), ni ancien onglet JWT. */
+function isActiveRequest(config: { headers?: unknown; url?: string }): boolean {
+  if (tokenStorage.access) return false;
+  const headers = config.headers as Record<string, unknown> | undefined;
+  const passive = headers && (headers["X-Session-Passive"] ?? (headers as { get?: (k: string) => unknown }).get?.("X-Session-Passive"));
+  return !passive && !(config.url ?? "").includes("/auth/logout/");
+}
+
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (signedIn && !tokenStorage.access) {
+      if (isSessionInfo(response.data)) applyServerInfo(response.data);
+      else if (isActiveRequest(response.config)) noteActivity();
+    }
+    return response;
+  },
   async (error) => {
     const original = error.config;
     // Un 401 sur /auth/login/ n'est pas une session expirée mais un refus

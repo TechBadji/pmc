@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef } from "react";
+import { isLeaving } from "@/utils/unloadGuard";
 
 /** Garde "modifications non enregistrées".
  *
@@ -34,6 +35,7 @@ export function useUnsavedChanges(dirty: boolean, save?: () => Promise<void>) {
   useEffect(() => {
     if (!dirty) return;
     function warn(e: BeforeUnloadEvent) {
+      if (isLeaving()) return; // fin de session : le brouillon est gardé
       // Le texte est imposé par le navigateur : seul `preventDefault` compte.
       e.preventDefault();
       e.returnValue = "";

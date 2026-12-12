@@ -1,5 +1,8 @@
 import { createAsyncThunk, createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import axios from "axios";
+import { clearAllDrafts } from "@/utils/drafts";
+import { broadcast } from "@/utils/sessionChannel";
+import { applyServerInfo, isSessionInfo } from "@/utils/sessionClock";
 import { apiClient, LAST_EMAIL_KEY, markSignedIn, notifyServerLogout, setCsrfToken, tokenStorage } from "@/api/client";
 import type { Me } from "@/api/types";
 
@@ -71,6 +74,8 @@ async function completeLogin(data: { csrf_token?: string }, email: string, remem
   setCsrfToken(data.csrf_token);
   tokenStorage.clear();
   markSignedIn(true);
+  if (isSessionInfo(data)) applyServerInfo(data);
+  broadcast({ type: "login" });
   if (rememberMe) {
     localStorage.setItem(LAST_EMAIL_KEY, email);
   } else {
@@ -181,6 +186,7 @@ const authSlice = createSlice({
     },
     logout(state) {
       notifyServerLogout();
+      clearAllDrafts();
       tokenStorage.clear();
       state.user = null;
       state.status = "idle";

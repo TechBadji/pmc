@@ -29,7 +29,7 @@ import {
 } from "@mui/material";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { apiClient } from "@/api/client";
+import { apiClient, PASSIVE_HEADERS } from "@/api/client";
 import { useAppSelector } from "@/app/hooks";
 import PageHeader from "@/components/layout/PageHeader";
 import type { Company, EvaluationCampaign, Paginated, UserRecord } from "@/api/types";
@@ -80,7 +80,7 @@ export default function ReportArchivesPage() {
 
   const load = useCallback(() => {
     apiClient
-      .get<Paginated<Archive>>("/report-archives/", { params: { page_size: 100 }, silent: true })
+      .get<Paginated<Archive>>("/report-archives/", { params: { page_size: 100 }, silent: true, headers: PASSIVE_HEADERS })
       .then((r) => setArchives(r.data.results))
       .catch(() => setError(t("reportArchives.loadFailed")));
   }, [t]);

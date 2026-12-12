@@ -1,0 +1,22 @@
+{
+  "sessionExpiry": {
+    "idleTitle": "Votre session va expirer",
+    "idleBody": "Sans activité de votre part, vous serez déconnecté dans {{time}}.",
+    "absoluteTitle": "Votre session arrive à sa durée maximale",
+    "absoluteBody": "Par sécurité, une session ne peut pas durer plus longtemps : vous serez déconnecté dans {{time}}. Enregistrez votre travail, puis reconnectez-vous.",
+    "unsaved": "Cette page contient des modifications non enregistrées. Si la session se ferme, elles restent en brouillon dans cet onglet et vous seront proposées après reconnexion.",
+    "stay": "Rester connecté",
+    "saveNow": "Enregistrer maintenant",
+    "logout": "Se déconnecter",
+    "understood": "Compris",
+    "failed": "L'opération n'a pas abouti. Vérifiez votre connexion puis réessayez.",
+    "endedIdle": "Vous avez été déconnecté après une période sans activité. Une saisie non enregistrée vous sera proposée en brouillon.",
+    "endedAbsolute": "Votre session a atteint sa durée maximale. Reconnectez-vous pour continuer ; une saisie non enregistrée vous sera proposée en brouillon.",
+    "otherTabLogout": "Vous vous êtes déconnecté dans un autre onglet."
+  },
+  "drafts": {
+    "found": "Un brouillon non enregistré du {{date}} a été retrouvé pour ce formulaire.",
+    "restore": "Reprendre le brouillon",
+    "discard": "L'ignorer"
+  }
+}

@@ -17,6 +17,9 @@ import { apiClient } from "@/api/client";
 import type { Paginated, PerformanceProfile } from "@/api/types";
 import { useUnsavedChanges } from "@/app/unsavedChanges";
 import ValidationSummary from "@/components/feedback/ValidationSummary";
+import { useAppSelector } from "@/app/hooks";
+import DraftBanner from "@/components/sessions/DraftBanner";
+import { useDraft } from "@/utils/drafts";
 import { isBlank, useIssues, type Rule } from "@/utils/validation";
 
 /** La fiche Performance ID en version « à remplir » : uniquement ce que la personne
@@ -233,6 +236,14 @@ export default function PersonPerformanceIdEntry({
     [clear]
   );
 
+  // Brouillon : la fiche est longue, une session qui expire pendant la saisie ne perd rien.
+  const userId = useAppSelector((s) => s.auth.user?.id);
+  const draft = useDraft(userId, canEdit && !loading && !loadFailed ? `performance-entry:${person.id}` : null, form, dirty, (v) => {
+    setForm({ ...emptyForm(), ...v });
+    setDirty(true);
+    setSavedAt(null);
+  });
+
   const fieldLabel = (key: string) => t(`performanceEntry.fields.${key}`);
 
   const filledSections = useMemo(() => {
@@ -317,6 +328,7 @@ export default function PersonPerformanceIdEntry({
       });
       await apiClient.put("/performance-profiles/save-for-user/", body);
       setDirty(false);
+      draft.clear();
       setSavedAt(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
     } catch {
       // Le motif est donné par la notification ; la fiche reste marquée « non enregistrée ».
@@ -363,6 +375,7 @@ export default function PersonPerformanceIdEntry({
           <CircularProgress size={26} />
         </Stack>
       )}
+      <DraftBanner draft={draft} />
       {loadFailed && (
         <Alert
           severity="error"

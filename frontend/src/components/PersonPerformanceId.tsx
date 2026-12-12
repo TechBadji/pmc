@@ -21,6 +21,9 @@ import { useTranslation } from "react-i18next";
 import { Area, AreaChart, CartesianGrid, LabelList, ReferenceLine, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { apiClient } from "@/api/client";
 import { useUnsavedChanges } from "@/app/unsavedChanges";
+import { useAppSelector } from "@/app/hooks";
+import DraftBanner from "@/components/sessions/DraftBanner";
+import { useDraft } from "@/utils/drafts";
 import PrintStyles from "@/components/layout/PrintStyles";
 import { CHART_NEUTRALS, HARD_SKILLS_COLOR, SOFT_SKILLS_COLOR, performanceColors } from "@/theme";
 import type {
@@ -637,6 +640,16 @@ export default function PersonPerformanceId({
   /** Toute modification passe par ici : le bandeau d'enregistrement peut
    * ainsi signaler des changements en attente et n'activer le bouton que
    * lorsqu'il y a réellement quelque chose à enregistrer. */
+  // Brouillon de la fiche d'une personne (pas des fiches « devinette ») : une
+  // session qui expire pendant la saisie ne perd rien.
+  const draftUserId = useAppSelector((s) => s.auth.user?.id);
+  const draftKey = !guess && selectedId !== "" && !loading && loadErrors.length === 0 ? `performance-id:${selectedId}` : null;
+  const draft = useDraft(draftUserId, draftKey, form, dirty, (v) => {
+    setForm({ ...emptyForm(), ...v });
+    setSaved(false);
+    setDirty(true);
+  });
+
   function patchForm(patch: Partial<ProfileForm>) {
     setForm((prev) => ({ ...prev, ...patch }));
     setSaved(false);
@@ -680,6 +693,7 @@ export default function PersonPerformanceId({
       await apiClient.put("/performance-profiles/save-for-user/", { user: selectedId, ...form });
       setSaved(true);
       setDirty(false);
+      draft.clear();
     } finally {
       setSaving(false);
     }
@@ -845,6 +859,7 @@ export default function PersonPerformanceId({
 
       {/* Une fiche vide a désormais toujours une explication : appel en échec,
         * ou personne sans évaluation. */}
+      <DraftBanner draft={draft} />
       {loadErrors.length > 0 && (
         <Alert
           severity="error"

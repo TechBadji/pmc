@@ -3,6 +3,9 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { apiClient } from "@/api/client";
 import { useUnsavedChanges } from "@/app/unsavedChanges";
+import { useAppSelector } from "@/app/hooks";
+import DraftBanner from "@/components/sessions/DraftBanner";
+import { useDraft } from "@/utils/drafts";
 import type { EvaluationCampaign, Paginated } from "@/api/types";
 import { ENPS_COLORS, enpsCategory, type EnpsAnswer } from "@/utils/enps";
 
@@ -41,6 +44,17 @@ export default function EnpsPage({ onSaved }: { onSaved?: () => void } = {}) {
   const campaign = campaigns.find((c) => c.id === campaignId) ?? null;
   const readOnly = !!campaign?.is_closed;
 
+  // Brouillon : une session qui expire pendant la rédaction ne perd rien.
+  const userId = useAppSelector((s) => s.auth.user?.id);
+  const draftValue = useMemo(() => ({ score, reason, keep, leave }), [score, reason, keep, leave]);
+  const draft = useDraft(userId, campaign && !readOnly ? `enps:${campaign.id}` : null, draftValue, dirty, (v) => {
+    setScore(v.score);
+    setReason(v.reason);
+    setKeep(v.keep);
+    setLeave(v.leave);
+    setDirty(true);
+  });
+
   useEffect(() => {
     setScore(existing?.score ?? null);
     setReason(existing?.reason ?? "");
@@ -69,6 +83,7 @@ export default function EnpsPage({ onSaved }: { onSaved?: () => void } = {}) {
       setAnswers((prev) => [r.data, ...prev.filter((x) => x.id !== r.data.id)]);
       setSaved(true);
       setDirty(false);
+      draft.clear();
       onSaved?.();
     } catch (err: any) {
       const d = err?.response?.data;
@@ -108,6 +123,7 @@ export default function EnpsPage({ onSaved }: { onSaved?: () => void } = {}) {
           ))}
         </TextField>
       )}
+      <DraftBanner draft={draft} />
 
       {readOnly && <Alert severity="info">{t("enps.closed")}</Alert>}
 

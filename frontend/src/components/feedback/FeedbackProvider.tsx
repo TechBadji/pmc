@@ -104,7 +104,10 @@ export default function FeedbackProvider({ children }: { children: ReactNode }) 
       const reason = sessionStorage.getItem(SESSION_EXPIRED_KEY);
       if (reason) {
         sessionStorage.removeItem(SESSION_EXPIRED_KEY);
-        if (reason === "1") {
+        if (reason.startsWith("i18n:")) {
+          // Motif rédigé côté front (fin d'inactivité vue par cet onglet, déconnexion dans un autre onglet).
+          feedbackBus.publish({ severity: "warning", title: t("errors.sessionClosed"), reasons: [t(reason.slice(5))] });
+        } else if (reason === "1") {
           feedbackBus.publish({ severity: "warning", title: t("errors.sessionExpired"), reasons: [] });
         } else {
           feedbackBus.publish({ severity: "warning", title: t("errors.sessionClosed"), reasons: [reason] });

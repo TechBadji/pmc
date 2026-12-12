@@ -4,6 +4,8 @@ import { useTranslation } from "react-i18next";
 import { apiClient } from "@/api/client";
 import { useAppSelector } from "@/app/hooks";
 import { useUnsavedChanges } from "@/app/unsavedChanges";
+import DraftBanner from "@/components/sessions/DraftBanner";
+import { useDraft } from "@/utils/drafts";
 import type { EvaluationCampaign, Paginated, PsiResponse, PsiScope } from "@/api/types";
 import { PSI_DIMENSIONS } from "@/utils/psychologicalSafety";
 
@@ -47,6 +49,12 @@ export default function PsychologicalSafetyPage({ onSaved }: { onSaved?: () => v
   const campaign = campaigns.find((c) => c.id === campaignId) ?? null;
   const readOnly = !!campaign?.is_closed;
 
+  // Brouillon : une session qui expire pendant le questionnaire ne perd rien.
+  const draft = useDraft(user?.id, campaign && !readOnly ? `psi:${campaign.id}:${scope}` : null, scores, dirty, (v) => {
+    setScores(v);
+    setDirty(true);
+  });
+
   useEffect(() => {
     setScores(existing ? [...existing.scores] : Array(12).fill(null));
     setDirty(false);
@@ -75,6 +83,7 @@ export default function PsychologicalSafetyPage({ onSaved }: { onSaved?: () => v
       setResponses((prev) => [r.data, ...prev.filter((x) => x.id !== r.data.id)]);
       setSaved(true);
       setDirty(false);
+      draft.clear();
       onSaved?.();
     } catch (err: any) {
       const d = err?.response?.data;
@@ -134,6 +143,7 @@ export default function PsychologicalSafetyPage({ onSaved }: { onSaved?: () => v
         {t("psi.scale")}
       </Typography>
       {readOnly && <Alert severity="info">{t("psi.closed")}</Alert>}
+      <DraftBanner draft={draft} />
 
       <Paper elevation={0} sx={{ border: "1px solid", borderColor: "divider", overflow: "hidden" }}>
         <Tabs

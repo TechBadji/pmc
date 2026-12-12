@@ -7,6 +7,7 @@ import ProtectedRoute from "@/components/layout/ProtectedRoute";
 import ChangePasswordPage from "@/features/auth/ChangePasswordPage";
 import LoginPage from "@/features/auth/LoginPage";
 import TwoFactorDialog from "@/features/auth/TwoFactorDialog";
+import SessionSync from "@/components/sessions/SessionSync";
 import NotFoundPage from "@/pages/NotFoundPage";
 
 /* Chaque écran est chargé à la demande. Les planches de cette application
@@ -76,6 +77,7 @@ export default function App() {
   return (
     <Suspense fallback={<RouteFallback />}>
       <TwoFactorDialog />
+      <SessionSync />
       <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/login1" element={<LoginPage1 />} />

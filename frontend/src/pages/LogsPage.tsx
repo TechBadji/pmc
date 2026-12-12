@@ -20,7 +20,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import PageHeader from "@/components/layout/PageHeader";
-import { apiClient } from "@/api/client";
+import { apiClient, PASSIVE_HEADERS } from "@/api/client";
 import type { AuditLog, Paginated } from "@/api/types";
 
 const POLL_MS = 8000;
@@ -94,6 +94,7 @@ export default function LogsPage() {
       .get<Paginated<AuditLog>>("/audit-logs/", {
         params: { page: page + 1, page_size: rowsPerPage, ...filterParams() },
         silent: quiet,
+        headers: quiet ? PASSIVE_HEADERS : undefined,
       })
       .then((r) => {
         setLogs(r.data.results);

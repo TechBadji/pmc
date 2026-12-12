@@ -1,0 +1,22 @@
+{
+  "sessionExpiry": {
+    "idleTitle": "Your session is about to expire",
+    "idleBody": "Without any activity, you will be signed out in {{time}}.",
+    "absoluteTitle": "Your session is reaching its maximum length",
+    "absoluteBody": "For security, a session cannot last any longer: you will be signed out in {{time}}. Save your work, then sign in again.",
+    "unsaved": "This page has unsaved changes. If the session closes, they are kept as a draft in this tab and offered to you after you sign in again.",
+    "stay": "Stay signed in",
+    "saveNow": "Save now",
+    "logout": "Sign out",
+    "understood": "Got it",
+    "failed": "That did not work. Check your connection and try again.",
+    "endedIdle": "You were signed out after a period without activity. Any unsaved input will be offered to you as a draft.",
+    "endedAbsolute": "Your session reached its maximum length. Sign in again to continue; any unsaved input will be offered to you as a draft.",
+    "otherTabLogout": "You signed out in another tab."
+  },
+  "drafts": {
+    "found": "An unsaved draft from {{date}} was found for this form.",
+    "restore": "Resume the draft",
+    "discard": "Ignore it"
+  }
+}

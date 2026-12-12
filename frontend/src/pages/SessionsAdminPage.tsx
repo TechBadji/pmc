@@ -18,7 +18,7 @@ import {
 } from "@mui/material";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { apiClient } from "@/api/client";
+import { apiClient, PASSIVE_HEADERS } from "@/api/client";
 import { useAppSelector } from "@/app/hooks";
 import InlineApiError from "@/components/feedback/InlineApiError";
 import PageHeader from "@/components/layout/PageHeader";
@@ -56,8 +56,8 @@ export default function SessionsAdminPage() {
 
   const load = useCallback(() => {
     Promise.all([
-      apiClient.get<Data>("/admin/sessions/", { params: company ? { company } : {}, silent: true }),
-      apiClient.get<Lockouts>("/admin/login-lockouts/", { silent: true }),
+      apiClient.get<Data>("/admin/sessions/", { params: company ? { company } : {}, silent: true, headers: PASSIVE_HEADERS }),
+      apiClient.get<Lockouts>("/admin/login-lockouts/", { silent: true, headers: PASSIVE_HEADERS }),
     ])
       .then(([s, l]) => {
         setData(s.data);

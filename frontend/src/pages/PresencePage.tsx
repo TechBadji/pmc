@@ -2,7 +2,7 @@ import RefreshOutlinedIcon from "@mui/icons-material/RefreshOutlined";
 import { Alert, Avatar, Box, Button, Chip, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from "@mui/material";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { apiClient } from "@/api/client";
+import { apiClient, PASSIVE_HEADERS } from "@/api/client";
 import { useAppSelector } from "@/app/hooks";
 import PageHeader from "@/components/layout/PageHeader";
 import StatCard from "@/components/StatCard";
@@ -26,7 +26,7 @@ export default function PresencePage() {
 
   const load = useCallback(() => {
     apiClient
-      .get<Presence>("/presence/", { params: { instance: presenceInstance() }, silent: true })
+      .get<Presence>("/presence/", { params: { instance: presenceInstance() }, silent: true, headers: PASSIVE_HEADERS })
       .then((r) => {
         setData(r.data);
         setError(false);
