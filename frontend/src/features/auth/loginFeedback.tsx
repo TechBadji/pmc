@@ -32,6 +32,11 @@ export function describeLoginFailure(t: TFunction, failure: LoginFailure): { tit
         title: t("validation.login.throttledTitle"),
         advice: t("validation.login.throttledAdvice", { wait: waitText(t, failure.retryAfter) }),
       };
+    case "locked":
+      return {
+        title: t("validation.login.lockedTitle"),
+        advice: t("validation.login.lockedAdvice", { wait: waitText(t, failure.retryAfter) }),
+      };
     case "timeout":
       return { title: t("validation.login.timeoutTitle"), advice: t("validation.login.networkAdvice") };
     case "unavailable":

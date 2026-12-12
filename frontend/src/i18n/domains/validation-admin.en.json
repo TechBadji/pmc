@@ -9,6 +9,8 @@
       "rejectedAdvice": "Contact your company administrator to find out why and restore access.",
       "throttledTitle": "Too many sign-in attempts in a short time.",
       "throttledAdvice": "For security, access is temporarily blocked. Wait {{wait}} before trying again.",
+      "lockedTitle": "This account is locked after several wrong passwords.",
+      "lockedAdvice": "For security, signing in to this account is suspended for another {{wait}}. Try again afterwards with the right password, or use “Forgot password?” to request a reset.",
       "waitAMoment": "a few moments",
       "waitSeconds_one": "{{count}} second",
       "waitSeconds_other": "{{count}} seconds",

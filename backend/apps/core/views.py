@@ -14,12 +14,19 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView
 from django_filters.rest_framework import DjangoFilterBackend
 
+from datetime import timedelta
+
+from django.conf import settings
+from rest_framework.exceptions import AuthenticationFailed as CredentialsRejected
+
 from .audit import log_event
+from .auth_tokens import LogoutSerializer, issue_tokens, revoke_sessions
+from .middleware import client_ip
 from .constants import DEFAULT_PASSWORD
-from .exceptions import AccountBlocked
+from .exceptions import AccountBlocked, LoginLocked
 from . import branding as company_branding
 from . import two_factor
-from .models import AuditLog, Company, Department, GuessSheet, LoginChallenge, PasswordResetRequest, PeerAccess, PerformanceProfile, User, has_real_email
+from .models import AuditLog, Company, Department, GuessSheet, LoginChallenge, LoginFailure, PasswordResetRequest, PeerAccess, PerformanceProfile, User, has_real_email
 from .permissions import (
     CompanyScopedQuerySetMixin,
     IsCompanyAdminOrManager,
@@ -53,21 +60,49 @@ class PMCTokenObtainPairView(TokenObtainPairView):
     throttle_scope = "login"
 
     def post(self, request, *args, **kwargs):
+        identifier = str(request.data.get("email") or "").strip().lower()[:255]
+        self._reject_if_locked(identifier)
         try:
-            return super().post(request, *args, **kwargs)
+            response = super().post(request, *args, **kwargs)
         except APIException as exc:
-            # Identifiants invalides, compte bloqué, entreprise suspendue…
-            # tout échec d'authentification est visible ici — utile pour
-            # repérer un bourrage de tentatives malgré le throttling.
-            identifier = str(request.data.get("email") or "")[:255]
-            if isinstance(exc, AccountBlocked):
-                message = f"Connexion refusée : le compte « {identifier} » est bloqué."
-            elif identifier:
-                message = f"Échec de connexion pour « {identifier} »."
-            else:
-                message = "Échec de connexion (identifiant manquant)."
-            log_event(None, "auth.login_failed", message)
+            # Seul un mot de passe erroné compte pour le verrouillage : pas un
+            # compte bloqué ni une entreprise suspendue.
+            if identifier and isinstance(exc, CredentialsRejected) and not isinstance(exc, AccountBlocked):
+                LoginFailure.objects.create(identifier=identifier, ip_address=client_ip(request))
+                LoginFailure.objects.filter(created_at__lt=timezone.now() - timedelta(days=1)).delete()
+            self._log_failure(exc, request)
             raise
+        if identifier:
+            LoginFailure.objects.filter(identifier=identifier).delete()
+        return response
+
+    @staticmethod
+    def _reject_if_locked(identifier):
+        if not identifier:
+            return
+        window = timedelta(minutes=settings.LOGIN_LOCKOUT_MINUTES)
+        since = timezone.now() - window
+        failures = LoginFailure.objects.filter(identifier=identifier, created_at__gte=since)
+        if failures.count() < settings.LOGIN_LOCKOUT_ATTEMPTS:
+            return
+        oldest_kept = failures.order_by("-created_at")[settings.LOGIN_LOCKOUT_ATTEMPTS - 1].created_at
+        wait = max(1, int((oldest_kept + window - timezone.now()).total_seconds()))
+        log_event(None, "auth.login_locked", f"Connexion refusée : identifiant « {identifier} » verrouillé après trop d'échecs.")
+        raise LoginLocked(wait)
+
+    @staticmethod
+    def _log_failure(exc, request):
+        # Identifiants invalides, compte bloqué, entreprise suspendue… tout
+        # échec d'authentification est visible dans le journal — utile pour
+        # repérer un bourrage de tentatives malgré le throttling.
+        identifier = str(request.data.get("email") or "")[:255]
+        if isinstance(exc, AccountBlocked):
+            message = f"Connexion refusée : le compte « {identifier} » est bloqué."
+        elif identifier:
+            message = f"Échec de connexion pour « {identifier} »."
+        else:
+            message = "Échec de connexion (identifiant manquant)."
+        log_event(None, "auth.login_failed", message)
 
 
 class LoginCodeView(APIView):
@@ -163,7 +198,38 @@ class ChangePasswordView(APIView):
         serializer = ChangePasswordSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
         serializer.save()
-        return Response({"detail": "Mot de passe mis à jour."})
+        # Toutes les sessions sont fermées (autres appareils compris) ; celle-ci
+        # reçoit aussitôt une nouvelle paire de jetons pour rester ouverte.
+        revoke_sessions([request.user])
+        log_event(request.user, "auth.sessions_revoked", "a fermé ses autres sessions en changeant son mot de passe.")
+        return Response({"detail": "Mot de passe mis à jour.", **issue_tokens(request.user)})
+
+
+class LogoutView(APIView):
+    """Déconnexion côté serveur : le jeton de rafraîchissement de cet appareil
+    passe en liste noire (les autres appareils restent connectés)."""
+
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        from rest_framework_simplejwt.tokens import RefreshToken
+
+        serializer = LogoutSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        raw = serializer.validated_data.get("refresh") or ""
+        user = None
+        if raw:
+            try:
+                token = RefreshToken(raw)
+                user = User.objects.filter(id=token.payload.get("user_id")).first()
+                token.blacklist()
+            except Exception:
+                # Jeton déjà expiré ou révoqué : la session est fermée de toute façon.
+                pass
+        if user is not None:
+            log_event(user, "auth.logout", "s'est déconnecté(e).")
+        return Response(status=204)
 
 
 class ForgotPasswordView(APIView):
@@ -365,6 +431,8 @@ class CompanyViewSet(viewsets.ModelViewSet):
         company = self.get_object()
         company.is_active = not company.is_active
         company.save(update_fields=["is_active"])
+        if not company.is_active:
+            revoke_sessions(User.objects.filter(company=company))
         log_event(
             request.user,
             "company.blocked" if not company.is_active else "company.unblocked",
@@ -445,6 +513,7 @@ class CompanyViewSet(viewsets.ModelViewSet):
         User.objects.filter(id__in=[u.id for u in targets]).update(
             password=hashed, must_change_password=must_change
         )
+        revoke_sessions(targets)
         closed = PasswordResetRequest.objects.filter(
             user_id__in=[u.id for u in targets], resolved=False
         ).update(resolved=True, resolved_at=timezone.now(), resolved_by=request.user)
@@ -486,6 +555,8 @@ class CompanyViewSet(viewsets.ModelViewSet):
         count = len(targets)
         if count:
             User.objects.filter(id__in=[u.id for u in targets]).update(is_active=active)
+            if not active:
+                revoke_sessions(targets)
             log_event(
                 request.user,
                 "user.unblocked" if active else "user.blocked",
@@ -948,6 +1019,7 @@ class UserViewSet(CompanyScopedQuerySetMixin, viewsets.ModelViewSet):
         target.set_password(DEFAULT_PASSWORD)
         target.must_change_password = True
         target.save(update_fields=["password", "must_change_password"])
+        revoke_sessions([target])
         log_event(
             request.user,
             "user.password_reset",
@@ -963,6 +1035,8 @@ class UserViewSet(CompanyScopedQuerySetMixin, viewsets.ModelViewSet):
             raise PermissionDenied("Vous ne pouvez pas bloquer/débloquer ce compte.")
         target.is_active = not target.is_active
         target.save(update_fields=["is_active"])
+        if not target.is_active:
+            revoke_sessions([target])
         log_event(
             request.user,
             "user.blocked" if not target.is_active else "user.unblocked",
@@ -990,7 +1064,10 @@ class UserViewSet(CompanyScopedQuerySetMixin, viewsets.ModelViewSet):
         ).exclude(id=user.id).exclude(is_active=active)
         count = targets.count()
         if count:
+            ids = list(targets.values_list("id", flat=True))
             targets.update(is_active=active)
+            if not active:
+                revoke_sessions(ids)
             log_event(
                 user,
                 "user.unblocked" if active else "user.blocked",
@@ -1033,6 +1110,7 @@ class PasswordResetRequestViewSet(viewsets.ReadOnlyModelViewSet):
         target.set_password(DEFAULT_PASSWORD)
         target.must_change_password = True
         target.save(update_fields=["password", "must_change_password"])
+        revoke_sessions([target])
         reset_request.resolved = True
         reset_request.resolved_at = timezone.now()
         reset_request.resolved_by = request.user

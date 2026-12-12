@@ -17,6 +17,8 @@ from rest_framework.exceptions import NotFound, Throttled
 from rest_framework.response import Response
 from rest_framework.views import exception_handler as drf_exception_handler
 
+from .exceptions import LoginLocked
+
 logger = logging.getLogger("apps.errors")
 
 NOT_FOUND = "Élément introuvable : il a peut-être été supprimé ou modifié par un autre utilisateur, ou il n'appartient pas à votre entreprise. Actualisez la page puis réessayez."
@@ -39,6 +41,12 @@ def custom_exception_handler(exc, context):
         exc = NotFound(NOT_FOUND)
     elif isinstance(exc, NotFound):
         exc = NotFound(NOT_FOUND)
+
+    if isinstance(exc, LoginLocked):
+        response = drf_exception_handler(exc, context)
+        if response is not None:
+            response.data = {"detail": exc.message, "code": "login_locked", "retry_after": int(exc.wait)}
+        return response
 
     if isinstance(exc, Throttled):
         wait = _wait(exc.wait)

@@ -101,9 +101,14 @@ export default function FeedbackProvider({ children }: { children: ReactNode }) 
   // redirection, il est donc posé dans sessionStorage puis affiché ici.
   useEffect(() => {
     try {
-      if (sessionStorage.getItem(SESSION_EXPIRED_KEY)) {
+      const reason = sessionStorage.getItem(SESSION_EXPIRED_KEY);
+      if (reason) {
         sessionStorage.removeItem(SESSION_EXPIRED_KEY);
-        feedbackBus.publish({ severity: "warning", title: t("errors.sessionExpired"), reasons: [] });
+        if (reason === "1") {
+          feedbackBus.publish({ severity: "warning", title: t("errors.sessionExpired"), reasons: [] });
+        } else {
+          feedbackBus.publish({ severity: "warning", title: t("errors.sessionClosed"), reasons: [reason] });
+        }
       }
     } catch {
       /* stockage indisponible : le message est simplement omis */

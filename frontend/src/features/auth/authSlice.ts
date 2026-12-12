@@ -1,6 +1,6 @@
 import { createAsyncThunk, createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import axios from "axios";
-import { apiClient, LAST_EMAIL_KEY, tokenStorage } from "@/api/client";
+import { apiClient, LAST_EMAIL_KEY, notifyServerLogout, tokenStorage } from "@/api/client";
 import type { Me } from "@/api/types";
 
 interface AuthState {
@@ -43,6 +43,7 @@ export type LoginErrorCode =
   | "account_blocked"
   | "rejected"
   | "throttled"
+  | "locked"
   | "network"
   | "timeout"
   | "unavailable"
@@ -81,6 +82,11 @@ function readLoginFailure(err: unknown): LoginFailure {
   // Compte bloqué par un administrateur : surtout pas « identifiants
   // incorrects », qui pousserait l'utilisateur à réinitialiser son mot de passe.
   if (body.code === "account_blocked" || status === 403) return { code: "account_blocked" };
+  // Identifiant verrouillé après trop de mots de passe erronés : c'est le
+  // compte qui est verrouillé, pas l'adresse IP — message distinct.
+  if (status === 429 && body.code === "login_locked") {
+    return { code: "locked", retryAfter: typeof body.retry_after === "number" ? body.retry_after : undefined };
+  }
   if (status === 429) {
     return { code: "throttled", retryAfter: typeof body.retry_after === "number" ? body.retry_after : undefined };
   }
@@ -161,6 +167,7 @@ const authSlice = createSlice({
       if (state.twoFactor) Object.assign(state.twoFactor, action.payload);
     },
     logout(state) {
+      notifyServerLogout();
       tokenStorage.clear();
       state.user = null;
       state.status = "idle";

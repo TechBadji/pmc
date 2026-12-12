@@ -14,6 +14,7 @@ from rest_framework.response import Response
 
 from .audit import log_event
 from .constants import DEFAULT_PASSWORD
+from .auth_tokens import revoke_sessions
 from .models import Company, PasswordResetRequest, User
 from .permissions import IsSuperAdmin
 from .serializers import UserSerializer
@@ -88,7 +89,10 @@ class PlatformUserViewSet(viewsets.ViewSet):
         targets = qs.exclude(is_active=active)
         count = targets.count()
         if count:
+            ids = list(targets.values_list("id", flat=True))
             targets.update(is_active=active)
+            if not active:
+                revoke_sessions(ids)
             log_event(
                 request.user,
                 "user.unblocked" if active else "user.blocked",
@@ -122,6 +126,7 @@ class PlatformUserViewSet(viewsets.ViewSet):
             probe.set_password(password)
             fields["password"] = probe.password
         User.objects.filter(id__in=ids).update(**fields)
+        revoke_sessions(ids)
         if replace:
             PasswordResetRequest.objects.filter(user_id__in=ids, resolved=False).update(
                 resolved=True, resolved_at=timezone.now(), resolved_by=request.user

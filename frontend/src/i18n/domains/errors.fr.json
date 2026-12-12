@@ -74,6 +74,7 @@
     "reference": "Code de référence : {{reference}}",
     "technical": "Détails techniques",
     "row": "ligne {{n}}",
+    "sessionClosed": "Votre session a été fermée. Reconnectez-vous pour continuer.",
     "sessionExpired": "Votre session a expiré. Reconnectez-vous pour continuer.",
     "validationTitle": "Avant d'enregistrer, corrigez les points suivants :",
     "validationTitleOne": "Avant d'enregistrer, corrigez ce point :",

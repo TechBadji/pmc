@@ -74,6 +74,7 @@
     "reference": "Reference code: {{reference}}",
     "technical": "Technical details",
     "row": "row {{n}}",
+    "sessionClosed": "Your session was closed. Sign in again to continue.",
     "sessionExpired": "Your session has expired. Sign in again to continue.",
     "validationTitle": "Before saving, please fix the following:",
     "validationTitleOne": "Before saving, please fix this:",

@@ -12,9 +12,29 @@ load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "insecure-dev-key-change-me")
+_DEV_SECRET_KEY = "insecure-dev-key-change-me"
+SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", _DEV_SECRET_KEY)
 DEBUG = os.getenv("DJANGO_DEBUG", "1") == "1"
-ALLOWED_HOSTS = os.getenv("DJANGO_ALLOWED_HOSTS", "*").split(",")
+# Hors développement, aucune valeur par défaut permissive : `*` n'est accepté
+# que si DEBUG est actif, et une clé secrète absente ou trop courte bloque le
+# démarrage plutôt que de signer les jetons avec une clé connue de tous.
+ALLOWED_HOSTS = [
+    h for h in os.getenv(
+        "DJANGO_ALLOWED_HOSTS", "*" if DEBUG else "localhost,127.0.0.1"
+    ).split(",") if h
+]
+if not DEBUG:
+    from django.core.exceptions import ImproperlyConfigured
+
+    if SECRET_KEY == _DEV_SECRET_KEY or len(SECRET_KEY) < 50:
+        raise ImproperlyConfigured(
+            "DJANGO_SECRET_KEY absente ou trop courte (50 caractères minimum) : "
+            "définissez-la dans l'environnement de production."
+        )
+    if "*" in ALLOWED_HOSTS:
+        raise ImproperlyConfigured(
+            "DJANGO_ALLOWED_HOSTS ne doit pas contenir « * » en production."
+        )
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -25,6 +45,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "rest_framework",
     "rest_framework_simplejwt",
+    "rest_framework_simplejwt.token_blacklist",
     "django_filters",
     "corsheaders",
     # Applications ID-PMC
@@ -131,7 +152,7 @@ REST_FRAMEWORK = {
     "DEFAULT_PAGINATION_CLASS": "config.pagination.PMCPageNumberPagination",
     "PAGE_SIZE": 50,
     "DEFAULT_THROTTLE_CLASSES": (
-        "rest_framework.throttling.ScopedRateThrottle",
+        "apps.core.throttling.ClientIPScopedRateThrottle",
     ),
     # Le scope par défaut (aucune classe de throttle appliquée) laisse le
     # reste de l'API non limité — seules les vues qui déclarent explicitement
@@ -139,7 +160,9 @@ REST_FRAMEWORK = {
     # pas casser l'usage normal (rafales de requêtes légitimes) du reste de
     # l'app.
     "DEFAULT_THROTTLE_RATES": {
-        "login": "60/min",
+        # Valeur de l'environnement (LOGIN_RATE), 10/min par défaut : à relever
+        # le temps d'une démo où toute une salle se connecte derrière une IP.
+        "login": os.getenv("LOGIN_RATE", "10/min"),
         "forgot_password": "5/min",
     },
 }
@@ -165,11 +188,26 @@ TWO_FACTOR_DEV_CODE = os.getenv("TWO_FACTOR_DEV_CODE", "").strip()
 TWO_FACTOR_CONSOLE_EMAIL = os.getenv("TWO_FACTOR_CONSOLE_EMAIL", "0") == "1"
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "ID-PMC <no-reply@id-pmc.com>")
 
+# Jeton d'accès court (15 min par défaut) rafraîchi en silence par le front ;
+# jeton de rafraîchissement de 7 jours, sans rotation : la rotation avec mise
+# en liste noire ferait tomber les onglets qui partagent le même jeton (le
+# premier qui rafraîchit invalide celui des autres). La révocation passe par
+# `User.sessions_revoked_at` (tous les jetons émis avant sont refusés, y
+# compris ceux d'avant l'installation de la liste noire) et par la liste
+# noire pour une déconnexion d'un seul appareil.
 SIMPLE_JWT = {
-    "ACCESS_TOKEN_LIFETIME": timedelta(hours=8),
-    "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
-    "ROTATE_REFRESH_TOKENS": True,
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=int(os.getenv("ACCESS_TOKEN_MINUTES", "15"))),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=int(os.getenv("REFRESH_TOKEN_DAYS", "7"))),
+    "ROTATE_REFRESH_TOKENS": False,
+    "BLACKLIST_AFTER_ROTATION": False,
+    "SIGNING_KEY": os.getenv("JWT_SIGNING_KEY") or SECRET_KEY,
+    "TOKEN_REFRESH_SERIALIZER": "apps.core.auth_tokens.PMCTokenRefreshSerializer",
 }
+
+# Verrouillage d'un identifiant après plusieurs mots de passe erronés,
+# indépendamment de l'adresse IP (le throttle ci-dessus, lui, est par IP).
+LOGIN_LOCKOUT_ATTEMPTS = int(os.getenv("LOGIN_LOCKOUT_ATTEMPTS", "5"))
+LOGIN_LOCKOUT_MINUTES = int(os.getenv("LOGIN_LOCKOUT_MINUTES", "15"))
 
 CORS_ALLOWED_ORIGINS = os.getenv(
     "CORS_ALLOWED_ORIGINS", "http://localhost:3000,http://localhost:5173"
@@ -180,6 +218,36 @@ CORS_ALLOWED_ORIGINS = os.getenv(
 # (redirections, cookies "secure", admin login) et connaître les origines
 # autorisées à poster des formulaires (CSRF, ex. l'admin Django).
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+# Proxies dont on accepte l'en-tête X-Forwarded-For (Traefik puis le nginx du
+# projet, sur les réseaux Docker privés). L'IP du client est la première
+# adresse non fiable en partant de la droite : une valeur ajoutée par le
+# client lui-même, à gauche, est ignorée.
+TRUSTED_PROXY_CIDRS = [
+    c.strip() for c in os.getenv(
+        "TRUSTED_PROXY_CIDRS", "127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,::1/128,fc00::/7"
+    ).split(",") if c.strip()
+]
 CSRF_TRUSTED_ORIGINS = [
     o for o in os.getenv("CSRF_TRUSTED_ORIGINS", "").split(",") if o
 ]
+
+# Durcissement hors développement (vérifié par `manage.py check --deploy`).
+# La redirection HTTP → HTTPS est faite par Traefik : la refaire ici casserait
+# le contrôle de santé interne du conteneur (http://localhost:8000/health/).
+if not DEBUG:
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SESSION_COOKIE_HTTPONLY = True
+    SECURE_HSTS_SECONDS = int(os.getenv("SECURE_HSTS_SECONDS", "31536000"))
+    # Pas de sous-domaines ni de preload : d'autres services peuvent vivre
+    # sous le même domaine parent.
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+    SECURE_HSTS_PRELOAD = False
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+    X_FRAME_OPTIONS = "DENY"  # aucune réponse de l'API ni de l'admin n'est affichée dans un cadre
+    SILENCED_SYSTEM_CHECKS = [
+        "security.W008",  # SECURE_SSL_REDIRECT : assuré par Traefik
+        "security.W005",  # HSTS sans sous-domaines : voulu
+        "security.W021",  # HSTS sans preload : voulu
+    ]

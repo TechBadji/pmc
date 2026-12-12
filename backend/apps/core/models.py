@@ -133,6 +133,12 @@ class User(AbstractUser):
         default=False,
         help_text="Vrai après une création en masse ou une réinitialisation par un administrateur.",
     )
+    # Tout jeton émis avant cette date est refusé (appel d'API comme
+    # rafraîchissement) : blocage, réinitialisation, changement de mot de
+    # passe, suspension de l'entreprise. Voir apps/core/auth_tokens.py.
+    sessions_revoked_at = models.DateTimeField(
+        "Sessions fermées le", null=True, blank=True
+    )
     avatar = models.ImageField(
         "Photo de profil", upload_to="avatars/", null=True, blank=True
     )
@@ -383,6 +389,22 @@ class Presence(models.Model):
 
     def __str__(self):
         return f"{self.user} — {self.instance}"
+
+
+class LoginFailure(models.Model):
+    """Mot de passe erroné pour un identifiant : au-delà de
+    `LOGIN_LOCKOUT_ATTEMPTS` échecs en `LOGIN_LOCKOUT_MINUTES`, l'identifiant
+    est verrouillé, quelle que soit l'adresse IP. En base plutôt qu'en cache
+    mémoire : les processus du serveur partagent ainsi le même compteur."""
+
+    identifier = models.CharField("Identifiant saisi", max_length=255, db_index=True)
+    ip_address = models.GenericIPAddressField("Adresse IP", null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        verbose_name = "Échec de connexion"
+        verbose_name_plural = "Échecs de connexion"
+        ordering = ["-created_at"]
 
 
 class AuditLog(models.Model):

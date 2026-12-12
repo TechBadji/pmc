@@ -13,7 +13,13 @@ declare module "axios" {
   }
 }
 
+/** Posé avant la redirection vers /login quand la session prend fin : "1"
+ * pour une simple expiration, sinon le motif donné par le serveur (compte
+ * bloqué, entreprise suspendue, mot de passe réinitialisé…). */
 export const SESSION_EXPIRED_KEY = "idpmc_session_expired";
+
+/** Motifs de fin de session que le serveur explique lui-même. */
+const SERVER_CLOSE_CODES = new Set(["session_revoked", "account_blocked", "company_suspended"]);
 
 const ACCESS_KEY = "idpmc_access";
 const REFRESH_KEY = "idpmc_refresh";
@@ -63,7 +69,17 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
+/** Déconnexion côté serveur : le jeton de rafraîchissement de cet appareil
+ * est mis en liste noire. Sans attente (la page se vide aussitôt) ; un échec
+ * réseau est sans conséquence, le jeton expirera de lui-même. */
+export function notifyServerLogout() {
+  const refresh = tokenStorage.refresh;
+  if (!refresh) return;
+  axios.post("/api/auth/logout/", { refresh }).catch(() => undefined);
+}
+
 let refreshing: Promise<string | null> | null = null;
+let closeReason: string | null = null;
 
 async function refreshAccessToken(): Promise<string | null> {
   const refresh = tokenStorage.refresh;
@@ -72,7 +88,12 @@ async function refreshAccessToken(): Promise<string | null> {
     const { data } = await axios.post("/api/auth/refresh/", { refresh });
     tokenStorage.set(data.access, data.refresh);
     return data.access as string;
-  } catch {
+  } catch (err) {
+    const body = axios.isAxiosError(err) ? (err.response?.data as Record<string, unknown> | undefined) : undefined;
+    closeReason =
+      body && typeof body.code === "string" && SERVER_CLOSE_CODES.has(body.code) && typeof body.detail === "string"
+        ? body.detail
+        : null;
     tokenStorage.clear();
     return null;
   }
@@ -97,7 +118,7 @@ apiClient.interceptors.response.use(
         original.headers.Authorization = `Bearer ${newToken}`;
         return apiClient(original);
       }
-      sessionStorage.setItem(SESSION_EXPIRED_KEY, "1");
+      sessionStorage.setItem(SESSION_EXPIRED_KEY, closeReason ?? "1");
       window.location.assign("/login");
       return Promise.reject(error);
     }

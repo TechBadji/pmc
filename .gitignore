@@ -25,3 +25,7 @@ frontend/vite.config.d.ts
 .playwright-mcp/
 backups/
 .report_ai_cache/
+
+# Export des variables Coolify : contient des secrets, jamais dans le dépôt
+envs.json
+ops/

@@ -9,6 +9,8 @@
       "rejectedAdvice": "Contactez l'administrateur de votre entreprise pour connaître la raison et rétablir l'accès.",
       "throttledTitle": "Trop de tentatives de connexion en peu de temps.",
       "throttledAdvice": "Par sécurité, l'accès est bloqué temporairement. Patientez {{wait}} avant de réessayer.",
+      "lockedTitle": "Ce compte est verrouillé après plusieurs mots de passe erronés.",
+      "lockedAdvice": "Par sécurité, la connexion à ce compte est suspendue pendant encore {{wait}}. Réessayez ensuite avec le bon mot de passe, ou utilisez « Mot de passe oublié ? » pour demander une réinitialisation.",
       "waitAMoment": "quelques instants",
       "waitSeconds_one": "{{count}} seconde",
       "waitSeconds_other": "{{count}} secondes",

@@ -22,6 +22,7 @@ from apps.core.views import (
     PerformanceProfileViewSet,
     LoginCodeView,
     PMCTokenObtainPairView,
+    LogoutView,
     UserViewSet,
 )
 from apps.core.settings_views import (
@@ -91,6 +92,7 @@ urlpatterns = [
     path("api/auth/login/", PMCTokenObtainPairView.as_view(), name="token_obtain_pair"),
     path("api/auth/login/code/", LoginCodeView.as_view(), name="login_code"),
     path("api/auth/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
+    path("api/auth/logout/", LogoutView.as_view(), name="logout"),
     path("api/auth/me/", MeView.as_view(), name="me"),
     path("api/auth/change-password/", ChangePasswordView.as_view(), name="change_password"),
     path("api/auth/forgot-password/", ForgotPasswordView.as_view(), name="forgot_password"),
