@@ -268,6 +268,17 @@ def _period_section(b, perimeter, campaign, headcount, sheet, ind, respondents, 
         ["Fiche de l'encadrant", f"du {fr_date(sheet.date)}"],
         ["Avis des collaborateurs", f"{respondents} répondant(s)" + ("" if published else f" — non publiés sous le seuil de {threshold}")],
     ], [60 * mm, 110 * mm], align=["left", "left"])
+    # Visages de l'équipe : l'encadrant et les membres, sans lien avec les avis
+    # (anonymes) — personne ne peut savoir qui a répondu ni ce qu'il a répondu.
+    team = perimeter.team
+    if team is not None:
+        head = team.manager
+        members = [u for u in User.objects.filter(department=team).order_by("last_name", "first_name") if not head or u.id != head.id]
+        people = ([(head, name_of(head), "Encadrant", BLUE)] if head else []) + [(u, name_of(u), u.position or "", None) for u in members[:29]]
+        if people:
+            b.h2("L'équipe" + (f" (30 premières personnes sur {len(members) + (1 if head else 0)})" if len(members) + (1 if head else 0) > 30 else ""), room=30 * mm)
+            b.add(PeopleStrip(people, per_row=7, radius=6))
+            b.p("<i>Les avis des collaborateurs sont anonymes : ces portraits présentent l'équipe, pas les répondants.</i>")
     b.kpis([
         (f"{fmt_num(ind['ice'], 1)} / 5", "ICE — indice de cohésion noté par l'encadrant"),
         (f"{fmt_num(ind['oce'], 1)} / 5" if ind["oce"] is not None else "—", "OCE — objectif de cohésion"),
