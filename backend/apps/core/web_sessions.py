@@ -42,6 +42,14 @@ def wants_session(request):
     return request.headers.get("X-Auth-Mode", "").lower() == "session"
 
 
+def has_bearer(request):
+    """En-tête Authorization au format attendu par l'authentification JWT."""
+    from rest_framework_simplejwt.settings import api_settings
+
+    parts = request.headers.get("Authorization", "").split()
+    return len(parts) >= 1 and parts[0] in api_settings.AUTH_HEADER_TYPES
+
+
 def policy_for(user):
     return {"idle": settings.SESSION_IDLE_TIMEOUT, "absolute": settings.SESSION_ABSOLUTE_TIMEOUT}
 

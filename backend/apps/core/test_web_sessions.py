@@ -259,3 +259,16 @@ class WebSessionTests(TestCase):
         client.force_login(self.admin)
         self.assertEqual(client.get("/api/auth/me/", **H).status_code, 200)
         self.assertIn(web_sessions.AUTH_AT, client.session)
+
+    def test_foreign_authorization_header_does_not_skip_checks(self):
+        client, _ = self.sign_in("m@w.co", "Member-pass-123")
+        with self.shift(settings.SESSION_IDLE_TIMEOUT + 5):
+            res = client.get("/api/auth/me/", HTTP_AUTHORIZATION="Basic Zm9vOmJhcg==", **H)
+        self.assertEqual(res.status_code, 401)
+        self.assertEqual(self.me(client).status_code, 401)  # session fermée
+
+    def test_authorization_header_never_uses_cookie(self):
+        client, _ = self.sign_in("m@w.co", "Member-pass-123")
+        self.assertEqual(client.get("/api/auth/me/", HTTP_AUTHORIZATION="Basic Zm9vOmJhcg==", **H).status_code, 401)
+        self.assertEqual(client.get("/api/auth/me/", HTTP_AUTHORIZATION="Bearer invalide", **H).status_code, 401)
+        self.assertEqual(self.me(client).status_code, 200)  # le cookie seul reste valable

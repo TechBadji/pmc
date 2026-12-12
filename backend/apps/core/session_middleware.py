@@ -36,8 +36,10 @@ class SessionTimeoutMiddleware:
         session = getattr(request, "session", None)
         if session is None or SESSION_KEY not in session:
             return None
-        if request.headers.get("Authorization"):
-            # Requête JWT : la session éventuelle n'est pas en jeu.
+        if web_sessions.has_bearer(request):
+            # Requête JWT : c'est PMCJWTAuthentication qui l'accepte ou la
+            # refuse (un jeton invalide n'est jamais repris par la session).
+            # Tout autre en-tête Authorization ne dispense d'aucun contrôle.
             return None
         # Identifiant relevé avant de lire request.user : Django vide la
         # session quand l'empreinte du mot de passe ne correspond plus.
