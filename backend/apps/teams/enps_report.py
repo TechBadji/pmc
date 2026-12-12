@@ -275,7 +275,7 @@ def build_enps_report(company, campaign, team, prepared_for):
                    [["eNPS (de −100 à +100)", f"{_signed(s['enps'])} — {enps_level(s['enps'])}"],
                     ["Note moyenne", f"{fmt_num(s['average'], 1)} / 10"]]
                    + [[CATEGORY_LABEL[k], f"{fmt_pct(round(s['pct'][k]))} ({s['counts'][k]})"] for k in ("promoter", "passive", "detractor")],
-                   [100 * mm, 70 * mm])
+                   [100 * mm, 70 * mm], team=team)
 
     ai = strategic_summary("eNPS (employee Net Promoter Score)", scope.label, campaign.name, {
         "questions": [QUESTION_1, QUESTION_2, QUESTION_3, QUESTION_4],

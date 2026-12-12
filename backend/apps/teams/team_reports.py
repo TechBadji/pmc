@@ -35,6 +35,7 @@ from apps.evaluations.feedforward_report import (
     pct,
 )
 from apps.evaluations.models import EvaluationCampaign, SkillNote
+from apps.evaluations.report_photos import team_gallery
 from apps.evaluations.talent_reports import campaign_label, filters_page, scope_headcount
 from apps.evaluations.talent_reports import GREEN, QUADRANT, QUADRANTS as QUADRANTS_LIST, People, _cover, _intro, _recommendations, quadrant_of
 
@@ -87,7 +88,7 @@ def psi_level(score):
     return "fragile" if score < 2.5 else "à consolider" if score < 3.25 else "solide" if score < 4 else "forte"
 
 
-def period_filters(b, scope_name, campaign, headcount, respondents, threshold, indices_title, indices_header, indices_rows, widths):
+def period_filters(b, scope_name, campaign, headcount, respondents, threshold, indices_title, indices_header, indices_rows, widths, team=None):
     """Page « Filtres et indices de la période » : ce qui est sélectionné à
     l'écran (équipe, campagne, effectif) et les indices publiés pour cette période."""
     b.h1("Filtres et indices de la période", "La sélection faite à l'écran et les indices qui en découlent")
@@ -98,6 +99,7 @@ def period_filters(b, scope_name, campaign, headcount, respondents, threshold, i
         ["Répondants", f"{respondents}" + (f" — participation {fmt_pct(pct(respondents, headcount))}" if headcount else "")],
         ["Seuil d'anonymat", f"{threshold} répondants"],
     ], [60 * mm, 110 * mm], align=["left", "left"])
+    team_gallery(b, team)
     b.table(indices_title, indices_header, indices_rows, widths, align=["left"] + ["center"] * (len(indices_header) - 1))
 
 
@@ -138,7 +140,7 @@ def build_psi_report(company, campaign, team, prepared_for):
                    ["Indice", "Score / 5", "Lecture"],
                    [["PSI global", fmt_num(s["global"], 2), psi_global_level(s["global"])]]
                    + [[f"{DIMENSION_NAME[k]} — {escape(DIMENSION_TITLE[k])}", fmt_num(v, 2), psi_level(v)] for k, v in s["dims"].items()],
-                   [100 * mm, 30 * mm, 40 * mm])
+                   [100 * mm, 30 * mm, 40 * mm], team=team)
 
     delta = s["global"] - prev["global"] if prev else None
     ai = strategic_summary("Psychological Safety Index (PSI)", scope.label, campaign.name, {

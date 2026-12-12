@@ -122,3 +122,25 @@ class PeopleStrip(Flowable):
                 c.setFillColor(GREY)
                 c.setFont(F_REG, 6)
                 c.drawCentredString(cx, cy - self.radius - 6.2 * 2.83, _fit(caption, F_REG, 6, cw - 4))
+
+
+def team_gallery(b, team, note="Les réponses sont anonymes : ces portraits présentent l'équipe, pas les répondants."):
+    """Galerie « L'équipe » d'un rapport d'enquête anonyme : l'encadrant puis les
+    membres, sans aucun lien avec les réponses."""
+    from reportlab.lib.units import mm
+
+    from apps.core.models import User
+
+    from .feedforward_report import BLUE, name_of
+
+    if team is None:
+        return
+    head = team.manager
+    members = [u for u in User.objects.filter(department=team).order_by("last_name", "first_name") if not head or u.id != head.id]
+    people = ([(head, name_of(head), "Encadrant", BLUE)] if head else []) + [(u, name_of(u), u.position or "", None) for u in members[:29]]
+    if not people:
+        return
+    total = len(members) + (1 if head else 0)
+    b.h2("L'équipe" + (f" (30 premières personnes sur {total})" if total > 30 else ""), room=30 * mm)
+    b.add(PeopleStrip(people, per_row=7, radius=6))
+    b.p(f"<i>{note}</i>")
