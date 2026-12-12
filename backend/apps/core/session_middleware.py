@@ -15,6 +15,7 @@ pendant la cohabitation) sont contrôlées par PMCJWTAuthentication.
 import time
 
 from django.conf import settings
+from django.contrib.auth.models import AnonymousUser
 from django.contrib.auth import BACKEND_SESSION_KEY, SESSION_KEY, logout
 from django.http import JsonResponse
 
@@ -37,9 +38,11 @@ class SessionTimeoutMiddleware:
         if session is None or SESSION_KEY not in session:
             return None
         if web_sessions.has_bearer(request):
-            # Requête JWT : c'est PMCJWTAuthentication qui l'accepte ou la
-            # refuse (un jeton invalide n'est jamais repris par la session).
-            # Tout autre en-tête Authorization ne dispense d'aucun contrôle.
+            # Requête JWT : la session n'y sert jamais, quel que soit le
+            # chemin (API ou admin Django). L'utilisateur Django est donc
+            # anonyme ; sur l'API, PMCJWTAuthentication accepte ou refuse le
+            # jeton (un jeton invalide n'est jamais repris par la session).
+            request.user = AnonymousUser()
             return None
         # Identifiant relevé avant de lire request.user : Django vide la
         # session quand l'empreinte du mot de passe ne correspond plus.

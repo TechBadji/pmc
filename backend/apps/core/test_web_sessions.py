@@ -272,3 +272,15 @@ class WebSessionTests(TestCase):
         self.assertEqual(client.get("/api/auth/me/", HTTP_AUTHORIZATION="Basic Zm9vOmJhcg==", **H).status_code, 401)
         self.assertEqual(client.get("/api/auth/me/", HTTP_AUTHORIZATION="Bearer invalide", **H).status_code, 401)
         self.assertEqual(self.me(client).status_code, 200)  # le cookie seul reste valable
+
+    def test_bearer_header_does_not_skip_checks_outside_api(self):
+        client = Client()
+        client.force_login(self.admin)
+        client.get("/api/auth/me/", **H)  # politique appliquée à la session
+        with self.shift(settings.SESSION_IDLE_TIMEOUT + 5):
+            res = client.get("/admin/", HTTP_AUTHORIZATION="Bearer x", **H)
+        self.assertEqual(res.status_code, 302)  # renvoyé vers la connexion de l'admin
+        # Le cookie seul, sans l'en-tête, subit bien les contrôles : expiré.
+        with self.shift(settings.SESSION_IDLE_TIMEOUT + 5):
+            self.assertEqual(client.get("/admin/", **H).status_code, 302)
+        self.assertNotIn("_auth_user_id", client.session)
