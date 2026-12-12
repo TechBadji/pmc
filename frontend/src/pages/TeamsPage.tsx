@@ -38,6 +38,7 @@ import { apiClient } from "@/api/client";
 import { useAppSelector } from "@/app/hooks";
 import type { Department, Evaluation, Paginated, UserRecord } from "@/api/types";
 import StatCard from "@/components/StatCard";
+import MemberSummaryDrawer from "@/components/teams/MemberSummaryDrawer";
 import InlineApiError from "@/components/feedback/InlineApiError";
 import ValidationSummary from "@/components/feedback/ValidationSummary";
 import { describeApiError, type ApiErrorInfo } from "@/utils/apiError";
@@ -68,6 +69,8 @@ export default function TeamsPage() {
     position: "",
   });
   const [loadError, setLoadError] = useState(false);
+  // Collaborateur dont le résumé de fiche est ouvert (panneau latéral).
+  const [summaryMember, setSummaryMember] = useState<UserRecord | null>(null);
   const deptIssues = useIssues();
   const memberIssues = useIssues();
   const [saving, setSaving] = useState(false);
@@ -429,14 +432,14 @@ export default function TeamsPage() {
                       key={m.id}
                       hover
                       sx={{ cursor: "pointer" }}
-                      onClick={() => navigate(`/evaluations?user=${m.id}`)}
+                      onClick={() => setSummaryMember(m)}
                       tabIndex={0}
                       role="button"
                       aria-label={m.full_name || m.email}
                       onKeyDown={(e) => {
                         if (e.key === "Enter" || e.key === " ") {
                           e.preventDefault();
-                          navigate(`/evaluations?user=${m.id}`);
+                          setSummaryMember(m);
                         }
                       }}
                     >
@@ -789,6 +792,14 @@ export default function TeamsPage() {
           </Button>
         </DialogActions>
       </Dialog>
+      <MemberSummaryDrawer
+        member={summaryMember}
+        evaluations={evaluations}
+        canEvaluate={
+          (user?.role === "MANAGER" || user?.role === "COMPANY_ADMIN") && summaryMember?.id !== user?.id
+        }
+        onClose={() => setSummaryMember(null)}
+      />
     </Stack>
   );
 }

@@ -361,7 +361,26 @@
     "bulkUnblockTitle": "Unblock every account in the company?",
     "bulkUnblockBody": "{{count}} blocked account(s) will regain access to the application.",
     "bulkBlockedMessage": "{{count}} account(s) have been blocked.",
-    "bulkUnblockedMessage": "{{count}} account(s) have been unblocked."
+    "bulkUnblockedMessage": "{{count}} account(s) have been unblocked.",
+    "summary": {
+      "years_one": "{{count}} year",
+      "years_other": "{{count}} years",
+      "inCompany": "In company",
+      "inRole": "In role",
+      "experience": "Total experience",
+      "noEvaluation": "No evaluation yet.",
+      "lastEvaluation": "Last evaluation — {{campaign}}",
+      "vsPrevious": "{{delta}} vs previous",
+      "business": "Business objectives",
+      "people": "People objectives",
+      "hsi": "Hard skills (HSI)",
+      "ssi": "Soft skills (SSI)",
+      "strengths": "Strengths",
+      "toWork": "To work on",
+      "history": "History",
+      "openFull": "Open full profile",
+      "newEvaluation": "New evaluation"
+    }
   },
   "skills": {
     "competency": "Competency",

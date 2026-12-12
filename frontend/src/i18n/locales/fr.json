@@ -361,7 +361,26 @@
     "bulkUnblockTitle": "Débloquer tous les comptes de l'entreprise ?",
     "bulkUnblockBody": "{{count}} compte(s) bloqué(s) retrouveront l'accès à l'application.",
     "bulkBlockedMessage": "{{count}} compte(s) ont été bloqués.",
-    "bulkUnblockedMessage": "{{count}} compte(s) ont été débloqués."
+    "bulkUnblockedMessage": "{{count}} compte(s) ont été débloqués.",
+    "summary": {
+      "years_one": "{{count}} an",
+      "years_other": "{{count}} ans",
+      "inCompany": "Ancienneté",
+      "inRole": "Dans le poste",
+      "experience": "Expérience totale",
+      "noEvaluation": "Aucune évaluation pour l'instant.",
+      "lastEvaluation": "Dernière évaluation — {{campaign}}",
+      "vsPrevious": "{{delta}} vs précédente",
+      "business": "Objectifs Business",
+      "people": "Objectifs People",
+      "hsi": "Aptitudes (HSI)",
+      "ssi": "Attitudes (SSI)",
+      "strengths": "Points forts",
+      "toWork": "À travailler",
+      "history": "Historique",
+      "openFull": "Voir la fiche complète",
+      "newEvaluation": "Nouvelle évaluation"
+    }
   },
   "skills": {
     "competency": "Compétence",
