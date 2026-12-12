@@ -33,7 +33,16 @@ function signed(v: number) {
 
 /** Résultats eNPS pour le CEO et l'encadrement : à l'échelle de l'entreprise
  *  (avec le détail par direction) ou d'une direction. */
-export default function EnpsBoard({ teamId, orgView }: { teamId: number | ""; orgView: boolean }) {
+export default function EnpsBoard({
+  teamId,
+  orgView,
+  onSelection,
+}: {
+  teamId: number | "";
+  orgView: boolean;
+  /** Campagne choisie et indices affichés, repris par le bouton de rapport de la page. */
+  onSelection?: (selection: { campaignId: number | ""; text: string }) => void;
+}) {
   const { t } = useTranslation();
   const [campaigns, setCampaigns] = useState<EvaluationCampaign[]>([]);
   const [campaignId, setCampaignId] = useState<number | "">("");
@@ -71,6 +80,26 @@ export default function EnpsBoard({ teamId, orgView }: { teamId: number | ""; or
   const summary: EnpsSummary | undefined = wholeCompany
     ? data?.company ?? (data?.teams.length === 1 ? data.teams[0] : undefined)
     : data?.teams.find((x) => x.team === teamId);
+
+  useEffect(() => {
+    if (!onSelection) return;
+    const camp = campaigns.find((c) => c.id === campaignId);
+    const parts = [`${t("cohesion.campaign")} : ${camp?.name ?? "—"}`];
+    if (summary) {
+      parts.push(`${t("cohesion.headcount")} : ${summary.headcount}`, `${t("reports.respondents")} : ${summary.respondents}`);
+      parts.push(
+        summary.published && summary.enps != null && summary.percentages
+          ? `eNPS ${summary.enps > 0 ? "+" : ""}${summary.enps} · ${t("reports.enpsSplit", {
+              promoters: Math.round(summary.percentages.promoter),
+              passives: Math.round(summary.percentages.passive),
+              detractors: Math.round(summary.percentages.detractor),
+            })}`
+          : t("reports.notPublished", { min: summary.min_respondents })
+      );
+    }
+    onSelection({ campaignId, text: parts.join(" · ") });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [campaignId, campaigns, summary]);
 
   return (
     <Stack spacing={2.5}>

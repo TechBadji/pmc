@@ -48,6 +48,9 @@
     "ownTeam": "{{name}} — équipe dirigeante",
     "writing": "Le rapport est en préparation : la synthèse exécutive est rédigée à partir de vos données, ce qui prend généralement une à deux minutes. Vous pouvez laisser cette fenêtre ouverte.",
     "cohesionFilters": "Le rapport reprend les filtres et les indices de la page :",
-    "noSheetForPeriod": "aucune fiche enregistrée pour cette campagne"
+    "noSheetForPeriod": "aucune fiche enregistrée pour cette campagne",
+    "respondents": "Répondants",
+    "notPublished": "résultats non publiés sous {{min}} répondants",
+    "enpsSplit": "{{promoters}} % promoteurs, {{passives}} % neutres, {{detractors}} % détracteurs"
   }
 }

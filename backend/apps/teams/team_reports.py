@@ -86,6 +86,20 @@ def psi_level(score):
     return "fragile" if score < 2.5 else "à consolider" if score < 3.25 else "solide" if score < 4 else "forte"
 
 
+def period_filters(b, scope_name, campaign, headcount, respondents, threshold, indices_title, indices_header, indices_rows, widths):
+    """Page « Filtres et indices de la période » : ce qui est sélectionné à
+    l'écran (équipe, campagne, effectif) et les indices publiés pour cette période."""
+    b.h1("Filtres et indices de la période", "La sélection faite à l'écran et les indices qui en découlent")
+    b.table("Filtres sélectionnés", ["Filtre", "Valeur"], [
+        ["Équipe", escape(scope_name)],
+        ["Campagne", f"{escape(campaign.name)} (du {fr_date(campaign.start_date)} au {fr_date(campaign.effective_end_date)})"],
+        ["Effectif", f"{headcount} personnes"],
+        ["Répondants", f"{respondents}" + (f" — participation {fmt_pct(pct(respondents, headcount))}" if headcount else "")],
+        ["Seuil d'anonymat", f"{threshold} répondants"],
+    ], [60 * mm, 110 * mm], align=["left", "left"])
+    b.table(indices_title, indices_header, indices_rows, widths, align=["left"] + ["center"] * (len(indices_header) - 1))
+
+
 def build_psi_report(company, campaign, team, prepared_for):
     scope = People(company, team)
     threshold = _threshold(company)
@@ -118,6 +132,12 @@ def build_psi_report(company, campaign, team, prepared_for):
         "reconnaître une erreur, contredire — sans être puni ni humilié. C'est le socle de la cohésion et de la performance collective.",
     ], [f"Les réponses sont anonymes ; aucun résultat n'est publié en dessous de {threshold} répondants et ce rapport ne présente que des moyennes.",
         "Il est destiné à la Direction Générale, à l'encadrement concerné et à la fonction RH."])
+
+    period_filters(b, scope.name, campaign, headcount, s["n"], threshold, "Indices de la période",
+                   ["Indice", "Score / 5", "Lecture"],
+                   [["PSI global", fmt_num(s["global"], 2), psi_global_level(s["global"])]]
+                   + [[f"{DIMENSION_NAME[k]} — {escape(DIMENSION_TITLE[k])}", fmt_num(v, 2), psi_level(v)] for k, v in s["dims"].items()],
+                   [100 * mm, 30 * mm, 40 * mm])
 
     delta = s["global"] - prev["global"] if prev else None
     ai = strategic_summary("Psychological Safety Index (PSI)", scope.label, campaign.name, {

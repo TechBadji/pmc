@@ -36,10 +36,13 @@ export default function PsychologicalSafetyBoard({
   teamId,
   orgView,
   byDirection = false,
+  onSelection,
 }: {
   teamId: number | "";
   orgView: boolean;
   byDirection?: boolean;
+  /** Campagne choisie et indices affichés, repris par le bouton de rapport de la page. */
+  onSelection?: (selection: { campaignId: number | ""; text: string }) => void;
 }) {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -115,6 +118,22 @@ export default function PsychologicalSafetyBoard({
   };
 
   const summary: PsiSummary | undefined = fromOrganisation ? data?.organisation : orgView ? data?.company : data?.teams[0];
+
+  useEffect(() => {
+    if (!onSelection) return;
+    const camp = campaigns.find((c) => c.id === campaignId);
+    const parts = [`${t("psi.campaign")} : ${camp?.name ?? "—"}`];
+    if (summary) {
+      parts.push(`${t("cohesion.headcount")} : ${summary.headcount}`, `${t("reports.respondents")} : ${summary.respondents}`);
+      parts.push(
+        summary.published && summary.global != null
+          ? [`PSI ${summary.global.toFixed(2)}`, ...(summary.dimensions ?? []).map((d) => `${t(`psi.dimension.${d.key}`)} ${d.score.toFixed(2)}`)].join(" · ")
+          : t("reports.notPublished", { min: summary.min_respondents })
+      );
+    }
+    onSelection({ campaignId, text: parts.join(" · ") });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [campaignId, campaigns, summary]);
 
   const chart = summary?.published
     ? PSI_DIMENSIONS.map((k) => ({ dimension: t(`psi.dimension.${k}`), score: summary.dimensions?.find((d) => d.key === k)?.score ?? 0 }))

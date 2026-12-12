@@ -34,7 +34,7 @@ from apps.evaluations.report_ai import render_executive, strategic_summary
 from apps.evaluations.talent_reports import People, _cover, _intro, _recommendations
 
 from .models import EnpsResponse
-from .team_reports import _threshold
+from .team_reports import _threshold, period_filters
 
 QUESTION_1 = ("Sur une échelle de 0 à 10, quelle est la probabilité que vous recommandiez votre organisation "
               "comme un endroit où il fait bon travailler ?")
@@ -269,6 +269,13 @@ def build_enps_report(company, campaign, team, prepared_for):
         "où il fait bon travailler ? C'est un indicateur simple, comparable d'une campagne à l'autre, de l'engagement et du risque de départ.",
     ], [f"Les réponses sont anonymes ; aucun résultat n'est publié en dessous de {threshold} répondants et les commentaires sont reproduits sans nom.",
         "Il est destiné à la Direction Générale, à l'encadrement concerné et à la fonction RH."])
+
+    period_filters(b, scope.name, campaign, headcount, s["n"], threshold, "Indices de la période",
+                   ["Indice", "Valeur"],
+                   [["eNPS (de −100 à +100)", f"{_signed(s['enps'])} — {enps_level(s['enps'])}"],
+                    ["Note moyenne", f"{fmt_num(s['average'], 1)} / 10"]]
+                   + [[CATEGORY_LABEL[k], f"{fmt_pct(round(s['pct'][k]))} ({s['counts'][k]})"] for k in ("promoter", "passive", "detractor")],
+                   [100 * mm, 70 * mm])
 
     ai = strategic_summary("eNPS (employee Net Promoter Score)", scope.label, campaign.name, {
         "questions": [QUESTION_1, QUESTION_2, QUESTION_3, QUESTION_4],

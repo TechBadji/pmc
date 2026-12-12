@@ -67,7 +67,7 @@ export default function ReportButton({
   defaultCampaign = "",
   defaultSubject = "",
   cohesionAnalysis = "",
-  cohesionSummary,
+  pageSummary,
 }: {
   kinds: ReportKind[];
   defaultKind?: ReportKind;
@@ -77,8 +77,8 @@ export default function ReportButton({
   /** Fiche de cohésion affichée à l'écran : le rapport de cohésion en reprend les indices
    * tant que l'équipe et la campagne du dialogue restent celles de la page. */
   cohesionAnalysis?: number | "";
-  /** Rappel des filtres et indices de la page, affiché dans le dialogue. */
-  cohesionSummary?: string;
+  /** Rappel des filtres et indices de la page pour un type de rapport, affiché dans le dialogue. */
+  pageSummary?: { kind: ReportKind; text: string };
 }) {
   const { t } = useTranslation();
   const user = useAppSelector((s) => s.auth.user);
@@ -227,10 +227,10 @@ export default function ReportButton({
             <Typography variant="body2" color="text.secondary">
               {t("reports.intro")}
             </Typography>
-            {kind === "cohesion" && cohesionSummary && perimeter === defaultTeam && campaignId === defaultCampaign && (
+            {pageSummary && kind === pageSummary.kind && perimeter === defaultTeam && campaignId === defaultCampaign && (
               <Alert severity="info" icon={false}>
                 <Typography variant="body2" fontWeight={700}>{t("reports.cohesionFilters")}</Typography>
-                <Typography variant="body2">{cohesionSummary}</Typography>
+                <Typography variant="body2">{pageSummary.text}</Typography>
               </Alert>
             )}
             {kinds.length > 1 && (

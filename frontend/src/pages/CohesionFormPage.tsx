@@ -217,6 +217,9 @@ export default function CohesionFormPage() {
     }
   );
   const [aggregate, setAggregate] = useState<CohesionAggregate | null>(null);
+  // Campagne et indices affichés par les vues PSI et eNPS (elles ont leur propre sélecteur de campagne).
+  const [psiSelection, setPsiSelection] = useState<{ campaignId: number | ""; text: string } | null>(null);
+  const [enpsSelection, setEnpsSelection] = useState<{ campaignId: number | ""; text: string } | null>(null);
   // La fiche se lit désormais par campagne : une campagne borne une période,
   // et tout avis déposé dans cette fenêtre lui appartient. Les collaborateurs
   // n'ont donc pas à répondre tous le même jour pour être comptés ensemble.
@@ -620,6 +623,9 @@ export default function CohesionFormPage() {
       tco: achievedAvg !== null && o ? Math.round((achievedAvg / o) * 1000) / 10 : null,
     };
   })();
+  const teamLabel = `${t("cohesion.team")} : ${
+    orgView || directorsView ? user?.company_name ?? "—" : departments.find((d) => d.id === teamId)?.name ?? "—"
+  }`;
   const fmt1 = (v: number | null) => (v === null ? "—" : v.toFixed(1));
   const reportSummary = [
     `${t("cohesion.team")} : ${departments.find((d) => d.id === teamId)?.name ?? "—"}`,
@@ -870,9 +876,17 @@ export default function CohesionFormPage() {
           kinds={["cohesion", "relational", "strengths", "psi", "enps", "team_id"]}
           defaultKind={view === "relationship" ? "relational" : view === "strengths" ? "strengths" : view === "psi" ? "psi" : view === "enps" ? "enps" : "cohesion"}
           defaultTeam={orgView || directorsView ? "" : teamId}
-          defaultCampaign={campaignId}
+          defaultCampaign={
+            view === "psi" && psiSelection ? psiSelection.campaignId : view === "enps" && enpsSelection ? enpsSelection.campaignId : campaignId
+          }
           cohesionAnalysis={periodAnalysis?.id ?? ""}
-          cohesionSummary={reportSummary}
+          pageSummary={
+            view === "psi" && psiSelection
+              ? { kind: "psi", text: `${teamLabel} · ${psiSelection.text}` }
+              : view === "enps" && enpsSelection
+                ? { kind: "enps", text: `${teamLabel} · ${enpsSelection.text}` }
+                : { kind: "cohesion", text: reportSummary }
+          }
         />
 
         {/* La campagne borne la vue des avis comme elle borne la fiche : les
@@ -944,8 +958,8 @@ export default function CohesionFormPage() {
         * lecture d'ensemble (indice global et quatre dimensions) ; sous « Tous
         * les directeurs », la comparaison des directions entre elles — les
         * directeurs répondent chacun dans leur direction. */}
-      {view === "psi" && <PsychologicalSafetyBoard teamId={teamId} orgView={orgView || directorsView} byDirection={directorsView} />}
-      {view === "enps" && <EnpsBoard teamId={teamId} orgView={orgView || directorsView} />}
+      {view === "psi" && <PsychologicalSafetyBoard teamId={teamId} orgView={orgView || directorsView} byDirection={directorsView} onSelection={setPsiSelection} />}
+      {view === "enps" && <EnpsBoard teamId={teamId} orgView={orgView || directorsView} onSelection={setEnpsSelection} />}
 
       {view === "relationship" && relScope === "committee" && <LeadershipRelationsPanel />}
 
