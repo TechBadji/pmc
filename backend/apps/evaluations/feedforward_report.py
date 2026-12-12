@@ -960,6 +960,12 @@ def build_global_report(company, campaign, prepared_for, data=None):
     # -- 3. Participation ----------------------------------------------------------
     b.h1("Participation et couverture",
          f"{fmt_pct(pct(covered1, n_people))} des {who} ont reçu au moins un regard, {fmt_pct(pct(covered3, n_people))} au moins trois")
+    from .report_photos import PeopleStrip  # import local : report_photos dépend de ce module
+
+    _shown = sorted(people, key=lambda u: (-received[u.id], name_of(u)))[:48]
+    b.h2(f"Les {who}" + (f" (48 sur {len(people)}, par nombre de regards reçus)" if len(people) > 48 else ""), room=40 * mm)
+    b.add(PeopleStrip([(u, name_of(u), f"{received[u.id]} regard{'s' if received[u.id] > 1 else ''} reçu{'s' if received[u.id] > 1 else ''}",
+                        None if received[u.id] >= 3 else RED) for u in _shown], per_row=7, radius=6))
     teams = _team_rows(company, people)
     rows, bars = [], []
     for dept, level, members in teams:
@@ -1321,6 +1327,14 @@ def build_individual_report(company, campaign, subject, prepared_for, data=None)
         (str(len(commitments)), "engagements de soutien reçus"),
         (str(len(achievements)), "contributions citant une réalisation"),
     ])
+    from .report_photos import PeopleStrip  # import local : report_photos dépend de ce module
+
+    _authors = []
+    for c in got:
+        if c.author.id not in {a.id for a, *_r in _authors}:
+            _authors.append((c.author, name_of(c.author), RELATION_SHORT.get(c.relation, ""), None))
+    b.h2("Celles et ceux qui vous ont fait un retour", room=40 * mm)
+    b.add(PeopleStrip(_authors, per_row=7, radius=6))
 
     def cited(value):
         return f"cité par {value} collègue{'s' if value > 1 else ''} sur {n}"
@@ -1388,6 +1402,7 @@ def build_individual_report(company, campaign, subject, prepared_for, data=None)
     if commitments:
         b.h1("Les engagements de vos collègues à vos côtés",
              f"{len(commitments)} collègue{'s' if len(commitments) > 1 else ''} s'engage{'nt' if len(commitments) > 1 else ''} concrètement pour vous aider à réussir")
+        b.add(PeopleStrip([(c.author, name_of(c.author), RELATION_SHORT.get(c.relation, ""), ORANGE) for c in commitments], per_row=7, radius=6))
         rows = [[
             f"<b>{escape(name_of(c.author))}</b><br/><font color='#6B7280'>{escape(RELATION_SHORT.get(c.relation, ''))}</font>",
             safe(c.answers.get("commitment")), safe(c.answers.get("commitment_first_action")) or "—",
