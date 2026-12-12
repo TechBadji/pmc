@@ -124,6 +124,7 @@
       "cancel": "Annuler",
       "done": "Le rapport « {{file}} » a été téléchargé.",
       "failed": "Le rapport n'a pas pu être généré. Réessayez dans un instant.",
+      "pageFilters": "Le rapport reprend les filtres de la page (campagne, personne consultée) ; ils sont rappelés en tête du document, avec les indices de la période.",
       "scopeSome_one": "Périmètre : le participant de la séance désigné par le consultant ; les pourcentages sont calculés sur lui.",
       "scopeSome_other": "Périmètre : les {{count}} participants de la séance désignés par le consultant ; les pourcentages sont calculés sur eux.",
       "scopeAll": "Périmètre : toute l'entreprise."

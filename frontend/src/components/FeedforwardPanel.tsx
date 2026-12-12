@@ -303,7 +303,13 @@ export default function FeedforwardPanel() {
   function openReport() {
     setReportError(null);
     setReportDone(null);
-    if (reportSubject === "" && viewedId !== "" && viewedId !== user?.id) setReportSubject(viewedId);
+    // Le rapport reprend la sélection de la page : la personne consultée, sinon la synthèse globale.
+    if (viewedId !== "" && viewedId !== user?.id) {
+      setReportScope("individual");
+      setReportSubject(viewedId);
+    } else {
+      setReportScope("global");
+    }
     setReportOpen(true);
   }
 
@@ -395,6 +401,9 @@ export default function FeedforwardPanel() {
               {campaign?.feedforward_participants?.length
                 ? t("feedforward.report.scopeSome", { count: campaign.feedforward_participants.length })
                 : t("feedforward.report.scopeAll")}
+            </Alert>
+            <Alert severity="info" icon={false} sx={{ py: 0.25 }}>
+              {t("feedforward.report.pageFilters")}
             </Alert>
             <RadioGroup value={reportScope} onChange={(e) => setReportScope(e.target.value as "global" | "individual")}>
               <FormControlLabel

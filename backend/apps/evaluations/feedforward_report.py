@@ -879,6 +879,20 @@ def build_global_report(company, campaign, prepared_for, data=None):
     action = ("Un exercice largement partagé, qui fait émerger un socle de forces commun et des leviers de progrès collectifs"
               if good_coverage else
               "Un exercice engagé, dont la couverture doit être complétée avant d'en tirer toutes les conclusions")
+    from .talent_reports import filters_page  # import local : talent_reports dépend de ce module
+
+    filters_page(b, [("Campagne", f"{escape(campaign.name)} (du {fr_date(campaign.start_date)} au {fr_date(campaign.effective_end_date)})"),
+                     ("Périmètre", "participants à la séance" if scoped else "toute l'entreprise"),
+                     ("Personnes", str(n_people))],
+                 "Indices de la période", ["Indice", "Valeur"],
+                 [["Contributions Round 1 (signées)", str(total)], ["Contributeurs", str(contributors)],
+                  ["Ont reçu au moins un regard", f"{covered1} ({fmt_pct(pct(covered1, n_people))})"],
+                  ["Ont reçu au moins trois regards", f"{covered3} ({fmt_pct(pct(covered3, n_people))})"],
+                  ["Regards par personne (moyenne)", fmt_num(avg)],
+                  ["Regards responsable · pairs · collaborateurs", f"{relations.get('MANAGER', 0)} · {relations.get('PEER', 0)} · {relations.get('REPORT', 0)}"],
+                  ["Engagements de soutien", str(len(commitments))], ["Round 2 complété", f"{round2_done} sur {n_people}"]],
+                 [110 * mm, 60 * mm])
+
     b.h1("Synthèse exécutive", action)
     b.kpis([
         (str(total), "contributions Round 1, toutes signées"),
@@ -1320,6 +1334,19 @@ def build_individual_report(company, campaign, subject, prepared_for, data=None)
         action = f"Un point d'appui reconnu : {strengths[0][0].label.lower()}"
     else:
         action = "Ce que vos collègues voient en vous, en un coup d'œil"
+    from .talent_reports import filters_page  # import local : talent_reports dépend de ce module
+
+    filters_page(b, [("Personne", person + (f", {escape(subject.position)}" if subject.position else "")),
+                     ("Équipe", escape(team) or "—"),
+                     ("Campagne", f"{escape(campaign.name)} (du {fr_date(campaign.start_date)} au {fr_date(campaign.effective_end_date)})")],
+                 "Indices de la période", ["Indice", "Valeur"],
+                 [["Contributions reçues (signées)", str(n)],
+                  ["Regards responsable · pairs · collaborateurs", f"{rel.get('MANAGER', 0)} · {rel.get('PEER', 0)} · {rel.get('REPORT', 0)}"],
+                  ["Engagements de soutien reçus", str(len(commitments))], ["Contributions citant une réalisation", str(len(achievements))],
+                  ["Round 2", "complété" if data.round2.get(subject.id) else "à faire"]],
+                 [110 * mm, 60 * mm],
+                 people=[(subject, name_of(subject), subject.position, None)], people_title="La personne")
+
     b.h1("Synthèse", action)
     b.kpis([
         (str(n), "contributions reçues, toutes signées"),

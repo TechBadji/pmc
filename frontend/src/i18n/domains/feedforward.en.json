@@ -124,6 +124,7 @@
       "cancel": "Cancel",
       "done": "The report “{{file}}” has been downloaded.",
       "failed": "The report could not be generated. Try again in a moment.",
+      "pageFilters": "The report follows the page filters (campaign, person viewed); they are recalled at the top of the document, with the period's indices.",
       "scopeSome_one": "Scope: the session participant designated by the consultant; percentages are computed on them.",
       "scopeSome_other": "Scope: the {{count}} session participants designated by the consultant; percentages are computed on them.",
       "scopeAll": "Scope: the whole company."
