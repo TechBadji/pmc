@@ -21,7 +21,8 @@
     "logs": "Logs",
     "cohesionSurvey": "My view on my division",
     "cohesionSurveyOrg": "My view on my organisation",
-    "myStrengths": "Strengths and weaknesses"
+    "myStrengths": "Strengths and weaknesses",
+    "sessions": "Open sessions"
   },
   "common": {
     "logout": "Log out",

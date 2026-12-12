@@ -20,14 +20,21 @@ BLOCKED_MESSAGE = "Votre compte a été bloqué par votre administrateur."
 SUSPENDED_MESSAGE = "Votre entreprise a été suspendue par l'administrateur de la plateforme."
 
 
-def revoke_sessions(users):
+def revoke_sessions(users, reason=None, by=None, keep_session_key=None):
     """Ferme toutes les sessions ouvertes des comptes donnés (queryset, liste
-    d'objets ou d'identifiants). Renvoie le nombre de comptes touchés."""
+    d'objets ou d'identifiants) : sessions web et jetons JWT. `reason` : motif
+    affiché à la personne déconnectée (UserSession.Reason) ; `keep_session_key`
+    : session web à garder ouverte (celle qui change son mot de passe).
+    Renvoie le nombre de comptes touchés."""
+    from .models import UserSession
+    from .session_registry import mark_revoked
+
     ids = _ids(users)
     if not ids:
         return 0
     now = timezone.now()
     User.objects.filter(id__in=ids).update(sessions_revoked_at=now)
+    mark_revoked(ids, reason or UserSession.Reason.SECURITY, by=by, keep_key=keep_session_key)
     outstanding = OutstandingToken.objects.filter(user_id__in=ids, expires_at__gt=now).exclude(
         blacklistedtoken__isnull=False
     )

@@ -231,11 +231,17 @@ class ChangePasswordView(APIView):
         # Toutes les sessions sont fermées (autres appareils compris) ; celle-ci
         # reste ouverte : session web re-signée, ou nouvelle paire de jetons.
         user = request.user
-        revoke_sessions([user])
+        from .models import UserSession
+
+        current_key = request.session.session_key if request.auth is None else None
+        revoke_sessions([user], reason=UserSession.Reason.USER, keep_session_key=current_key)
         log_event(user, "auth.sessions_revoked", "a fermé ses autres sessions en changeant son mot de passe.")
         if request.auth is None:
             user.refresh_from_db(fields=["sessions_revoked_at"])
             update_session_auth_hash(request._request, user)
+            # La clé de session vient d'être renouvelée : la ligne « Mes
+            # appareils » de cet appareil la suit.
+            UserSession.objects.filter(session_key=current_key).update(session_key=request.session.session_key)
             request.session[web_sessions.AUTH_AT] = user.sessions_revoked_at.timestamp()
             return Response({"detail": "Mot de passe mis à jour."})
         return Response({"detail": "Mot de passe mis à jour.", **issue_tokens(user)})

@@ -20,6 +20,7 @@ export interface NavItem {
     | "event"
     | "insights"
     | "online"
+    | "devices"
     | "archive"
     | "image"
     | "visibility";
@@ -39,6 +40,7 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     { labelKey: "nav.passwordRequests", path: "/password-requests", icon: "lockReset" },
     { labelKey: "nav.logs", path: "/logs", icon: "history" },
     { labelKey: "nav.presence", path: "/presence", icon: "online" },
+    { labelKey: "nav.sessions", path: "/sessions", icon: "devices" },
     { labelKey: "nav.reportArchives", path: "/reports", icon: "archive" },
   ],
   COMPANY_ADMIN: [

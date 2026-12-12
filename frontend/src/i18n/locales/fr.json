@@ -21,7 +21,8 @@
     "performances": "Performance ID",
     "cohesionSurvey": "Mon avis sur ma direction",
     "cohesionSurveyOrg": "Mon avis sur mon organisation",
-    "myStrengths": "Forces et faiblesses"
+    "myStrengths": "Forces et faiblesses",
+    "sessions": "Sessions ouvertes"
   },
   "common": {
     "logout": "Déconnexion",

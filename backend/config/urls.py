@@ -9,6 +9,8 @@ from django.views.static import serve as serve_static
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenRefreshView
 
+from apps.core import session_views
+
 from apps.actionplans.views import ActionPlanViewSet
 from apps.core.views import (
     AuditLogViewSet,
@@ -99,6 +101,14 @@ urlpatterns = [
     path("api/auth/csrf/", CsrfView.as_view(), name="csrf"),
     path("api/auth/session/", SessionStateView.as_view(), name="session"),
     path("api/auth/session/refresh/", SessionRefreshView.as_view(), name="session_refresh"),
+    path("api/auth/sessions/", session_views.MySessionsView.as_view(), name="my_sessions"),
+    path("api/auth/sessions/revoke-others/", session_views.RevokeOtherSessionsView.as_view(), name="my_sessions_revoke_others"),
+    path("api/auth/sessions/<int:pk>/", session_views.MySessionDetailView.as_view(), name="my_session"),
+    path("api/admin/sessions/", session_views.AdminSessionsView.as_view(), name="admin_sessions"),
+    path("api/admin/sessions/revoke/", session_views.AdminRevokeSessionsView.as_view(), name="admin_sessions_revoke"),
+    path("api/admin/sessions/limit/", session_views.AdminSessionLimitView.as_view(), name="admin_sessions_limit"),
+    path("api/admin/sessions/<int:pk>/", session_views.AdminSessionDetailView.as_view(), name="admin_session"),
+    path("api/admin/login-lockouts/", session_views.AdminLoginLockoutsView.as_view(), name="admin_login_lockouts"),
     path("api/auth/me/", MeView.as_view(), name="me"),
     path("api/auth/change-password/", ChangePasswordView.as_view(), name="change_password"),
     path("api/auth/forgot-password/", ForgotPasswordView.as_view(), name="forgot_password"),

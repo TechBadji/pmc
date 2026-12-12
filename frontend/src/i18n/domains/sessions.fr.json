@@ -1,0 +1,71 @@
+{
+  "sessions": {
+    "mine": {
+      "title": "Mes appareils connectés",
+      "subtitle": "Chaque navigateur où votre compte est ouvert. Fermez une session que vous ne reconnaissez pas : elle sera déconnectée immédiatement.",
+      "limit_one": "Votre entreprise autorise {{count}} session ouverte à la fois : une nouvelle connexion ferme la plus ancienne.",
+      "limit_other": "Votre entreprise autorise {{count}} sessions ouvertes à la fois : une nouvelle connexion ferme la plus ancienne.",
+      "thisDevice": "Cet appareil",
+      "close": "Fermer",
+      "closeOthers": "Déconnecter les autres appareils",
+      "none": "Aucune autre session ouverte.",
+      "loadFailed": "La liste de vos appareils n'a pas pu être chargée. Actualisez la page pour réessayer.",
+      "confirmOne": "Fermer la session « {{device}} » ? Elle sera déconnectée immédiatement.",
+      "confirmOthers_one": "Fermer votre autre session ouverte ? Elle sera déconnectée immédiatement.",
+      "confirmOthers_other": "Fermer vos {{count}} autres sessions ouvertes ? Elles seront déconnectées immédiatement.",
+      "closed": "Session fermée.",
+      "closedOthers_one": "{{count}} session fermée.",
+      "closedOthers_other": "{{count}} sessions fermées.",
+      "legacy": "Vous êtes connecté avec l'ancienne méthode : reconnectez-vous pour voir et gérer vos appareils."
+    },
+    "cols": {
+      "device": "Appareil",
+      "where": "Adresse",
+      "opened": "Ouverte le",
+      "lastSeen": "Dernière activité",
+      "account": "Compte",
+      "company": "Entreprise",
+      "actions": "Action"
+    },
+    "admin": {
+      "title": "Sessions ouvertes",
+      "subtitle": "Appareils connectés par compte. Une session fermée ici est déconnectée immédiatement, et la personne lit qu'un administrateur l'a fermée.",
+      "people": "Personnes connectées",
+      "sessions": "Sessions ouvertes",
+      "allCompanies": "Toutes les entreprises",
+      "refresh": "Actualiser",
+      "disconnectCompany": "Déconnecter cette entreprise",
+      "disconnectAll": "Déconnecter toute la plateforme",
+      "confirmCompany": "Déconnecter tous les comptes de « {{name}} » ? Chacun devra se reconnecter ; rien d'autre ne change (comptes, mots de passe, données).",
+      "confirmAll": "Déconnecter tous les comptes de la plateforme, sauf le vôtre ? Chacun devra se reconnecter ; rien d'autre ne change.",
+      "disconnected_one": "{{count}} compte déconnecté.",
+      "disconnected_other": "{{count}} comptes déconnectés.",
+      "confirmClose": "Fermer la session « {{device}} » de {{account}} ? Elle sera déconnectée immédiatement.",
+      "none": "Aucune session ouverte pour ce choix.",
+      "loadFailed": "Les sessions n'ont pas pu être chargées. Actualisez pour réessayer.",
+      "limitTitle": "Sessions simultanées par compte",
+      "limitHelp": "Vide : valeur de la plateforme ({{count}}). 0 : sans limite (comptes de démonstration partagés). Au-delà, les sessions les plus anciennes sont fermées.",
+      "limitLabel": "Nombre maximal",
+      "limitSave": "Enregistrer",
+      "limitPlatform": "Valeur de la plateforme ({{count}})",
+      "limitUnlimited": "Sans limite",
+      "limitSaved": "Limite enregistrée.",
+      "limitSavedClosed": "Limite enregistrée : {{count}} session(s) en trop fermée(s).",
+      "limitInvalid": "Indiquez un nombre entier de 0 (sans limite) à 20, ou laissez vide pour la valeur de la plateforme.",
+      "lockTitle": "Identifiants verrouillés",
+      "lockHelp": "Après {{attempts}} mots de passe erronés, un identifiant est bloqué {{minutes}} minutes. Déverrouillez-le si la personne a retrouvé son mot de passe.",
+      "lockNone": "Aucun identifiant verrouillé.",
+      "lockIdentifier": "Identifiant",
+      "lockFailures": "Échecs",
+      "lockUntil": "Jusqu'à",
+      "unlock": "Déverrouiller",
+      "unlocked": "Identifiant « {{identifier}} » déverrouillé.",
+      "adminOnly": "Cette page est réservée au super administrateur."
+    },
+    "confirm": {
+      "cancel": "Annuler",
+      "ok": "Confirmer"
+    },
+    "actionFailed": "L'action n'a pas abouti."
+  }
+}

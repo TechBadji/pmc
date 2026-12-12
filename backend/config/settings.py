@@ -296,6 +296,13 @@ SESSION_SAVE_EVERY_REQUEST = False
 SESSION_IDLE_TIMEOUT = int(os.getenv("SESSION_IDLE_TIMEOUT", "1800"))         # 30 min
 SESSION_ABSOLUTE_TIMEOUT = int(os.getenv("SESSION_ABSOLUTE_TIMEOUT", "36000"))  # 10 h
 SESSION_ACTIVITY_WRITE_INTERVAL = 60  # au plus une écriture par minute
+# Sessions web simultanées par compte (0 : sans limite), surchargé par
+# entreprise (Company.max_sessions_per_user). Au-delà, les plus anciennes
+# sont fermées.
+SESSION_MAX_CONCURRENT = int(os.getenv("SESSION_MAX_CONCURRENT", "3"))
+# Conservation des événements de connexion du journal (loi 2008-12 : pas
+# plus que nécessaire). Purgés par `manage.py cleanup_sessions`.
+AUTH_LOG_RETENTION_DAYS = int(os.getenv("AUTH_LOG_RETENTION_DAYS", "365"))
 # Durée de conservation côté serveur d'une session sans « se souvenir de moi »
 # (cookie effacé à la fermeture du navigateur) : jamais plus que la durée absolue.
 SESSION_COOKIE_AGE = SESSION_ABSOLUTE_TIMEOUT

@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 
-from .models import AuditLog, Company, Department, PasswordResetRequest, User
+from .models import AuditLog, Company, Department, PasswordResetRequest, User, UserSession
 
 
 @admin.register(Company)
@@ -56,3 +56,21 @@ class AuditLogAdmin(admin.ModelAdmin):
     list_filter = ("action", "company_name")
     search_fields = ("actor_name", "description", "company_name")
     ordering = ("-created_at",)
+
+
+@admin.register(UserSession)
+class UserSessionAdmin(admin.ModelAdmin):
+    """Consultation seule : la fermeture d'une session passe par l'écran
+    « Sessions ouvertes » du super administrateur, qui la retire aussi du
+    stockage des sessions."""
+
+    list_display = ("user", "company_name", "device", "ip_address", "created_at", "last_seen", "revoked_at", "revoke_reason")
+    list_filter = ("company_name", "revoke_reason")
+    search_fields = ("user__email", "user__generated_login", "ip_address")
+    readonly_fields = [f.name for f in UserSession._meta.fields]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False

@@ -128,9 +128,27 @@ python manage.py revoke_sessions --all            # toute la plateforme
 Les comptes, mots de passe et données ne changent pas : chacun doit
 seulement se reconnecter. L'opération est inscrite au journal.
 
+## Phase 2 : appareils et administration
+
+Chaque session web ouverte est inscrite dans `UserSession` (appareil, adresse,
+ouverture, dernière activité). Une session fermée garde sa ligne, avec la raison
+(`USER`, `ADMIN`, `LIMIT`, `SECURITY`) : l'appareil fermé lit un message qui la dit.
+
+- Profil → « Mes appareils connectés » : fermer un appareil ou tous les autres
+  (`/api/auth/sessions/`, `/api/auth/sessions/revoke-others/`).
+- Super admin → « Sessions ouvertes » (`/sessions`) : liste, fermeture unitaire,
+  par entreprise ou de toute la plateforme (sauf soi), limite de sessions
+  simultanées par entreprise (0 = illimité, vide = `SESSION_MAX_CONCURRENT`),
+  identifiants verrouillés à débloquer.
+- Au-delà de la limite, la plus ancienne session est fermée (raison `LIMIT`).
+  Les entreprises existantes ont été mises en illimité par la migration 0026.
+- Changer son mot de passe ferme les autres appareils et garde celui-ci.
+- `cleanup_sessions` (lancé à chaque démarrage) purge les sessions expirées,
+  les lignes anciennes, les échecs de connexion de plus d'un jour et les
+  journaux `auth.*` au-delà de `AUTH_LOG_RETENTION_DAYS`.
+
 ## Points restants
 
-- Phase 2 : liste des sessions par appareil, révocation unitaire et « déconnecter les autres ».
 - Phase 3 : avertissement 2 min avant expiration, synchronisation entre onglets, brouillons des formulaires longs.
 - Phase 4 : politique de session par entreprise et par rôle ; retrait du JWT et de simplejwt.
 - Avant la production réelle : retirer `TWO_FACTOR_DEV_CODE`, revoir `LOGIN_RATE`.

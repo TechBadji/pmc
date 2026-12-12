@@ -1,0 +1,71 @@
+{
+  "sessions": {
+    "mine": {
+      "title": "My signed-in devices",
+      "subtitle": "Every browser where your account is open. Close a session you don't recognise: it is signed out immediately.",
+      "limit_one": "Your company allows {{count}} open session at a time: a new sign-in closes the oldest one.",
+      "limit_other": "Your company allows {{count}} open sessions at a time: a new sign-in closes the oldest one.",
+      "thisDevice": "This device",
+      "close": "Close",
+      "closeOthers": "Sign out other devices",
+      "none": "No other open session.",
+      "loadFailed": "Your devices could not be loaded. Refresh the page to try again.",
+      "confirmOne": "Close the “{{device}}” session? It will be signed out immediately.",
+      "confirmOthers_one": "Close your other open session? It will be signed out immediately.",
+      "confirmOthers_other": "Close your {{count}} other open sessions? They will be signed out immediately.",
+      "closed": "Session closed.",
+      "closedOthers_one": "{{count}} session closed.",
+      "closedOthers_other": "{{count}} sessions closed.",
+      "legacy": "You are signed in with the previous method: sign in again to see and manage your devices."
+    },
+    "cols": {
+      "device": "Device",
+      "where": "Address",
+      "opened": "Opened",
+      "lastSeen": "Last activity",
+      "account": "Account",
+      "company": "Company",
+      "actions": "Action"
+    },
+    "admin": {
+      "title": "Open sessions",
+      "subtitle": "Signed-in devices per account. A session closed here is signed out immediately, and the person reads that an administrator closed it.",
+      "people": "People signed in",
+      "sessions": "Open sessions",
+      "allCompanies": "All companies",
+      "refresh": "Refresh",
+      "disconnectCompany": "Sign out this company",
+      "disconnectAll": "Sign out the whole platform",
+      "confirmCompany": "Sign out every account of “{{name}}”? Everyone will have to sign in again; nothing else changes (accounts, passwords, data).",
+      "confirmAll": "Sign out every account on the platform except yours? Everyone will have to sign in again; nothing else changes.",
+      "disconnected_one": "{{count}} account signed out.",
+      "disconnected_other": "{{count}} accounts signed out.",
+      "confirmClose": "Close the “{{device}}” session of {{account}}? It will be signed out immediately.",
+      "none": "No open session for this selection.",
+      "loadFailed": "Sessions could not be loaded. Refresh to try again.",
+      "limitTitle": "Simultaneous sessions per account",
+      "limitHelp": "Empty: platform value ({{count}}). 0: no limit (shared demo accounts). Beyond it, the oldest sessions are closed.",
+      "limitLabel": "Maximum",
+      "limitSave": "Save",
+      "limitPlatform": "Platform value ({{count}})",
+      "limitUnlimited": "No limit",
+      "limitSaved": "Limit saved.",
+      "limitSavedClosed": "Limit saved: {{count}} extra session(s) closed.",
+      "limitInvalid": "Enter a whole number from 0 (no limit) to 20, or leave empty for the platform value.",
+      "lockTitle": "Locked identifiers",
+      "lockHelp": "After {{attempts}} wrong passwords, an identifier is locked for {{minutes}} minutes. Unlock it if the person has found their password.",
+      "lockNone": "No locked identifier.",
+      "lockIdentifier": "Identifier",
+      "lockFailures": "Failures",
+      "lockUntil": "Until",
+      "unlock": "Unlock",
+      "unlocked": "Identifier “{{identifier}}” unlocked.",
+      "adminOnly": "This page is reserved for the super administrator."
+    },
+    "confirm": {
+      "cancel": "Cancel",
+      "ok": "Confirm"
+    },
+    "actionFailed": "The action did not go through."
+  }
+}

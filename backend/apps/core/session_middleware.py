@@ -19,7 +19,7 @@ from django.contrib.auth.models import AnonymousUser
 from django.contrib.auth import BACKEND_SESSION_KEY, SESSION_KEY, logout
 from django.http import JsonResponse
 
-from . import web_sessions
+from . import session_registry, web_sessions
 from .models import User
 
 
@@ -28,14 +28,26 @@ class SessionTimeoutMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
-        ended = self._check(request)
+        cookie_key = request.COOKIES.get(settings.SESSION_COOKIE_NAME)
+        ended = self._check(request, cookie_key)
         if ended and request.path.startswith("/api/"):
-            return JsonResponse({"code": ended, "detail": web_sessions.MESSAGES[ended]}, status=401)
+            # Session fermée par un tiers (autre appareil, administrateur,
+            # limite de sessions) : son motif précis, noté dans le registre.
+            detail = (ended == "session_revoked" and session_registry.message_for(cookie_key)) or web_sessions.MESSAGES[ended]
+            response = JsonResponse({"code": ended, "detail": detail}, status=401)
+            # Le cookie mort est effacé : le motif n'est annoncé qu'une fois.
+            response.delete_cookie(settings.SESSION_COOKIE_NAME, samesite=settings.SESSION_COOKIE_SAMESITE)
+            return response
         return self.get_response(request)
 
-    def _check(self, request):
+    def _check(self, request, cookie_key):
         session = getattr(request, "session", None)
-        if session is None or SESSION_KEY not in session:
+        if session is None:
+            return None
+        if SESSION_KEY not in session:
+            # Cookie d'une session retirée du stockage par un tiers.
+            if cookie_key and not web_sessions.has_bearer(request) and session_registry.message_for(cookie_key):
+                return "session_revoked"
             return None
         if web_sessions.has_bearer(request):
             # Requête JWT : la session n'y sert jamais, quel que soit le

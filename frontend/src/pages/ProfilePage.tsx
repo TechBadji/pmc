@@ -16,6 +16,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import PageHeader from "@/components/layout/PageHeader";
+import MyDevicesCard from "@/components/sessions/MyDevicesCard";
 import { useNavigate } from "react-router-dom";
 import { apiClient } from "@/api/client";
 import { useAppDispatch, useAppSelector } from "@/app/hooks";
@@ -342,6 +343,7 @@ export default function ProfilePage() {
           </Stack>
         </Stack>
       </Paper>
+      <MyDevicesCard />
     </Stack>
   );
 }

@@ -101,6 +101,9 @@ def touch(request, force=False):
     if force or now - last >= settings.SESSION_ACTIVITY_WRITE_INTERVAL:
         session[LAST_ACTIVITY] = now
         apply_expiry(session, now)
+        from .session_registry import touch as touch_registry
+
+        touch_registry(session.session_key)
         return True
     return False
 

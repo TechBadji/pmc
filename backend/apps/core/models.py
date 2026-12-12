@@ -51,6 +51,12 @@ class Company(models.Model):
     # est envoyé à l'adresse e-mail du compte. Réglée par le super admin ;
     # ne s'applique jamais au super admin lui-même (sans entreprise).
     two_factor_enabled = models.BooleanField("Double authentification par e-mail", default=False)
+    # Sessions web ouvertes en même temps par un même compte. Vide : valeur
+    # de la plateforme (SESSION_MAX_CONCURRENT) ; 0 : sans limite (comptes
+    # de démonstration partagés par plusieurs personnes).
+    max_sessions_per_user = models.PositiveSmallIntegerField(
+        "Sessions simultanées par compte", null=True, blank=True
+    )
     admin_first_name = models.CharField("Prénom du CEO", max_length=150, blank=True)
     admin_last_name = models.CharField("Nom du CEO", max_length=150, blank=True)
     admin_user = models.OneToOneField(
@@ -389,6 +395,43 @@ class Presence(models.Model):
 
     def __str__(self):
         return f"{self.user} — {self.instance}"
+
+
+class UserSession(models.Model):
+    """Une session web ouverte (un appareil ou un navigateur connecté).
+    Créée à la connexion, supprimée à la déconnexion ; une session fermée par
+    un tiers (autre appareil, administrateur, limite de sessions) garde sa
+    ligne un temps, pour expliquer à son titulaire pourquoi il est déconnecté."""
+
+    class Reason(models.TextChoices):
+        USER = "user", "Fermée depuis un autre appareil"
+        ADMIN = "admin", "Fermée par un administrateur"
+        LIMIT = "limit", "Limite de sessions simultanées"
+        SECURITY = "security", "Mot de passe changé ou accès retiré"
+
+    user = models.ForeignKey("core.User", on_delete=models.CASCADE, related_name="web_sessions")
+    company_name = models.CharField("Entreprise", max_length=255, blank=True)
+    session_key = models.CharField("Clé de session", max_length=64, unique=True)
+    ip_address = models.GenericIPAddressField("Adresse IP", null=True, blank=True)
+    user_agent = models.CharField("Navigateur", max_length=300, blank=True)
+    device = models.CharField("Appareil", max_length=120, blank=True)
+    created_at = models.DateTimeField("Ouverte le", auto_now_add=True)
+    last_seen = models.DateTimeField("Dernière activité", db_index=True)
+    idle_timeout = models.PositiveIntegerField("Inactivité tolérée (s)", default=1800)
+    absolute_timeout = models.PositiveIntegerField("Durée maximale (s)", default=36000)
+    revoked_at = models.DateTimeField("Fermée le", null=True, blank=True)
+    revoke_reason = models.CharField("Motif", max_length=20, choices=Reason.choices, blank=True)
+    revoked_by = models.ForeignKey(
+        "core.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="+", verbose_name="Fermée par"
+    )
+
+    class Meta:
+        verbose_name = "Session web"
+        verbose_name_plural = "Sessions web"
+        ordering = ["-last_seen"]
+
+    def __str__(self):
+        return f"{self.user} — {self.device}"
 
 
 class LoginFailure(models.Model):

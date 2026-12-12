@@ -7,6 +7,7 @@ import HistoryOutlinedIcon from "@mui/icons-material/HistoryOutlined";
 import HubOutlinedIcon from "@mui/icons-material/HubOutlined";
 import InsightsOutlinedIcon from "@mui/icons-material/InsightsOutlined";
 import SensorsOutlinedIcon from "@mui/icons-material/SensorsOutlined";
+import DevicesOutlinedIcon from "@mui/icons-material/DevicesOutlined";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import FolderZipOutlinedIcon from "@mui/icons-material/FolderZipOutlined";
 import LockResetOutlinedIcon from "@mui/icons-material/LockResetOutlined";
@@ -77,6 +78,7 @@ const ICONS: Record<NavItem["icon"], React.ReactNode> = {
   lockReset: <LockResetOutlinedIcon />,
   history: <HistoryOutlinedIcon />,
   online: <SensorsOutlinedIcon />,
+  devices: <DevicesOutlinedIcon />,
   image: <ImageOutlinedIcon />,
   archive: <FolderZipOutlinedIcon />,
   visibility: <VisibilityOutlinedIcon />,
