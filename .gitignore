@@ -29,3 +29,5 @@ backups/
 # Export des variables Coolify : contient des secrets, jamais dans le dépôt
 envs.json
 ops/
+frontend/vitest.config.js
+frontend/vitest.config.d.ts
