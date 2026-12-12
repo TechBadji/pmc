@@ -22,10 +22,15 @@ export function presenceInstance(): string {
 
 /** Signale que cet onglet est ouvert et connecté. Silencieux : un échec passager n'a rien à annoncer. */
 export function pingPresence() {
-  return apiClient.post("/presence/", { instance: presenceInstance() }, { silent: true }).catch(() => undefined);
+  // Passif : un onglet laissé ouvert ne doit pas prolonger la session.
+  return apiClient
+    .post("/presence/", { instance: presenceInstance() }, { silent: true, headers: { "X-Session-Passive": "1" } })
+    .catch(() => undefined);
 }
 
 /** Retire cet onglet des connexions en cours, à la déconnexion. */
 export function leavePresence() {
-  return apiClient.delete("/presence/", { data: { instance: presenceInstance() }, silent: true }).catch(() => undefined);
+  return apiClient
+    .delete("/presence/", { data: { instance: presenceInstance() }, silent: true, headers: { "X-Session-Passive": "1" } })
+    .catch(() => undefined);
 }

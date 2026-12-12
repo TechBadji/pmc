@@ -19,6 +19,13 @@ from datetime import timedelta
 from django.conf import settings
 from rest_framework.exceptions import AuthenticationFailed as CredentialsRejected
 
+from django.contrib.auth import SESSION_KEY, logout as django_logout, update_session_auth_hash
+from django.middleware.csrf import get_token
+from django.utils.decorators import method_decorator
+from django.views.decorators.csrf import ensure_csrf_cookie
+from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
+
+from . import web_sessions
 from .audit import log_event
 from .auth_tokens import LogoutSerializer, issue_tokens, revoke_sessions
 from .middleware import client_ip
@@ -59,11 +66,28 @@ class PMCTokenObtainPairView(TokenObtainPairView):
     serializer_class = PMCTokenObtainPairSerializer
     throttle_scope = "login"
 
+    def get_serializer_context(self):
+        return {**super().get_serializer_context(), "session_mode": web_sessions.wants_session(self.request)}
+
     def post(self, request, *args, **kwargs):
         identifier = str(request.data.get("email") or "").strip().lower()[:255]
+        session_mode = web_sessions.wants_session(request)
+        if session_mode:
+            web_sessions.require_csrf(request)
         self._reject_if_locked(identifier)
         try:
-            response = super().post(request, *args, **kwargs)
+            serializer = self.get_serializer(data=request.data)
+            try:
+                serializer.is_valid(raise_exception=True)
+            except TokenError as e:
+                raise InvalidToken(e.args[0])
+            data = serializer.validated_data
+            if session_mode and not data.get("two_factor_required"):
+                # Client web : session par cookie HttpOnly, aucun jeton remis.
+                data = {"authenticated": True, **web_sessions.start_session(
+                    request, serializer.user, remember=request.data.get("remember_me") is True
+                )}
+            response = Response(data)
         except APIException as exc:
             # Seul un mot de passe erroné compte pour le verrouillage : pas un
             # compte bloqué ni une entreprise suspendue.
@@ -131,6 +155,8 @@ class LoginCodeView(APIView):
         return challenge
 
     def post(self, request):
+        if web_sessions.wants_session(request):
+            web_sessions.require_csrf(request)
         challenge = self._challenge(request.data.get("challenge"))
         if request.data.get("action") == "resend":
             return self._resend(challenge)
@@ -156,9 +182,13 @@ class LoginCodeView(APIView):
         challenge.used = True
         challenge.save(update_fields=["used"])
         user = challenge.user
-        refresh = PMCTokenObtainPairSerializer.get_token(user)
         User.objects.filter(pk=user.pk).update(last_login=timezone.now())
         log_event(user, "auth.login_succeeded", f"s'est connecté(e) ({user.get_role_display()}) avec un code reçu par e-mail.")
+        if web_sessions.wants_session(request):
+            return Response({"authenticated": True, **web_sessions.start_session(
+                request, user, remember=request.data.get("remember_me") is True
+            )})
+        refresh = PMCTokenObtainPairSerializer.get_token(user)
         return Response({"access": str(refresh.access_token), "refresh": str(refresh)})
 
     def _resend(self, challenge):
@@ -199,10 +229,16 @@ class ChangePasswordView(APIView):
         serializer.is_valid(raise_exception=True)
         serializer.save()
         # Toutes les sessions sont fermées (autres appareils compris) ; celle-ci
-        # reçoit aussitôt une nouvelle paire de jetons pour rester ouverte.
-        revoke_sessions([request.user])
-        log_event(request.user, "auth.sessions_revoked", "a fermé ses autres sessions en changeant son mot de passe.")
-        return Response({"detail": "Mot de passe mis à jour.", **issue_tokens(request.user)})
+        # reste ouverte : session web re-signée, ou nouvelle paire de jetons.
+        user = request.user
+        revoke_sessions([user])
+        log_event(user, "auth.sessions_revoked", "a fermé ses autres sessions en changeant son mot de passe.")
+        if request.auth is None:
+            user.refresh_from_db(fields=["sessions_revoked_at"])
+            update_session_auth_hash(request._request, user)
+            request.session[web_sessions.AUTH_AT] = user.sessions_revoked_at.timestamp()
+            return Response({"detail": "Mot de passe mis à jour."})
+        return Response({"detail": "Mot de passe mis à jour.", **issue_tokens(user)})
 
 
 class LogoutView(APIView):
@@ -227,9 +263,49 @@ class LogoutView(APIView):
             except Exception:
                 # Jeton déjà expiré ou révoqué : la session est fermée de toute façon.
                 pass
+        # Session web : lue directement (DRF a déjà remplacé request.user par
+        # un anonyme, cette vue n'ayant aucune classe d'authentification).
+        session = request._request.session
+        if SESSION_KEY in session:
+            user = user or User.objects.filter(pk=session.get(SESSION_KEY)).first()
+            django_logout(request._request)
         if user is not None:
             log_event(user, "auth.logout", "s'est déconnecté(e).")
         return Response(status=204)
+
+
+@method_decorator(ensure_csrf_cookie, name="get")
+class CsrfView(APIView):
+    """Jeton CSRF à joindre (en-tête X-CSRFToken) aux écritures du client
+    web. Remis dans le corps : le cookie lui-même reste HttpOnly."""
+
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
+
+    def get(self, request):
+        return Response({"csrf_token": get_token(request._request)})
+
+
+class SessionStateView(APIView):
+    """État de la session : qui, jusqu'à quand. Lu avec `X-Session-Passive: 1`
+    par le front pour ne pas prolonger la session en la consultant."""
+
+    def get(self, request):
+        user = MeSerializer(request.user, context={"request": request}).data
+        if request.auth is not None:
+            return Response({"auth_mode": "jwt", "user": user})
+        return Response({**web_sessions.session_info(request._request), "user": user})
+
+
+class SessionRefreshView(APIView):
+    """« Rester connecté » : l'activité est notée tout de suite, sans attendre
+    la minute qui limite les écritures."""
+
+    def post(self, request):
+        if request.auth is not None:
+            return Response({"auth_mode": "jwt"})
+        web_sessions.touch(request._request, force=True)
+        return Response(web_sessions.session_info(request._request))
 
 
 class ForgotPasswordView(APIView):

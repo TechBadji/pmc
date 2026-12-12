@@ -53,6 +53,7 @@ import { UnsavedChangesProvider, type UnsavedGuard } from "@/app/unsavedChanges"
 import { logout } from "@/features/auth/authSlice";
 import { useDisplayScope } from "@/utils/displayScope";
 import { leavePresence, pingPresence, PRESENCE_PING_MS } from "@/utils/presence";
+import { useSessionActivity } from "@/utils/sessionActivity";
 import { NAV_BY_ROLE, type NavItem } from "./navConfig";
 
 const PENDING_RESET_POLL_MS = 20000;
@@ -94,6 +95,10 @@ export default function AppLayout() {
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const [pendingResetCount, setPendingResetCount] = useState(0);
   const canSeeResetRequests = user?.role === "COMPANY_ADMIN" || user?.role === "SUPER_ADMIN";
+
+  // Session : prolongée tant que l'utilisateur interagit (saisie longue sans
+  // enregistrement), jamais par un onglet laissé ouvert.
+  useSessionActivity(Boolean(user));
 
   // Présence : cet onglet se signale tant qu'il est ouvert et connecté (lu par
   // le super administrateur dans « Connexions »).
@@ -143,9 +148,12 @@ export default function AppLayout() {
       setPendingPath(LOGOUT_PATH);
       return;
     }
-    void leavePresence();
-    dispatch(logout());
-    navigate("/login", { replace: true });
+    // La présence est retirée avant de fermer la session : après, la requête
+    // serait refusée.
+    void leavePresence().finally(() => {
+      dispatch(logout());
+      navigate("/login", { replace: true });
+    });
   }
 
   // Le changement de page attend que le menu soit refermé : ces pages se
@@ -190,9 +198,10 @@ export default function AppLayout() {
   function goTo(path: string | null) {
     if (!path) return;
     if (path === LOGOUT_PATH) {
-      void leavePresence();
-      dispatch(logout());
-      navigate("/login", { replace: true });
+      void leavePresence().finally(() => {
+        dispatch(logout());
+        navigate("/login", { replace: true });
+      });
       return;
     }
     navigate(path);

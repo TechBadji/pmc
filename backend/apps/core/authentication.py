@@ -1,3 +1,5 @@
+from rest_framework import exceptions
+from rest_framework.authentication import SessionAuthentication
 from rest_framework_simplejwt.authentication import JWTAuthentication
 
 from .auth_tokens import check_user_token
@@ -34,3 +36,20 @@ class PMCJWTAuthentication(JWTAuthentication):
         if user is None:
             raise AuthenticationFailed("Compte introuvable. Reconnectez-vous.", code="user_not_found")
         return user
+
+
+class PMCSessionAuthentication(SessionAuthentication):
+    """Session Django (cookie HttpOnly) pour le client web. Le contrôle
+    d'expiration et de révocation est fait plus tôt, par
+    SessionTimeoutMiddleware ; ici, seul le refus CSRF reçoit un code et un
+    message que le front sait traiter (nouveau jeton, puis un seul nouvel
+    essai)."""
+
+    def enforce_csrf(self, request):
+        try:
+            super().enforce_csrf(request)
+        except exceptions.PermissionDenied:
+            raise exceptions.PermissionDenied(
+                "La vérification de sécurité de la page a expiré. Rechargez la page puis réessayez.",
+                code="csrf_failed",
+            )

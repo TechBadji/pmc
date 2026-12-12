@@ -64,6 +64,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "apps.core.session_middleware.SessionTimeoutMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "apps.core.middleware.CurrentRequestMiddleware",
@@ -139,8 +140,13 @@ MEDIA_ROOT = BASE_DIR / "media"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 REST_FRAMEWORK = {
+    # Cohabitation (phase 1) : le JWT d'abord, pour qu'une requête sans
+    # identification reçoive 401 (en-tête WWW-Authenticate) et non 403 ; il
+    # ne répond que si un en-tête Authorization est présent, sinon la session
+    # (cookie HttpOnly, CSRF exigé sur les écritures) prend le relais.
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "apps.core.authentication.PMCJWTAuthentication",
+        "apps.core.authentication.PMCSessionAuthentication",
     ),
     "DEFAULT_PERMISSION_CLASSES": (
         "rest_framework.permissions.IsAuthenticated",
@@ -228,7 +234,11 @@ TRUSTED_PROXY_CIDRS = [
     ).split(",") if c.strip()
 ]
 CSRF_TRUSTED_ORIGINS = [
-    o for o in os.getenv("CSRF_TRUSTED_ORIGINS", "").split(",") if o
+    o for o in os.getenv(
+        "CSRF_TRUSTED_ORIGINS",
+        # Développement : le serveur Vite relaie /api vers Django.
+        "http://localhost:3000,http://localhost:5173" if DEBUG else "",
+    ).split(",") if o
 ]
 
 # Durcissement hors développement (vérifié par `manage.py check --deploy`).
@@ -237,7 +247,6 @@ CSRF_TRUSTED_ORIGINS = [
 if not DEBUG:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
-    SESSION_COOKIE_HTTPONLY = True
     SECURE_HSTS_SECONDS = int(os.getenv("SECURE_HSTS_SECONDS", "31536000"))
     # Pas de sous-domaines ni de preload : d'autres services peuvent vivre
     # sous le même domaine parent.
@@ -251,3 +260,52 @@ if not DEBUG:
         "security.W005",  # HSTS sans sous-domaines : voulu
         "security.W021",  # HSTS sans preload : voulu
     ]
+
+# --- Cache et sessions ------------------------------------------------------
+# Redis partagé entre les processus du serveur (limites de tentatives exactes,
+# sessions). Sans REDIS_URL (tests, poste sans Docker) : cache en mémoire.
+REDIS_URL = os.getenv("REDIS_URL", "")
+if REDIS_URL:
+    CACHES = {
+        "default": {
+            "BACKEND": "django_redis.cache.RedisCache",
+            "LOCATION": REDIS_URL,
+            "KEY_PREFIX": "pmc",
+            "OPTIONS": {
+                "CLIENT_CLASS": "django_redis.client.DefaultClient",
+                # Redis indisponible : le cache se comporte comme vide au lieu
+                # de faire tomber chaque requête ; les sessions sont alors
+                # relues en base (moteur cached_db).
+                "IGNORE_EXCEPTIONS": True,
+                "SOCKET_CONNECT_TIMEOUT": 2,
+                "SOCKET_TIMEOUT": 2,
+            },
+        }
+    }
+    DJANGO_REDIS_IGNORE_EXCEPTIONS = True
+    DJANGO_REDIS_LOG_IGNORED_EXCEPTIONS = True
+else:
+    CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+
+# cached_db plutôt que cache pur : un redémarrage ou une purge de Redis ne
+# déconnecte personne, au prix d'une écriture en base à chaque sauvegarde de
+# la session — limitée à une par minute et par session active (voir
+# apps/core/session_middleware.py).
+SESSION_ENGINE = "django.contrib.sessions.backends.cached_db"
+SESSION_SAVE_EVERY_REQUEST = False
+SESSION_IDLE_TIMEOUT = int(os.getenv("SESSION_IDLE_TIMEOUT", "1800"))         # 30 min
+SESSION_ABSOLUTE_TIMEOUT = int(os.getenv("SESSION_ABSOLUTE_TIMEOUT", "36000"))  # 10 h
+SESSION_ACTIVITY_WRITE_INTERVAL = 60  # au plus une écriture par minute
+# Durée de conservation côté serveur d'une session sans « se souvenir de moi »
+# (cookie effacé à la fermeture du navigateur) : jamais plus que la durée absolue.
+SESSION_COOKIE_AGE = SESSION_ABSOLUTE_TIMEOUT
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_SAMESITE = "Lax"
+# Le jeton CSRF est remis au front par GET /api/auth/csrf/ (corps JSON) : le
+# cookie n'a pas besoin d'être lisible en JavaScript.
+CSRF_COOKIE_HTTPONLY = True
+# Préfixe __Host- en production (cookie lié à l'hôte exact, Secure, Path=/,
+# sans Domain) ; noms simples en développement HTTP, où ce préfixe est refusé.
+SESSION_COOKIE_NAME = os.getenv("SESSION_COOKIE_NAME", "sessionid" if DEBUG else "__Host-sessionid")
+CSRF_COOKIE_NAME = os.getenv("CSRF_COOKIE_NAME", "csrftoken" if DEBUG else "__Host-csrftoken")

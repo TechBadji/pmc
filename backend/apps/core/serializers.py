@@ -2,7 +2,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.db.models import Q
 from rest_framework import serializers
 from rest_framework.validators import UniqueValidator
-from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer, TokenObtainSerializer
 
 from . import branding as company_branding
 from . import two_factor
@@ -526,7 +526,11 @@ class PMCTokenObtainPairSerializer(TokenObtainPairSerializer):
 
     def validate(self, attrs):
         self._reject_blocked_account(attrs)
-        data = super().validate(attrs)
+        if self.context.get("session_mode"):
+            # Session web : on authentifie sans fabriquer de jeton.
+            data = TokenObtainSerializer.validate(self, attrs)
+        else:
+            data = super().validate(attrs)
         company = self.user.company
         if company is not None and not company.is_active:
             raise serializers.ValidationError(

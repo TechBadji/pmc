@@ -23,6 +23,9 @@ from apps.core.views import (
     LoginCodeView,
     PMCTokenObtainPairView,
     LogoutView,
+    CsrfView,
+    SessionStateView,
+    SessionRefreshView,
     UserViewSet,
 )
 from apps.core.settings_views import (
@@ -93,6 +96,9 @@ urlpatterns = [
     path("api/auth/login/code/", LoginCodeView.as_view(), name="login_code"),
     path("api/auth/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
     path("api/auth/logout/", LogoutView.as_view(), name="logout"),
+    path("api/auth/csrf/", CsrfView.as_view(), name="csrf"),
+    path("api/auth/session/", SessionStateView.as_view(), name="session"),
+    path("api/auth/session/refresh/", SessionRefreshView.as_view(), name="session_refresh"),
     path("api/auth/me/", MeView.as_view(), name="me"),
     path("api/auth/change-password/", ChangePasswordView.as_view(), name="change_password"),
     path("api/auth/forgot-password/", ForgotPasswordView.as_view(), name="forgot_password"),

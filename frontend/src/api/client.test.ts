@@ -1,8 +1,8 @@
 import axios, { type AxiosAdapter, type InternalAxiosRequestConfig } from "axios";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { apiClient, notifyServerLogout, SESSION_EXPIRED_KEY, tokenStorage } from "./client";
+import { apiClient, markSignedIn, notifyServerLogout, SESSION_EXPIRED_KEY, setCsrfToken, tokenStorage } from "./client";
 
-type Call = { url: string; method: string; auth?: string; body?: unknown };
+type Call = { url: string; method: string; auth?: string; csrf?: string; body?: unknown };
 
 /** Transport factice : chaque requête est notée, la réponse vient de `route`. */
 function fakeTransport(route: (call: Call) => { status: number; data?: unknown }) {
@@ -12,6 +12,7 @@ function fakeTransport(route: (call: Call) => { status: number; data?: unknown }
       url: `${config.baseURL ?? ""}${config.url ?? ""}`,
       method: (config.method ?? "get").toLowerCase(),
       auth: config.headers?.Authorization as string | undefined,
+      csrf: config.headers?.["X-CSRFToken"] as string | undefined,
       body: typeof config.data === "string" ? JSON.parse(config.data) : config.data,
     };
     calls.push(call);
@@ -33,6 +34,8 @@ beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
   assign.mockReset();
+  markSignedIn(false);
+  setCsrfToken(null);
   Object.defineProperty(window, "location", { value: { ...window.location, assign }, writable: true });
 });
 
@@ -40,7 +43,70 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("client HTTP — fin de session", () => {
+describe("client HTTP — session par cookie", () => {
+  it("joint le jeton CSRF aux écritures, après l'avoir demandé une fois", async () => {
+    const calls = fakeTransport(({ url }) =>
+      url === "/api/auth/csrf/" ? { status: 200, data: { csrf_token: "tok-1" } } : { status: 200, data: {} }
+    );
+
+    await apiClient.post("/teams/", { name: "A" });
+    await apiClient.patch("/teams/1/", { name: "B" });
+    await apiClient.get("/teams/");
+
+    expect(calls.map((c) => c.url)).toEqual(["/api/auth/csrf/", "/api/teams/", "/api/teams/1/", "/api/teams/"]);
+    expect(calls[1].csrf).toBe("tok-1");
+    expect(calls[2].csrf).toBe("tok-1");
+    expect(calls[3].csrf).toBeUndefined();
+  });
+
+  it("jeton CSRF refusé : nouveau jeton puis un seul nouvel essai", async () => {
+    setCsrfToken("perime");
+    let issued = 0;
+    const calls = fakeTransport(({ url, csrf }) => {
+      if (url === "/api/auth/csrf/") return { status: 200, data: { csrf_token: `neuf-${++issued}` } };
+      return csrf === "perime" || csrf === "neuf-2"
+        ? { status: 403, data: { code: "csrf_failed" } }
+        : { status: 200, data: { ok: true } };
+    });
+
+    const res = await apiClient.post("/teams/", {});
+
+    expect(res.data).toEqual({ ok: true });
+    expect(calls.map((c) => c.csrf)).toEqual(["perime", undefined, "neuf-1"]);
+  });
+
+  it("session fermée par le serveur : motif conservé, retour à la connexion", async () => {
+    markSignedIn(true);
+    const motif = "Votre session a expiré après une période d'inactivité. Reconnectez-vous pour continuer.";
+    const calls = fakeTransport(() => ({ status: 401, data: { code: "session_expired_idle", detail: motif } }));
+
+    await expect(apiClient.get("/teams/")).rejects.toBeTruthy();
+
+    expect(calls).toHaveLength(1); // aucun rafraîchissement JWT tenté
+    expect(sessionStorage.getItem(SESSION_EXPIRED_KEY)).toBe(motif);
+    expect(assign).toHaveBeenCalledWith("/login");
+  });
+
+  it("visiteur jamais connecté : pas de message d'expiration ni de redirection forcée", async () => {
+    fakeTransport(() => ({ status: 401, data: { code: "not_authenticated", detail: "Informations d'authentification non fournies." } }));
+
+    await expect(apiClient.get("/auth/me/")).rejects.toBeTruthy();
+
+    expect(sessionStorage.getItem(SESSION_EXPIRED_KEY)).toBeNull();
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it("onglet connecté qui perd sa session sans motif : message générique", async () => {
+    markSignedIn(true);
+    fakeTransport(() => ({ status: 401, data: { code: "not_authenticated" } }));
+
+    await expect(apiClient.get("/teams/")).rejects.toBeTruthy();
+
+    expect(sessionStorage.getItem(SESSION_EXPIRED_KEY)).toBe("1");
+  });
+});
+
+describe("client HTTP — anciens onglets (JWT, cohabitation)", () => {
   it("rafraîchit le jeton d'accès expiré puis rejoue la requête", async () => {
     tokenStorage.set("old-access", "refresh-1", false);
     const calls = fakeTransport(({ url, auth }) => {
@@ -89,11 +155,13 @@ describe("client HTTP — fin de session", () => {
   });
 
   it("un refus d'identifiants à la connexion ne déclenche ni rafraîchissement ni redirection", async () => {
-    const calls = fakeTransport(() => ({ status: 401, data: { code: "no_active_account" } }));
+    const calls = fakeTransport(({ url }) =>
+      url === "/api/auth/csrf/" ? { status: 200, data: { csrf_token: "t" } } : { status: 401, data: { code: "no_active_account" } }
+    );
 
     await expect(apiClient.post("/auth/login/", { email: "a", password: "b" })).rejects.toBeTruthy();
 
-    expect(calls).toHaveLength(1);
+    expect(calls.filter((c) => c.url !== "/api/auth/csrf/")).toHaveLength(1);
     expect(assign).not.toHaveBeenCalled();
   });
 

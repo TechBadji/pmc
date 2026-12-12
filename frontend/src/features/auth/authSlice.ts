@@ -1,6 +1,6 @@
 import { createAsyncThunk, createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import axios from "axios";
-import { apiClient, LAST_EMAIL_KEY, notifyServerLogout, tokenStorage } from "@/api/client";
+import { apiClient, LAST_EMAIL_KEY, markSignedIn, notifyServerLogout, setCsrfToken, tokenStorage } from "@/api/client";
 import type { Me } from "@/api/types";
 
 interface AuthState {
@@ -60,9 +60,17 @@ export interface LoginFailure {
   twoFactor?: TwoFactorPending;
 }
 
-/** Fin de connexion commune (mot de passe seul, ou après le code e-mail). */
-async function completeLogin(access: string, refresh: string, email: string, rememberMe: boolean): Promise<Me> {
-  tokenStorage.set(access, refresh, rememberMe);
+/** Le client web demande une session par cookie HttpOnly : aucun jeton n'est
+ * remis ni stocké. Sans cet en-tête, le serveur répond encore par des JWT
+ * (onglets ouverts avant la mise à jour). */
+const SESSION_MODE = { headers: { "X-Auth-Mode": "session" } };
+
+/** Fin de connexion commune (mot de passe seul, ou après le code e-mail) :
+ * session ouverte côté serveur, jeton CSRF renouvelé, anciens jetons effacés. */
+async function completeLogin(data: { csrf_token?: string }, email: string, rememberMe: boolean): Promise<Me> {
+  setCsrfToken(data.csrf_token);
+  tokenStorage.clear();
+  markSignedIn(true);
   if (rememberMe) {
     localStorage.setItem(LAST_EMAIL_KEY, email);
   } else {
@@ -108,7 +116,7 @@ export const login = createAsyncThunk<
 >("auth/login", async (payload, { rejectWithValue }) => {
   const { email, password, rememberMe } = payload;
   try {
-    const { data } = await apiClient.post("/auth/login/", { email, password });
+    const { data } = await apiClient.post("/auth/login/", { email, password, remember_me: rememberMe }, SESSION_MODE);
     if (data.two_factor_required) {
       return rejectWithValue({
         code: "two_factor",
@@ -123,7 +131,7 @@ export const login = createAsyncThunk<
         },
       });
     }
-    return await completeLogin(data.access, data.refresh, email, rememberMe);
+    return await completeLogin(data, email, rememberMe);
   } catch (err) {
     // 400/401 = identifiants refusés ; tout le reste (pas de réponse, 5xx) est
     // une panne, que l'utilisateur ne peut pas corriger en retapant son mot de passe.
@@ -138,8 +146,12 @@ export const verifyLoginCode = createAsyncThunk<Me, { code: string }, { state: {
     const pending = getState().auth.twoFactor;
     if (!pending) return rejectWithValue("expired");
     try {
-      const { data } = await apiClient.post("/auth/login/code/", { challenge: pending.challenge, code }, { silent: true });
-      return await completeLogin(data.access, data.refresh, pending.email, pending.rememberMe);
+      const { data } = await apiClient.post(
+        "/auth/login/code/",
+        { challenge: pending.challenge, code, remember_me: pending.rememberMe },
+        { silent: true, ...SESSION_MODE },
+      );
+      return await completeLogin(data, pending.email, pending.rememberMe);
     } catch (err) {
       if (axios.isAxiosError(err) && err.response) {
         const body = (err.response.data ?? {}) as Record<string, unknown>;
@@ -153,6 +165,7 @@ export const verifyLoginCode = createAsyncThunk<Me, { code: string }, { state: {
 
 export const fetchMe = createAsyncThunk("auth/fetchMe", async () => {
   const { data } = await apiClient.get<Me>("/auth/me/");
+  markSignedIn(true);
   return data;
 });
 

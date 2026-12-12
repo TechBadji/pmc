@@ -2,7 +2,6 @@ import { Box, CircularProgress } from "@mui/material";
 import { useEffect } from "react";
 import { Navigate, Outlet } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "@/app/hooks";
-import { tokenStorage } from "@/api/client";
 import { fetchMe } from "@/features/auth/authSlice";
 
 export default function ProtectedRoute() {
@@ -10,12 +9,12 @@ export default function ProtectedRoute() {
   const { user, status } = useAppSelector((s) => s.auth);
 
   useEffect(() => {
-    if (!user && status === "idle" && tokenStorage.access) {
+    // La session vit dans un cookie HttpOnly, invisible ici : c'est la
+    // réponse de /auth/me/ qui dit si l'on est connecté.
+    if (!user && status === "idle") {
       dispatch(fetchMe());
     }
   }, [user, status, dispatch]);
-
-  if (!tokenStorage.access) return <Navigate to="/login" replace />;
 
   if (!user && status !== "error") {
     return (
