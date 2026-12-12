@@ -33,7 +33,8 @@ const WATCH = "#D9822B";
 const BAD = "#C0392B";
 const NEUTRAL = "#7A7F87";
 
-function Tile(props: {
+/** Tuile d'indicateur : bandeau de couleur, chiffre, ligne d'explication. */
+export function Tile(props: {
   icon: ReactNode;
   label: string;
   value: string;

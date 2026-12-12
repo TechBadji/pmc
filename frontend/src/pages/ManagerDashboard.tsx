@@ -3,6 +3,7 @@ import RateReviewOutlinedIcon from "@mui/icons-material/RateReviewOutlined";
 import SupportOutlinedIcon from "@mui/icons-material/SupportOutlined";
 import TrendingUpOutlinedIcon from "@mui/icons-material/TrendingUpOutlined";
 import {
+  Box,
   Paper,
   Stack,
   Table,
@@ -21,8 +22,7 @@ import { apiClient } from "@/api/client";
 import { useAppSelector } from "@/app/hooks";
 import type { Department, Evaluation, Paginated, UserRecord } from "@/api/types";
 import LeadershipOverview from "@/components/LeadershipOverview";
-import StatCard from "@/components/StatCard";
-import ManagerTeamIndicators from "@/components/dashboard/ManagerTeamIndicators";
+import ManagerTeamIndicators, { Tile } from "@/components/dashboard/ManagerTeamIndicators";
 import { EXECUTIVE_BADGE_COLOR, performanceColors } from "@/theme";
 import { SUPPORT_THRESHOLD, average, lastEvaluationByUser, ratingForAltitude } from "@/utils/performance";
 
@@ -181,35 +181,43 @@ export default function ManagerDashboard() {
 
       {/* Quatre indicateurs chiffrés, du constat (évalués, performance) à
         * l'action (revue, accompagnement). */}
-      <Stack direction="row" spacing={2} flexWrap="wrap" useFlexGap>
-        <StatCard
+      <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)", lg: "repeat(4, 1fr)" } }}>
+        <Tile
+          icon={<InsightsOutlinedIcon fontSize="small" />}
           label={t("dashboard.companyAdmin.evaluatedMembers")}
-          value={evaluated.length}
+          value={String(evaluated.length)}
+          caption={t("dashboard.manager.kpi.evaluatedCaption", { total: directReports.length })}
           color="#B23FA0"
-          icon={<InsightsOutlinedIcon />}
           onClick={() => navigate("/evaluations")}
         />
-        <StatCard
+        <Tile
+          icon={<RateReviewOutlinedIcon fontSize="small" />}
           label={t("dashboard.manager.reviewTeam")}
-          value={directReports.length}
+          value={String(directReports.length)}
+          caption={t("dashboard.manager.kpi.reviewCaption")}
           color={EXECUTIVE_BADGE_COLOR}
-          icon={<RateReviewOutlinedIcon />}
           onClick={() => navigate("/directors-performance-review")}
         />
-        <StatCard
+        <Tile
+          icon={<TrendingUpOutlinedIcon fontSize="small" />}
           label={t("dashboard.manager.avgPerformance")}
           value={evaluated.length ? `${avgAltitude.toFixed(0)}%` : "—"}
-          color="#0ca30c"
-          icon={<TrendingUpOutlinedIcon />}
+          caption={
+            evaluated.length
+              ? t(`common.performance.${ratingForAltitude(avgAltitude)}`)
+              : t("dashboard.manager.kpi.noData")
+          }
+          color={evaluated.length ? performanceColors[ratingForAltitude(avgAltitude)] : "#0ca30c"}
         />
-        <StatCard
+        <Tile
+          icon={<SupportOutlinedIcon fontSize="small" />}
           label={t("dashboard.manager.toSupport")}
-          value={toSupport}
-          color={performanceColors.AVERAGE}
-          icon={<SupportOutlinedIcon />}
+          value={String(toSupport)}
+          caption={t("dashboard.manager.kpi.supportCaption", { threshold: SUPPORT_THRESHOLD })}
+          color={toSupport ? "#D9822B" : "#3F9142"}
           onClick={() => navigate("/action-plans?focus=support")}
         />
-      </Stack>
+      </Box>
 
       {/* Climat et engagement : les indicateurs des autres rubriques, lus pour l'équipe. */}
       <ManagerTeamIndicators

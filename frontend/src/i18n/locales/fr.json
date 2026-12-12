@@ -246,7 +246,10 @@
           "solid": "Solide",
           "improvable": "Perfectible",
           "fragile": "Fragile"
-        }
+        },
+        "evaluatedCaption": "sur {{total}} collaborateurs encadrés",
+        "reviewCaption": "Ouvrir la revue des performances",
+        "supportCaption": "Altitude sous {{threshold}} %"
       }
     }
   },
