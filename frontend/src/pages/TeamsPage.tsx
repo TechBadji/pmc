@@ -358,7 +358,14 @@ export default function TeamsPage() {
       )}
 
       {orderedDepartments.map((dept) => {
-        const teamMembers = members.filter((m) => m.department === dept.id);
+        // Le manager en tête de sa propre équipe, comme repère (ancienne liste
+        // du tableau de bord), même s'il n'est pas rattaché au département.
+        const headRecord =
+          user?.role === "MANAGER" && dept.manager === user.id ? members.find((m) => m.id === user.id) : undefined;
+        const teamMembers = [
+          ...(headRecord ? [headRecord] : []),
+          ...members.filter((m) => m.department === dept.id && m.id !== headRecord?.id),
+        ];
         const services = departments.filter((d) => d.parent === dept.id);
         return (
           // Côté manager, l'API ne renvoie que son propre département :
@@ -438,7 +445,7 @@ export default function TeamsPage() {
                           <Avatar src={m.avatar ?? undefined} sx={{ width: 32, height: 32, fontSize: 14, bgcolor: "primary.main" }}>
                             {(m.full_name || m.email).charAt(0).toUpperCase()}
                           </Avatar>
-                          <span>{m.full_name || "—"}</span>
+                          <span style={{ fontWeight: m.id === headRecord?.id ? 700 : 400 }}>{m.full_name || "—"}</span>
                         </Stack>
                       </TableCell>
                       <TableCell>{m.position}</TableCell>
