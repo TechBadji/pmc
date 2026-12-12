@@ -42,6 +42,8 @@ import InlineApiError from "@/components/feedback/InlineApiError";
 import ValidationSummary from "@/components/feedback/ValidationSummary";
 import { describeApiError, type ApiErrorInfo } from "@/utils/apiError";
 import { isBlank, useIssues } from "@/utils/validation";
+import { performanceColors } from "@/theme";
+import { lastEvaluationByUser, ratingForAltitude } from "@/utils/performance";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -92,6 +94,10 @@ export default function TeamsPage() {
   }
 
   useEffect(load, []);
+
+  // Dernière évaluation de chaque membre : reprise de l'ancien tableau du
+  // tableau de bord manager, fusionné ici (HSI, SSI, altitude, performance).
+  const lastByUser = useMemo(() => lastEvaluationByUser(evaluations), [evaluations]);
 
   // TAP/TPR/TOPR de l'équipe du manager (rubrique "Mon équipe") — dernière
   // évaluation connue de chaque membre, même définition que côté CEO.
@@ -400,6 +406,10 @@ export default function TeamsPage() {
                     <TableCell>{t("companies.name")}</TableCell>
                     <TableCell>{t("common.position")}</TableCell>
                     <TableCell align="right">{t("teams.age")}</TableCell>
+                    <TableCell align="right">HSI</TableCell>
+                    <TableCell align="right">SSI</TableCell>
+                    <TableCell align="right">{t("dashboard.manager.altitude")}</TableCell>
+                    <TableCell>{t("dashboard.companyAdmin.performance")}</TableCell>
                     <TableCell>{t("common.role")}</TableCell>
                     <TableCell>{t("common.email")}</TableCell>
                     <TableCell>{t("common.status")}</TableCell>
@@ -433,6 +443,40 @@ export default function TeamsPage() {
                       </TableCell>
                       <TableCell>{m.position}</TableCell>
                       <TableCell align="right">{m.age ?? "—"}</TableCell>
+                      {(() => {
+                        const ev = lastByUser.get(m.id);
+                        const rating = ev ? ratingForAltitude(Number(ev.altitude_percentage)) : null;
+                        return (
+                          <>
+                            <TableCell align="right">{ev?.hsi ?? "—"}</TableCell>
+                            <TableCell align="right">{ev?.ssi ?? "—"}</TableCell>
+                            <TableCell align="right">
+                              {ev && rating ? (
+                                <span style={{ color: performanceColors[rating], fontWeight: 600 }}>
+                                  {ev.altitude_percentage}%
+                                </span>
+                              ) : (
+                                "—"
+                              )}
+                            </TableCell>
+                            <TableCell>
+                              {ev ? (
+                                <Chip
+                                  size="small"
+                                  label={t(`common.performance.${ev.performance_rating}`)}
+                                  sx={{
+                                    bgcolor: performanceColors[ev.performance_rating] + "22",
+                                    color: performanceColors[ev.performance_rating],
+                                    fontWeight: 600,
+                                  }}
+                                />
+                              ) : (
+                                "—"
+                              )}
+                            </TableCell>
+                          </>
+                        );
+                      })()}
                       <TableCell>{t(`common.roles.${m.role}`)}</TableCell>
                       <TableCell>{m.email}</TableCell>
                       <TableCell>

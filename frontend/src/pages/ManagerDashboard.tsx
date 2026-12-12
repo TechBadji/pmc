@@ -3,7 +3,6 @@ import RateReviewOutlinedIcon from "@mui/icons-material/RateReviewOutlined";
 import SupportOutlinedIcon from "@mui/icons-material/SupportOutlined";
 import TrendingUpOutlinedIcon from "@mui/icons-material/TrendingUpOutlined";
 import {
-  Chip,
   Paper,
   Stack,
   Table,
@@ -27,8 +26,8 @@ import { EXECUTIVE_BADGE_COLOR, performanceColors } from "@/theme";
 import { SUPPORT_THRESHOLD, average, lastEvaluationByUser, ratingForAltitude } from "@/utils/performance";
 
 /** Tableau de bord du manager : même lecture que celui du CEO — organigramme,
- * indicateurs de tête, puis tableau détaillé cliquable — mais à l'échelle du
- * département. Les deux API appelées sont déjà restreintes côté serveur à
+ * indicateurs de tête — à l'échelle du
+ * département ; la liste des collaborateurs est dans « Mon équipe ». Les API appelées sont déjà restreintes côté serveur à
  * l'équipe du manager, la page ne peut donc rien montrer d'autre. */
 export default function ManagerDashboard() {
   const { t } = useTranslation();
@@ -211,80 +210,6 @@ export default function ManagerDashboard() {
         />
       </Stack>
 
-      <Paper elevation={0} sx={{ border: "1px solid", borderColor: "divider" }}>
-        <TableContainer>
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                <TableCell>{t("dashboard.manager.member")}</TableCell>
-                <TableCell>{t("common.position")}</TableCell>
-                <TableCell align="right">HSI</TableCell>
-                <TableCell align="right">SSI</TableCell>
-                <TableCell align="right">{t("dashboard.manager.altitude")}</TableCell>
-                <TableCell>{t("dashboard.companyAdmin.performance")}</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {rows.map(({ member, evaluation }) => {
-                // Ouvrir la fiche d'évaluation depuis la ligne, comme le CEO
-                // ouvre le détail d'un département depuis la sienne.
-                const open = evaluation ? () => navigate(`/evaluations/${evaluation.id}`) : undefined;
-                const rating = evaluation
-                  ? ratingForAltitude(Number(evaluation.altitude_percentage))
-                  : null;
-                return (
-                  <TableRow
-                    key={member.id}
-                    hover
-                    sx={{ cursor: open ? "pointer" : "default" }}
-                    onClick={open}
-                    tabIndex={open ? 0 : -1}
-                    role={open ? "button" : undefined}
-                    aria-label={member.full_name || member.email}
-                    onKeyDown={(e) => {
-                      if (open && (e.key === "Enter" || e.key === " ")) {
-                        e.preventDefault();
-                        open();
-                      }
-                    }}
-                  >
-                    <TableCell sx={{ fontWeight: member.id === user?.id ? 700 : 400 }}>
-                      {member.full_name || member.email}
-                    </TableCell>
-                    <TableCell>{member.position}</TableCell>
-                    <TableCell align="right">{evaluation?.hsi ?? "—"}</TableCell>
-                    <TableCell align="right">{evaluation?.ssi ?? "—"}</TableCell>
-                    <TableCell align="right">
-                      {evaluation && rating ? (
-                        <span style={{ color: performanceColors[rating], fontWeight: 600 }}>
-                          {evaluation.altitude_percentage}%
-                        </span>
-                      ) : (
-                        "—"
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      {evaluation ? (
-                        <Chip
-                          size="small"
-                          label={t(`common.performance.${evaluation.performance_rating}`)}
-                          sx={{
-                            bgcolor: performanceColors[evaluation.performance_rating] + "22",
-                            color: performanceColors[evaluation.performance_rating],
-                            fontWeight: 600,
-                          }}
-                        />
-                      ) : (
-                        "—"
-                      )}
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      </Paper>
     </Stack>
   );
 }
