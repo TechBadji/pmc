@@ -130,9 +130,16 @@ const CARD_W = 230;
 const GAP = 16;
 const PAD_X = 20;
 
+/** Colonnes du calque : une ligne si la place le permet, sinon autant que la largeur en tient. */
+function layout(count: number, available: number) {
+  const fit = Math.max(1, Math.floor((available - 2 * PAD_X - 2 + GAP) / (CARD_W + GAP)));
+  const cols = Math.max(1, Math.min(count, fit));
+  return { cols, width: Math.min(available, Math.max(420, cols * CARD_W + (cols - 1) * GAP + 2 * PAD_X + 2)) };
+}
+
 export default function ReportsCascade({ head, index, evaluations, anchorX, width }: {
   head: UserRecord; index: Map<number, UserRecord[]>; evaluations: Map<number, Evaluation>; anchorX: number;
-  /** Largeur disponible (celle de l'organigramme). */
+  /** Largeur de l'organigramme, pour centrer le calque sans en sortir quand il y tient. */
   width: number;
 }) {
   const { t } = useTranslation();
@@ -145,9 +152,9 @@ export default function ReportsCascade({ head, index, evaluations, anchorX, widt
   const gold = EXECUTIVE_BADGE_COLOR;
   // Le calque épouse ses cartes : sa largeur suit le nombre de rattachements
   // directs, centré sous le dirigeant et retenu par les bords de l'organigramme.
-  const cols = Math.max(direct.length, 1);
-  const panelW = Math.min(width, Math.max(420, cols * CARD_W + (cols - 1) * GAP + 2 * PAD_X + 2));
-  const left = Math.min(Math.max(anchorX - panelW / 2, 0), width - panelW);
+  // Jamais rogné : il peut déborder de l'organigramme, et passe à la ligne s'il manque de place.
+  const { cols, width: panelW } = layout(direct.length, width);
+  const left = Math.max(Math.min(anchorX - panelW / 2, width - panelW), 0);
   const notch = Math.min(Math.max(anchorX - left, 24), panelW - 24);
   return (
     <Box sx={{ position: "relative", pt: "22px" }}>
@@ -181,7 +188,7 @@ export default function ReportsCascade({ head, index, evaluations, anchorX, widt
           <Typography variant="body2" color="text.secondary">{t("dashboard.cascade.empty")}</Typography>
         ) : (
           // Une seule ligne, même carte pour chacun : les responsables d'abord, leur équipe dépliée dessous.
-          <Box sx={{ display: "grid", gridTemplateColumns: `repeat(${direct.length}, ${CARD_W}px)`, gap: `${GAP}px`, alignItems: "start" }}>
+          <Box sx={{ display: "grid", gridTemplateColumns: `repeat(${cols}, ${CARD_W}px)`, gap: `${GAP}px`, alignItems: "start" }}>
             {[...leads, ...solo].map((p) => (
               <Box key={p.id} sx={{ bgcolor: "background.paper", borderRadius: 2, border: "1px solid", borderColor: "divider", borderTop: `3px solid ${gold}`, p: 1 }}>
                 <Item person={p} index={index} evals={evaluations} path={root} size={40} />

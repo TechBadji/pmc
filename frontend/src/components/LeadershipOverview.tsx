@@ -1,6 +1,6 @@
 import KeyboardArrowDownRoundedIcon from "@mui/icons-material/KeyboardArrowDownRounded";
 import { Avatar, Box, ButtonBase, Collapse, Paper, Stack, Tooltip, Typography } from "@mui/material";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Department, Evaluation, UserRecord } from "@/api/types";
 import ReportsCascade, { directReportsIndex } from "@/components/ReportsCascade";
@@ -175,6 +175,18 @@ export default function LeadershipOverview({
   if (openIdx >= 0 && openIdx !== lastShown) setLastShown(openIdx);
   const shownIdx = openIdx >= 0 ? openIdx : lastShown;
   const shown = shownIdx >= 0 ? directors[shownIdx] : undefined;
+  // Largeur visible de la carte : la branche s'y centre sous le dirigeant et
+  // peut déborder de l'organigramme quand il est plus étroit que ses cartes.
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [boxW, setBoxW] = useState(0);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setBoxW(el.clientWidth));
+    ro.observe(el);
+    setBoxW(el.clientWidth);
+    return () => ro.disconnect();
+  }, [directors.length]);
   if (directors.length === 0) return null;
 
   // Chaque chiffre est celui saisi par le dirigeant quand il existe, sinon le calculé.
@@ -195,6 +207,7 @@ export default function LeadershipOverview({
   // chaque valeur reste alignée sous la photo du directeur correspondant.
   const gridTemplateColumns = `${LABEL_WIDTH}px repeat(${directors.length}, ${COL_WIDTH}px)`;
   const gridMinWidth = LABEL_WIDTH + directors.length * COL_WIDTH;
+  const areaW = Math.max(boxW, gridMinWidth);
 
   return (
     <Paper elevation={0} sx={{ p: { xs: 2, sm: 2.5 }, border: "1px solid", borderColor: "divider" }}>
@@ -208,7 +221,7 @@ export default function LeadershipOverview({
           la page (qui s'élargissait d'autant) ; et le centrage se fait par
           marges automatiques, qui s'annulent quand la grille déborde — un
           `alignItems: center` rognerait son bord gauche sans pouvoir y revenir. */}
-      <Box sx={{ display: "flex", flexDirection: "column", overflowX: "auto", width: 0, minWidth: "100%" }}>
+      <Box ref={scrollRef} sx={{ display: "flex", flexDirection: "column", overflowX: "auto", width: 0, minWidth: "100%" }}>
         <Box sx={{ display: "grid", gridTemplateColumns, width: `${gridMinWidth}px`, flexShrink: 0, mx: "auto", fontSize: 14.5 }}>
           {/* CEO centré sur les colonnes des directeurs (pas sur toute la
               largeur, décalée par la colonne des intitulés à gauche). */}
@@ -278,9 +291,9 @@ export default function LeadershipOverview({
 
         {/* Branche du dirigeant choisi, ouverte juste sous sa carte, avant les chiffres. */}
         {index && (
-          <Collapse in={openIdx >= 0} timeout={260} unmountOnExit sx={{ width: `${gridMinWidth}px`, flexShrink: 0, mx: "auto" }}>
+          <Collapse in={openIdx >= 0} timeout={260} unmountOnExit sx={{ width: `${areaW}px`, flexShrink: 0 }}>
             {shown && (
-              <ReportsCascade head={shown} index={index} evaluations={lastEvaluationByUser} anchorX={LABEL_WIDTH + shownIdx * COL_WIDTH + COL_WIDTH / 2} width={gridMinWidth} />
+              <ReportsCascade head={shown} index={index} evaluations={lastEvaluationByUser} anchorX={(areaW - gridMinWidth) / 2 + LABEL_WIDTH + shownIdx * COL_WIDTH + COL_WIDTH / 2} width={areaW} />
             )}
           </Collapse>
         )}
