@@ -764,7 +764,8 @@ export default function TalentsDashboardPage() {
     ...(personFilter === "" && directorFilter !== "" ? [`${t("reports.filter.person")} : ${evaluations.find((e) => e.user === directorFilter)?.user_name ?? "—"}`] : []),
     ...(personFilter === DIRECTORS_ONLY ? [t("reports.filter.directorsOnly")] : []),
     ...(ratingFilter.length ? [`${t("reports.filter.ratings")} : ${ratingFilter.map((r) => t(`common.performance.${r}`)).join(", ")}`] : []),
-    ...(fromCampaignId !== "" ? [`${t("reports.filter.since")} : ${evaluations.find((e) => e.campaign === fromCampaignId)?.campaign_name ?? "—"}`] : []),
+    // « Comparer à » : rappelé seulement s'il est choisi (sinon la référence est la campagne précédente).
+    ...(fromCampaignId !== "" ? [`${t("talents.fromPeriod")} : ${evaluations.find((e) => e.campaign === fromCampaignId)?.campaign_name ?? "—"}`] : []),
   ].join(" · ");
   const scope = useDisplayScope();
   const [view, setView] = useState<"boxes" | "trajectory" | "visio">(() => scope.firstShown("talents", ["boxes", "trajectory", "visio"] as const));
@@ -1086,7 +1087,9 @@ export default function TalentsDashboardPage() {
             pageFilters={reportFilters}
             extraParams={(kind) => ({
               ...(ratingFilter.length && kind !== "person_id" ? { ratings: ratingFilter.join(",") } : {}),
+              // « Comparer à » : départ de la trajectoire (ID-TPD), référence de la progression (9 Box, ID-3A).
               ...(kind === "tpd" && fromCampaignId !== "" ? { since: fromCampaignId } : {}),
+              ...((kind === "ninebox" || kind === "id3a") && fromCampaignId !== "" ? { compare: fromCampaignId } : {}),
             })}
           />
         )}

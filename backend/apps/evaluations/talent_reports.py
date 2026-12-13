@@ -522,7 +522,12 @@ def talents(scope, campaign):
         if idx is None:
             continue
         e = lst[idx]
-        prev = float(lst[idx - 1].altitude_percentage) if idx > 0 else None
+        # Référence : la campagne « Comparer à » de la page si elle est choisie, sinon la précédente évaluation.
+        if RF.get("compare") is not None:
+            base = next((x for x in lst[:idx] if x.campaign_id == RF.get("compare").id), None)
+        else:
+            base = lst[idx - 1] if idx > 0 else None
+        prev = float(base.altitude_percentage) if base is not None else None
         out.append(Talent(e.user, float(e.altitude_percentage), prev, e.performance_rating))
     if RF.get("ratings"):
         out = [t for t in out if t.rating in RF.get("ratings")]
@@ -624,6 +629,9 @@ def build_ninebox_report(company, campaign, team, prepared_for):
     placed = [t for t in points if t.box]
     unrated = [t for t in points if not t.box]
     if not placed:
+        if RF.get("compare") is not None:
+            raise ReportError(f"Aucune des {len(points)} personnes évaluées sur « {campaign.name} » ne l'a été sur « {RF.get('compare').name} », "
+                              "la campagne de comparaison choisie : la progression, et donc le 9 Box, ne sont pas calculables. Choisissez une autre campagne à comparer.")
         raise ReportError(f"Les {len(points)} personnes évaluées sur « {campaign.name} » le sont pour la première fois : la progression, et donc le 9 Box, "
                           "ne sont calculables qu'à partir d'une deuxième campagne évaluée.")
     counts = Counter(t.box for t in placed)
@@ -639,7 +647,9 @@ def build_ninebox_report(company, campaign, team, prepared_for):
     _intro(b, [
         f"Ce rapport positionne les talents de <b>{escape(scope.label)}</b> dans la matrice ID-PMC 9 Box Performance Trajectory, sur la "
         f"campagne « {escape(campaign.name)} ». Chaque personne y est placée selon sa <b>performance</b> (Altitude : taux d'atteinte de ses "
-        "objectifs) et sa <b>progression</b> (écart relatif avec sa propre évaluation précédente).",
+        "objectifs) et sa <b>progression</b> ("
+        + (f"écart relatif avec sa propre évaluation de la campagne « {escape(RF.get('compare').name)} »)."
+           if RF.get("compare") is not None else "écart relatif avec sa propre évaluation précédente)."),
         "À chaque case correspond une conduite à tenir. Le 9 Box guide les revues de talents, les plans de succession et les "
         "priorités d'accompagnement ; il se discute avec chaque manager avant toute décision.",
     ], ["Ce rapport est nominatif. Il est destiné à la Direction Générale, à l'encadrement concerné et à la fonction RH."])

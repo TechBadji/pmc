@@ -68,6 +68,12 @@ class ReportPdfTests(TestCase):
         self.assertTrue(all(e.performance_rating == "GOOD" for e in kept))
         self.assertPdf(self.get(self.manager, kind="tpd", team=self.dept.id, ratings="GOOD,OUTSTANDING,AVERAGE,LOW,VERY_LOW", since=self.c1.id))
         self.assertPdf(self.get(self.manager, kind="id3a", team=self.dept.id, compare=self.c1.id))
+        # « Comparer à » : le 9 Box mesure la progression depuis la campagne choisie.
+        self.assertPdf(self.get(self.manager, kind="ninebox", team=self.dept.id, compare=self.c1.id))
+        empty = EvaluationCampaign.objects.create(company=self.company, name="Sans évaluation", start_date=date(2020, 1, 1), end_date=date(2020, 12, 31))
+        refused = self.get(self.manager, kind="ninebox", team=self.dept.id, compare=empty.id)
+        self.assertEqual(refused.status_code, 400)
+        self.assertIn("Sans évaluation", refused.content.decode())
         self.assertEqual(self.get(self.manager, kind="tpd", team=self.dept.id, ratings="SUPER").status_code, 400)
         self.assertEqual(self.get(self.manager, kind="psi", team=self.dept.id, ratings="GOOD").status_code, 400)
         self.assertEqual(self.get(self.manager, kind="id3a", team=self.dept.id, compare=self.c2.id + 99).status_code, 400)
