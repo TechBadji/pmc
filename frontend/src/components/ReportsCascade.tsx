@@ -173,11 +173,14 @@ export default function ReportsCascade({ head, index, evaluations, anchorX }: {
               </Box>
             ))}
             {solo.length > 0 && (
-              <Box sx={{ bgcolor: "background.paper", borderRadius: 2, border: "1px solid", borderColor: "divider", borderTop: "3px solid", borderTopColor: "divider", p: 1 }}>
+              // Équipe directe : une rangée horizontale sur toute la largeur, sous les responsables.
+              <Box sx={{ gridColumn: "1 / -1", bgcolor: "background.paper", borderRadius: 2, border: "1px solid", borderColor: "divider", borderTop: "3px solid", borderTopColor: "divider", p: 1 }}>
                 <Typography variant="body2" fontWeight={700} sx={{ px: 0.5, py: 0.75 }}>
                   {t("dashboard.cascade.directTeam", { count: solo.length })}
                 </Typography>
-                {solo.map((p) => <Person key={p.id} person={p} evaluation={evaluations.get(p.id)} />)}
+                <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", columnGap: 2 }}>
+                  {solo.map((p) => <Person key={p.id} person={p} evaluation={evaluations.get(p.id)} />)}
+                </Box>
               </Box>
             )}
           </Box>
