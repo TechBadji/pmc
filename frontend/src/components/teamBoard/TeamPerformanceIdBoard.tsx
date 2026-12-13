@@ -62,6 +62,27 @@ const QUADRANTS = [
 /** Orange du logo ID-PMC, repris des bandeaux de la fiche Performance. */
 const HEADER_ORANGE = "#E08A34";
 
+/** Palette de la fiche « Manager Performance ID » : les deux fiches se lisent comme une seule famille. */
+const SHEET_BORDER = "1px solid #b6bdc9";
+const CELL_RADIUS = "2px";
+const HARD_BAND = "#8a93c4"; // bandeau « Hard skills » de la fiche Manager → Business
+const SOFT_BAND = "#4caf7d"; // bandeau « Soft skills » de la fiche Manager → People
+const COUNTER_BAND = "#c0504d";
+
+/** Encadré de la planche, habillé comme les blocs de la fiche Manager : bandeau orange, bordure fine. */
+function Panel(props: React.ComponentProps<typeof BoardPanel>) {
+  return <BoardPanel bg={HEADER_ORANGE} {...props} sx={{ border: SHEET_BORDER, borderRadius: CELL_RADIUS, ...(props.sx ?? {}) }} />;
+}
+
+/** Sous-bandeau (People, Business, Contre-valeurs), comme « Hard skills / Soft skills » sur la fiche Manager. */
+function SubBand({ bg, children, first }: { bg: string; children: React.ReactNode; first?: boolean }) {
+  return (
+    <Box sx={{ bgcolor: bg, color: "#fff", borderRadius: CELL_RADIUS, px: 0.75, py: 0.2, mt: first ? 0 : 1, mb: 0.5, fontSize: 11, fontWeight: 800, letterSpacing: 0.3 }}>
+      {children}
+    </Box>
+  );
+}
+
 const YEAR_COLORS = ["#5b8ac6", "#c0504d", "#9bbb59", "#8064a2", "#4bacc6"];
 
 /**
@@ -129,8 +150,8 @@ function TeamOrgChart({ manager, members }: { manager: UserRecord | null; member
           width={labelWidth}
           height={isHovered ? 20 : 15}
           rx={2}
-          fill="#ffff66"
-          stroke="#d9d33f"
+          fill="#f5efd6"
+          stroke="#E08A34"
         />
         <text
           x={x}
@@ -704,10 +725,10 @@ export default function TeamPerformanceIdBoard({
 
 
   return (
-    <Paper elevation={0} sx={{ p: 1.5, border: "1px solid", borderColor: "divider", bgcolor: "#fbfbfa", color: BOARD_TEXT }}>
-      <Box sx={{ bgcolor: BOARD_CREAM, borderRadius: 0.5, py: 1, mb: 1.5, textAlign: "center" }}>
-        <Typography sx={{ fontWeight: 800, fontSize: 17, color: BOARD_TEXT }}>
-          {`${t("teamBoard.teamIdTitle").toUpperCase()} — ${teamName || "—"}`}
+    <Paper elevation={0} sx={{ p: 1.5, border: "1px solid", borderColor: "divider", bgcolor: "#fff", color: BOARD_TEXT, minWidth: 0, maxWidth: "100%" }}>
+      <Box sx={{ bgcolor: BOARD_CREAM, border: SHEET_BORDER, borderRadius: CELL_RADIUS, py: 0.5, mb: 1, textAlign: "center" }}>
+        <Typography sx={{ fontWeight: 800, fontSize: 17, color: "primary.main" }}>
+          {`${t("teamBoard.teamIdTitle")} — ${teamName || "—"}`}
         </Typography>
       </Box>
 
@@ -724,17 +745,17 @@ export default function TeamPerformanceIdBoard({
           gap: 1,
           mb: 1,
           alignItems: "stretch",
-          gridTemplateColumns: "repeat(5, minmax(250px, 1fr))",
+          gridTemplateColumns: "repeat(5, minmax(190px, 1fr))",
           overflowX: "auto",
           pb: 0.5,
         }}
       >
         {/* Bandeau jaune et texte sombre : l'entête « ÉQUIPE : » de la planche. */}
-        <BoardPanel title={t("teamBoard.team").toUpperCase()} bg="#ffff66" titleColor={BOARD_TEXT}>
+        <Panel title={t("teamBoard.team").toUpperCase()}>
           <TeamOrgChart manager={manager} members={others} />
-        </BoardPanel>
+        </Panel>
 
-        <BoardPanel title={t("teamBoard.teamCohesion").toUpperCase()}>
+        <Panel title={t("teamBoard.teamCohesion").toUpperCase()}>
           {cohesionByYear.length === 0 ? (
             <Typography variant="caption" color="text.secondary">
               {t("cohesion.noHistory")}
@@ -760,9 +781,9 @@ export default function TeamPerformanceIdBoard({
               )}
             </>
           )}
-        </BoardPanel>
+        </Panel>
 
-        <BoardPanel title={t("teamBoard.spider").toUpperCase()}>
+        <Panel title={t("teamBoard.spider").toUpperCase()}>
           {/* Remontée mesurée : assez pour ne pas flotter bas dans le cadre,
             * pas au point de venir buter contre le bandeau du titre. */}
           <Box sx={{ mt: 0.5 }}>
@@ -774,21 +795,21 @@ export default function TeamPerformanceIdBoard({
               showLegend={false}
             />
           </Box>
-        </BoardPanel>
+        </Panel>
 
         {/* Réussites et échecs se lisent ensemble : un même bloc, deux
           * sections, comme sur la planche de référence. */}
-        <BoardPanel title={t("teamBoard.achievements").toUpperCase()}>
+        <Panel title={t("teamBoard.achievements").toUpperCase()}>
           <EditableList items={board.achievements} onChange={(v) => patch({ achievements: v })} rows={5} readOnly={readOnly} dense hideEmpty asText={!editing} />
           <Box sx={{ mt: 1.25 }}>
-            <BandTitle>{t("teamBoard.failures").toUpperCase()}</BandTitle>
+            <BandTitle bg={HEADER_ORANGE}>{t("teamBoard.failures").toUpperCase()}</BandTitle>
             <Box sx={{ mt: 0.75 }}>
               <EditableList items={board.failures_lessons} onChange={(v) => patch({ failures_lessons: v })} rows={4} readOnly={readOnly} dense hideEmpty asText={!editing} />
             </Box>
           </Box>
-        </BoardPanel>
+        </Panel>
 
-        <BoardPanel title={t("teamBoard.targetsVsActuals").toUpperCase()}>
+        <Panel title={t("teamBoard.targetsVsActuals").toUpperCase()}>
           <TargetsVsActuals
             rows={board.targets_vs_actuals}
             onChange={(v) => patch({ targets_vs_actuals: v })}
@@ -796,7 +817,7 @@ export default function TeamPerformanceIdBoard({
             title={t("teamBoard.targetsVsActuals").toUpperCase()}
             editable={editing}
           />
-        </BoardPanel>
+        </Panel>
       </Box>
 
       {/* ---- Bandeau 2 : forces, faiblesses, vision, valeurs, objectifs ----
@@ -808,32 +829,24 @@ export default function TeamPerformanceIdBoard({
           gap: 1,
           mb: 1,
           alignItems: "stretch",
-          gridTemplateColumns: "repeat(5, minmax(250px, 1fr))",
+          gridTemplateColumns: "repeat(5, minmax(190px, 1fr))",
           overflowX: "auto",
           pb: 0.5,
         }}
       >
-        <BoardPanel title={t("teamBoard.strengths").toUpperCase()}>
-          <Typography sx={{ fontSize: 11.5, fontWeight: 800, color: "#2e7d32", mb: 0.5 }}>
-            {t("teamBoard.people").toUpperCase()}
-          </Typography>
+        <Panel title={t("teamBoard.strengths").toUpperCase()}>
+          <SubBand bg={SOFT_BAND} first>{t("teamBoard.people")}</SubBand>
           <EditableList items={board.people_strengths} onChange={(v) => patch({ people_strengths: v })} rows={3} readOnly={readOnly} dense hideEmpty asText={!editing} />
-          <Typography sx={{ fontSize: 11.5, fontWeight: 800, color: "#2f6bad", mt: 1, mb: 0.5 }}>
-            {t("teamBoard.business").toUpperCase()}
-          </Typography>
+          <SubBand bg={HARD_BAND}>{t("teamBoard.business")}</SubBand>
           <EditableList items={board.business_strengths} onChange={(v) => patch({ business_strengths: v })} rows={3} readOnly={readOnly} dense hideEmpty asText={!editing} />
-        </BoardPanel>
+        </Panel>
 
-        <BoardPanel title={t("teamBoard.weaknesses").toUpperCase()}>
-          <Typography sx={{ fontSize: 11.5, fontWeight: 800, color: "#2e7d32", mb: 0.5 }}>
-            {t("teamBoard.people").toUpperCase()}
-          </Typography>
+        <Panel title={t("teamBoard.weaknesses").toUpperCase()}>
+          <SubBand bg={SOFT_BAND} first>{t("teamBoard.people")}</SubBand>
           <EditableList items={board.people_weaknesses} onChange={(v) => patch({ people_weaknesses: v })} rows={3} readOnly={readOnly} dense hideEmpty asText={!editing} />
-          <Typography sx={{ fontSize: 11.5, fontWeight: 800, color: "#2f6bad", mt: 1, mb: 0.5 }}>
-            {t("teamBoard.business").toUpperCase()}
-          </Typography>
+          <SubBand bg={HARD_BAND}>{t("teamBoard.business")}</SubBand>
           <EditableList items={board.business_weaknesses} onChange={(v) => patch({ business_weaknesses: v })} rows={3} readOnly={readOnly} dense hideEmpty asText={!editing} />
-        </BoardPanel>
+        </Panel>
 
         {/* Vision / missions : le manifeste de l'équipe, en médaillon.
             Le cercle déborde volontairement sur ses voisins, comme sur la
@@ -854,10 +867,10 @@ export default function TeamPerformanceIdBoard({
             elevation={0}
             sx={{
               position: "relative",
-              width: 268,
-              height: 268,
+              width: 228,
+              height: 228,
               flex: "0 0 auto",
-              mx: "-18px", // débord maîtrisé sur les blocs voisins
+              mx: "-10px", // léger débord sur les blocs voisins, sans couvrir leurs bandeaux
               borderRadius: "50%",
               overflow: "hidden",
               display: "flex",
@@ -866,10 +879,10 @@ export default function TeamPerformanceIdBoard({
               justifyContent: "center",
               textAlign: "center",
               px: 3.5,
-              background:
-                "linear-gradient(155deg, rgba(42,72,116,0.93) 0%, rgba(27,48,87,0.94) 55%, rgba(20,36,63,0.95) 100%)",
+              bgcolor: "rgba(245,239,214,0.94)",
               backdropFilter: "blur(3px)",
-              boxShadow: "0 10px 26px rgba(20,36,63,0.28)",
+              border: `3px solid ${HEADER_ORANGE}`,
+              boxShadow: `0 0 0 6px rgba(224,138,52,0.14), 0 8px 22px rgba(32,36,46,0.12)`,
             }}
           >
             <Typography
@@ -890,7 +903,7 @@ export default function TeamPerformanceIdBoard({
             </Typography>
 
             <Typography
-              sx={{ fontWeight: 800, fontSize: 10.5, letterSpacing: 1.4, color: "rgba(255,255,255,0.78)", zIndex: 1 }}
+              sx={{ fontWeight: 800, fontSize: 10.5, letterSpacing: 1.4, color: HEADER_ORANGE, zIndex: 1 }}
             >
               {t("teamBoard.visionMissions").toUpperCase()}
             </Typography>
@@ -909,10 +922,10 @@ export default function TeamPerformanceIdBoard({
                   width: "100%",
                   fontSize: 13,
                   lineHeight: 1.5,
-                  color: "#fff",
+                  color: BOARD_TEXT,
                   zIndex: 1,
                   "& textarea": { textAlign: "center" },
-                  "& textarea::placeholder": { color: "rgba(255,255,255,0.5)", opacity: 1 },
+                  "& textarea::placeholder": { color: "#8b8f99", opacity: 1 },
                 }}
               />
             ) : (
@@ -922,7 +935,7 @@ export default function TeamPerformanceIdBoard({
                   fontWeight: 500,
                   lineHeight: 1.5,
                   zIndex: 1,
-                  color: board.vision_missions ? "#fff" : "rgba(255,255,255,0.55)",
+                  color: board.vision_missions ? BOARD_TEXT : "#8b8f99",
                   // Un manifeste trop long ne doit pas déborder du cercle.
                   display: "-webkit-box",
                   WebkitLineClamp: 7,
@@ -936,17 +949,15 @@ export default function TeamPerformanceIdBoard({
           </Paper>
         </Box>
 
-        <BoardPanel title={t("teamBoard.values").toUpperCase()}>
+        <Panel title={t("teamBoard.values").toUpperCase()}>
           <EditableList items={board.values} onChange={(v) => patch({ values: v })} rows={4} readOnly={readOnly} dense hideEmpty asText={!editing} />
-          <Typography sx={{ fontSize: 11.5, fontWeight: 800, color: "#b3211f", mt: 1, mb: 0.5 }}>
-            {t("teamBoard.counterValues").toUpperCase()}
-          </Typography>
+          <SubBand bg={COUNTER_BAND}>{t("teamBoard.counterValues")}</SubBand>
           <EditableList items={board.counter_values} onChange={(v) => patch({ counter_values: v })} rows={3} readOnly={readOnly} dense hideEmpty asText={!editing} />
-        </BoardPanel>
+        </Panel>
 
         {/* Les objectifs se lisent aussi dans le temps : mêmes séries que
           * « Réalisations vs objectifs », sur les années à venir. */}
-        <BoardPanel title={t("teamBoard.objectives").toUpperCase()}>
+        <Panel title={t("teamBoard.objectives").toUpperCase()}>
           <TargetsVsActuals
             rows={board.objectives_plan}
             onChange={(v) => patch({ objectives_plan: v })}
@@ -954,7 +965,7 @@ export default function TeamPerformanceIdBoard({
             title={t("teamBoard.objectives").toUpperCase()}
             editable={editing}
           />
-        </BoardPanel>
+        </Panel>
       </Box>
 
       {/* ---- Bandeau 3 : ID-3A équipe, ID-TPD, priorités ----
@@ -965,7 +976,7 @@ export default function TeamPerformanceIdBoard({
           display: "grid",
           gap: 1,
           alignItems: "stretch",
-          gridTemplateColumns: "minmax(420px, 1.7fr) repeat(3, minmax(230px, 1fr))",
+          gridTemplateColumns: "minmax(360px, 1.7fr) repeat(3, minmax(190px, 1fr))",
           overflowX: "auto",
           pb: 0.5,
         }}
@@ -974,7 +985,7 @@ export default function TeamPerformanceIdBoard({
           * la performance de l'équipe et le climat dans lequel elle s'obtient
           * se lisent ensemble, dans la même colonne. */}
         <Stack spacing={1}>
-        <BoardPanel title={t("teamBoard.id3aTeam").toUpperCase()} sx={{ height: "auto" }}>
+        <Panel title={t("teamBoard.id3aTeam").toUpperCase()} sx={{ height: "auto" }}>
           <Stack direction="row" spacing={1}>
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <Id3aTeamChart
@@ -993,16 +1004,16 @@ export default function TeamPerformanceIdBoard({
               />
             </Box>
           </Stack>
-        </BoardPanel>
+        </Panel>
 
-        <BoardPanel title={t("cohesion.viewPsi")} sx={{ height: "auto", flex: 1 }}>
+        <Panel title={t("cohesion.viewPsi")} sx={{ height: "auto", flex: 1 }}>
           <PsiTeamSynthesis teamId={teamId} />
-        </BoardPanel>
+        </Panel>
         </Stack>
 
         {/* ID-TPD : quatre quadrants, l'objectif en abscisse et la progression
             en ordonnée, un feu par quadrant — la planche de référence. */}
-        <BoardPanel title={`${t("teamBoard.idTpd")}${tpdCampaign ? ` ${tpdCampaign.name}` : ""}`.toUpperCase()}>
+        <Panel title={`${t("teamBoard.idTpd")}${tpdCampaign ? ` ${tpdCampaign.name}` : ""}`.toUpperCase()}>
           {campaigns.length > 1 && (
             <TextField
               select
@@ -1093,15 +1104,15 @@ export default function TeamPerformanceIdBoard({
               </Box>
             </Box>
           )}
-        </BoardPanel>
+        </Panel>
 
-        <BoardPanel title={t("teamBoard.prioritiesCohesion").toUpperCase()}>
+        <Panel title={t("teamBoard.prioritiesCohesion").toUpperCase()}>
           <EditableList items={board.priorities_cohesion} onChange={(v) => patch({ priorities_cohesion: v })} rows={5} readOnly={readOnly} dense hideEmpty asText={!editing} />
-        </BoardPanel>
+        </Panel>
 
-        <BoardPanel title={t("teamBoard.prioritiesBusiness").toUpperCase()}>
+        <Panel title={t("teamBoard.prioritiesBusiness").toUpperCase()}>
           <EditableList items={board.priorities_business} onChange={(v) => patch({ priorities_business: v })} rows={5} readOnly={readOnly} dense hideEmpty asText={!editing} />
-        </BoardPanel>
+        </Panel>
       </Box>
     </Paper>
   );
