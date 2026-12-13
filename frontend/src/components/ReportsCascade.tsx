@@ -1,9 +1,13 @@
-import { Avatar, Box, ButtonBase, Collapse, Stack, Typography } from "@mui/material";
+import { Avatar, Box, ButtonBase, Collapse, Stack, Tooltip, Typography } from "@mui/material";
 import { alpha, useTheme } from "@mui/material/styles";
-import { useMemo, useState } from "react";
+import { createContext, useContext, useMemo, useState, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import type { Department, Evaluation, UserRecord } from "@/api/types";
 import { EXECUTIVE_BADGE_COLOR, performanceColors } from "@/theme";
+import { PerformanceTooltip, TOOLTIP_SLOT_SX } from "./PerformanceTooltip";
+
+/** Masque la performance dans la bulle, comme sur les cartes des dirigeants. */
+const HidePerf = createContext(false);
 
 /** Personnes rattachées directement à un responsable : celles qui le désignent
  * comme manager, et celles des équipes qu'il dirige sans manager désigné. */
@@ -47,7 +51,18 @@ function Person({ person, evaluation, size = 34, count, open, onToggle }: {
   person: UserRecord; evaluation?: Evaluation; size?: number; count?: number; open?: boolean; onToggle?: () => void;
 }) {
   const { t } = useTranslation();
+  const hidePerformance = useContext(HidePerf);
   const ring = evaluation ? performanceColors[evaluation.performance_rating] ?? "divider" : "divider";
+  const name = person.full_name || person.email;
+  const bubble = (node: ReactElement) => (
+    <Tooltip
+      title={<PerformanceTooltip name={name} position={person.position} avatar={person.avatar ?? null} evaluation={evaluation} hidePerformance={hidePerformance} />}
+      slotProps={{ tooltip: { sx: TOOLTIP_SLOT_SX } }}
+      placement="right"
+    >
+      {node}
+    </Tooltip>
+  );
   const content = (
     <Stack direction="row" alignItems="center" spacing={1.1} sx={{ minWidth: 0, width: "100%" }}>
       <Avatar
@@ -76,8 +91,8 @@ function Person({ person, evaluation, size = 34, count, open, onToggle }: {
       ) : null}
     </Stack>
   );
-  if (!onToggle) return <Box sx={{ py: 0.6, px: 0.5 }}>{content}</Box>;
-  return (
+  if (!onToggle) return bubble(<Box sx={{ py: 0.6, px: 0.5 }}>{content}</Box>);
+  return bubble(
     <ButtonBase
       onClick={onToggle}
       aria-expanded={open}
@@ -137,7 +152,8 @@ function layout(count: number, available: number) {
   return { cols, width: Math.min(available, Math.max(420, cols * CARD_W + (cols - 1) * GAP + 2 * PAD_X + 2)) };
 }
 
-export default function ReportsCascade({ head, index, evaluations, anchorX, width }: {
+export default function ReportsCascade({ head, index, evaluations, anchorX, width, hidePerformance = false }: {
+  hidePerformance?: boolean;
   head: UserRecord; index: Map<number, UserRecord[]>; evaluations: Map<number, Evaluation>; anchorX: number;
   /** Largeur de l'organigramme, pour centrer le calque sans en sortir quand il y tient. */
   width: number;
@@ -157,6 +173,7 @@ export default function ReportsCascade({ head, index, evaluations, anchorX, widt
   const left = Math.max(Math.min(anchorX - panelW / 2, width - panelW), 0);
   const notch = Math.min(Math.max(anchorX - left, 24), panelW - 24);
   return (
+    <HidePerf.Provider value={hidePerformance}>
     <Box sx={{ position: "relative", pt: "22px" }}>
       {/* Tige dorée qui descend de la carte du dirigeant jusqu'au panneau. */}
       <Box sx={{ position: "absolute", top: 0, left: anchorX - 1, width: 2, height: 22, bgcolor: gold }} />
@@ -198,5 +215,6 @@ export default function ReportsCascade({ head, index, evaluations, anchorX, widt
         )}
       </Box>
     </Box>
+    </HidePerf.Provider>
   );
 }
