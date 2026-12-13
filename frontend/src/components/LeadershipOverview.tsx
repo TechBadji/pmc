@@ -1,5 +1,5 @@
 import KeyboardArrowDownRoundedIcon from "@mui/icons-material/KeyboardArrowDownRounded";
-import { Avatar, Box, ButtonBase, Paper, Stack, Tooltip, Typography } from "@mui/material";
+import { Avatar, Box, ButtonBase, Collapse, Paper, Stack, Tooltip, Typography } from "@mui/material";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Department, Evaluation, UserRecord } from "@/api/types";
@@ -169,6 +169,12 @@ export default function LeadershipOverview({
   const index = useMemo(() => (allPeople ? directReportsIndex(allPeople, departments) : null), [allPeople, departments]);
 
   const directors = people;
+  const openIdx = directors.findIndex((d) => d.id === openId);
+  // Garde la dernière branche affichée pendant que le panneau se referme.
+  const [lastShown, setLastShown] = useState<number>(-1);
+  if (openIdx >= 0 && openIdx !== lastShown) setLastShown(openIdx);
+  const shownIdx = openIdx >= 0 ? openIdx : lastShown;
+  const shown = shownIdx >= 0 ? directors[shownIdx] : undefined;
   if (directors.length === 0) return null;
 
   // Chaque chiffre est celui saisi par le dirigeant quand il existe, sinon le calculé.
@@ -270,6 +276,15 @@ export default function LeadershipOverview({
           ))}
         </Box>
 
+        {/* Branche du dirigeant choisi, ouverte juste sous sa carte, avant les chiffres. */}
+        {index && (
+          <Collapse in={openIdx >= 0} timeout={260} unmountOnExit sx={{ width: `${gridMinWidth}px`, flexShrink: 0, mx: "auto" }}>
+            {shown && (
+              <ReportsCascade head={shown} index={index} evaluations={lastEvaluationByUser} anchorX={LABEL_WIDTH + shownIdx * COL_WIDTH + COL_WIDTH / 2} />
+            )}
+          </Collapse>
+        )}
+
         {/* tableau de statistiques — grille séparée mais mêmes colonnes
             fixes (LABEL_WIDTH/COL_WIDTH) que l'organigramme ci-dessus, donc
             chaque valeur reste alignée sous la photo du bon directeur. */}
@@ -322,9 +337,6 @@ export default function LeadershipOverview({
           ))}
         </Box>
       </Box>
-      {index && openId !== null && directors.some((d) => d.id === openId) && (
-        <ReportsCascade head={directors.find((d) => d.id === openId)!} index={index} />
-      )}
     </Paper>
   );
 }

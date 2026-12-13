@@ -1,10 +1,9 @@
-import KeyboardArrowDownRoundedIcon from "@mui/icons-material/KeyboardArrowDownRounded";
-import KeyboardArrowRightRoundedIcon from "@mui/icons-material/KeyboardArrowRightRounded";
-import { Avatar, Box, ButtonBase, Chip, Paper, Stack, Typography } from "@mui/material";
+import { Avatar, Box, ButtonBase, Collapse, Stack, Typography } from "@mui/material";
+import { alpha, useTheme } from "@mui/material/styles";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { Department, UserRecord } from "@/api/types";
-import { EXECUTIVE_BADGE_COLOR } from "@/theme";
+import type { Department, Evaluation, UserRecord } from "@/api/types";
+import { EXECUTIVE_BADGE_COLOR, performanceColors } from "@/theme";
 
 /** Personnes rattachées directement à un responsable : celles qui le désignent
  * comme manager, et celles des équipes qu'il dirige sans manager désigné. */
@@ -41,69 +40,149 @@ function countBelow(id: number, index: Map<number, UserRecord[]>, seen = new Set
   return n;
 }
 
-function Node({ person, index, depth, path }: { person: UserRecord; index: Map<number, UserRecord[]>; depth: number; path: Set<number> }) {
+const RAIL = 15; // axe vertical des rails, aligné sur le centre des photos
+
+/** Une personne : photo cerclée de la couleur de son palier quand elle est évaluée. */
+function Person({ person, evaluation, size = 34, count, open, onToggle }: {
+  person: UserRecord; evaluation?: Evaluation; size?: number; count?: number; open?: boolean; onToggle?: () => void;
+}) {
   const { t } = useTranslation();
+  const ring = evaluation ? performanceColors[evaluation.performance_rating] ?? "divider" : "divider";
+  const content = (
+    <Stack direction="row" alignItems="center" spacing={1.1} sx={{ minWidth: 0, width: "100%" }}>
+      <Avatar
+        src={person.avatar ?? undefined}
+        sx={{ width: size, height: size, fontSize: size / 2.4, bgcolor: "primary.main", border: "2px solid", borderColor: ring, boxShadow: (th) => `0 0 0 2px ${th.palette.background.paper}`, flexShrink: 0 }}
+      >
+        {(person.full_name || person.email).charAt(0).toUpperCase()}
+      </Avatar>
+      <Box sx={{ minWidth: 0, flex: 1, textAlign: "left" }}>
+        <Typography variant="body2" fontWeight={count ? 700 : 500} noWrap lineHeight={1.25}>
+          {person.full_name || person.email}
+        </Typography>
+        <Typography variant="caption" color="text.secondary" noWrap display="block" lineHeight={1.3}>
+          {person.position || "—"}
+        </Typography>
+      </Box>
+      {count ? (
+        <Box
+          component="span"
+          title={t("dashboard.cascade.below", { count })}
+          sx={{ flexShrink: 0, minWidth: 26, height: 22, px: 0.75, borderRadius: 11, display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 700, fontVariantNumeric: "tabular-nums",
+            color: open ? "primary.contrastText" : "primary.main", bgcolor: open ? "primary.main" : (th) => alpha(th.palette.primary.main, 0.1), transition: "background-color .2s, color .2s" }}
+        >
+          {count}
+        </Box>
+      ) : null}
+    </Stack>
+  );
+  if (!onToggle) return <Box sx={{ py: 0.6, px: 0.5 }}>{content}</Box>;
+  return (
+    <ButtonBase
+      onClick={onToggle}
+      aria-expanded={open}
+      sx={{ width: "100%", py: 0.6, px: 0.5, borderRadius: 1.5, "&:hover": { bgcolor: "action.hover" }, "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "primary.main" } }}
+    >
+      {content}
+    </ButtonBase>
+  );
+}
+
+/** Sous-arbre vertical : chaque personne accrochée au rail de son responsable par un coude arrondi. */
+function Branch({ people, index, evals, path }: { people: UserRecord[]; index: Map<number, UserRecord[]>; evals: Map<number, Evaluation>; path: Set<number> }) {
+  return (
+    <Box sx={{ position: "relative", ml: `${RAIL}px`, pl: "18px" }}>
+      {people.map((p, i) => (
+        <Box key={p.id} sx={{ position: "relative" }}>
+          {/* Rail continu jusqu'au dernier coude, puis coude vers la personne. */}
+          <Box sx={{ position: "absolute", left: -18, top: 0, height: i === people.length - 1 ? 23 : "100%", borderLeft: "2px solid", borderColor: "divider" }} />
+          <Box sx={{ position: "absolute", left: -18, top: 10, width: 14, height: 13, borderLeft: "2px solid", borderBottom: "2px solid", borderColor: "divider", borderBottomLeftRadius: 10 }} />
+          <Item person={p} index={index} evals={evals} path={path} />
+        </Box>
+      ))}
+    </Box>
+  );
+}
+
+function Item({ person, index, evals, path, size }: { person: UserRecord; index: Map<number, UserRecord[]>; evals: Map<number, Evaluation>; path: Set<number>; size?: number }) {
   const children = (index.get(person.id) ?? []).filter((c) => !path.has(c.id));
   const [open, setOpen] = useState(true);
   const below = useMemo(() => countBelow(person.id, index), [person.id, index]);
   const next = useMemo(() => new Set([...path, person.id]), [path, person.id]);
   return (
-    <Box sx={{ position: "relative", pl: depth === 0 ? 0 : "28px" }}>
-      {depth > 0 && (
-        // Coude qui relie la personne à son responsable.
-        <Box sx={{ position: "absolute", left: 19, top: 0, width: 34, height: 22, borderLeft: "2px solid", borderBottom: "2px solid", borderColor: "divider", borderBottomLeftRadius: 8 }} />
+    <>
+      <Person person={person} evaluation={evals.get(person.id)} size={size} count={children.length ? below : undefined} open={open} onToggle={children.length ? () => setOpen((o) => !o) : undefined} />
+      {children.length > 0 && (
+        <Collapse in={open} timeout={220} unmountOnExit>
+          <Branch people={children} index={index} evals={evals} path={next} />
+        </Collapse>
       )}
-      <ButtonBase
-        onClick={() => children.length && setOpen((o) => !o)}
-        disabled={!children.length}
-        sx={{ display: "flex", width: "100%", justifyContent: "flex-start", borderRadius: 1.5, px: 1, py: 0.6, textAlign: "left", "&:hover": { bgcolor: "action.hover" } }}
-      >
-        <Box sx={{ width: 22, display: "flex", color: "text.secondary" }}>
-          {children.length > 0 && (open ? <KeyboardArrowDownRoundedIcon fontSize="small" /> : <KeyboardArrowRightRoundedIcon fontSize="small" />)}
-        </Box>
-        <Avatar src={person.avatar ?? undefined} sx={{ width: 32, height: 32, fontSize: 14, mr: 1.25, bgcolor: "primary.main", border: "2px solid", borderColor: depth === 0 ? EXECUTIVE_BADGE_COLOR : "divider" }}>
-          {(person.full_name || person.email).charAt(0).toUpperCase()}
-        </Avatar>
-        <Box sx={{ minWidth: 0, flex: 1 }}>
-          <Typography variant="body2" fontWeight={children.length ? 700 : 500} noWrap>
-            {person.full_name || person.email}
-          </Typography>
-          <Typography variant="caption" color="text.secondary" noWrap display="block">
-            {[person.position, person.department_name].filter(Boolean).join(" · ") || "—"}
-          </Typography>
-        </Box>
-        {children.length > 0 && (
-          <Chip size="small" label={t("dashboard.cascade.count", { direct: children.length, total: below })} sx={{ ml: 1, fontWeight: 600 }} />
-        )}
-      </ButtonBase>
-      {open && children.length > 0 && (
-        <Box sx={{ position: "relative" }}>
-          {/* Trait vertical continu le long des subordonnés. */}
-          <Box sx={{ position: "absolute", left: 19, top: 0, bottom: 14, borderLeft: "2px solid", borderColor: "divider" }} />
-          {children.map((c) => (
-            <Node key={c.id} person={c} index={index} depth={depth + 1} path={next} />
-          ))}
-        </Box>
-      )}
-    </Box>
+    </>
   );
 }
 
-/** Arbre déroulé de toute la ligne hiérarchique sous un responsable, jusqu'au dernier niveau. */
-export default function ReportsCascade({ head, index }: { head: UserRecord; index: Map<number, UserRecord[]> }) {
+/**
+ * Branche d'un dirigeant, ouverte sous sa carte : ses responsables directs en
+ * colonnes (comme les directeurs au-dessus), chacun déroulant son équipe
+ * jusqu'au dernier niveau ; ses collaborateurs sans équipe forment une colonne.
+ */
+export default function ReportsCascade({ head, index, evaluations, anchorX }: {
+  head: UserRecord; index: Map<number, UserRecord[]>; evaluations: Map<number, Evaluation>; anchorX: number;
+}) {
   const { t } = useTranslation();
-  const empty = !(index.get(head.id) ?? []).length;
+  const theme = useTheme();
+  const direct = index.get(head.id) ?? [];
+  const root = new Set([head.id]);
+  const leads = direct.filter((p) => (index.get(p.id) ?? []).some((c) => c.id !== head.id));
+  const solo = direct.filter((p) => !leads.includes(p));
+  const total = countBelow(head.id, index);
+  const gold = EXECUTIVE_BADGE_COLOR;
   return (
-    <Paper elevation={0} sx={{ mt: 2, p: 1.5, border: "1px solid", borderColor: EXECUTIVE_BADGE_COLOR + "55", bgcolor: EXECUTIVE_BADGE_COLOR + "0a" }}>
-      <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ px: 1, mb: 0.5 }}>
-        <Typography variant="subtitle2" fontWeight={800}>{t("dashboard.cascade.title", { name: head.full_name || head.email })}</Typography>
-        <Typography variant="caption" color="text.secondary">{t("dashboard.cascade.hint")}</Typography>
-      </Stack>
-      {empty ? (
-        <Typography variant="body2" color="text.secondary" sx={{ px: 1, py: 1 }}>{t("dashboard.cascade.empty")}</Typography>
-      ) : (
-        <Node person={head} index={index} depth={0} path={new Set()} />
-      )}
-    </Paper>
+    <Box sx={{ position: "relative", pt: "22px" }}>
+      {/* Tige dorée qui descend de la carte du dirigeant jusqu'au panneau. */}
+      <Box sx={{ position: "absolute", top: 0, left: anchorX - 1, width: 2, height: 22, bgcolor: gold }} />
+      <Box
+        sx={{
+          position: "relative",
+          borderRadius: 3,
+          border: "1px solid",
+          borderColor: alpha(gold, 0.45),
+          bgcolor: alpha(gold, theme.palette.mode === "dark" ? 0.08 : 0.045),
+          px: { xs: 1.5, sm: 2.5 },
+          pt: 2,
+          pb: 2.5,
+          // Encoche pointée sur la colonne du dirigeant.
+          "&::before": {
+            content: '""', position: "absolute", top: -7, left: anchorX - 7, width: 12, height: 12, transform: "rotate(45deg)",
+            bgcolor: "background.paper", backgroundImage: `linear-gradient(${alpha(gold, theme.palette.mode === "dark" ? 0.08 : 0.045)}, ${alpha(gold, theme.palette.mode === "dark" ? 0.08 : 0.045)})`,
+            borderTop: `1px solid ${alpha(gold, 0.45)}`, borderLeft: `1px solid ${alpha(gold, 0.45)}`,
+          },
+        }}
+      >
+        <Stack direction="row" alignItems="baseline" spacing={1.5} sx={{ mb: 2 }}>
+          <Typography variant="subtitle1" fontWeight={800}>{t("dashboard.cascade.title", { name: head.full_name || head.email })}</Typography>
+          <Typography variant="body2" color="text.secondary">{t("dashboard.cascade.summary", { direct: direct.length, total })}</Typography>
+        </Stack>
+        {direct.length === 0 ? (
+          <Typography variant="body2" color="text.secondary">{t("dashboard.cascade.empty")}</Typography>
+        ) : (
+          <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(250px, 1fr))", gap: 2 }}>
+            {leads.map((p) => (
+              <Box key={p.id} sx={{ bgcolor: "background.paper", borderRadius: 2, border: "1px solid", borderColor: "divider", borderTop: `3px solid ${gold}`, p: 1 }}>
+                <Item person={p} index={index} evals={evaluations} path={root} size={40} />
+              </Box>
+            ))}
+            {solo.length > 0 && (
+              <Box sx={{ bgcolor: "background.paper", borderRadius: 2, border: "1px solid", borderColor: "divider", borderTop: "3px solid", borderTopColor: "divider", p: 1 }}>
+                <Typography variant="body2" fontWeight={700} sx={{ px: 0.5, py: 0.75 }}>
+                  {t("dashboard.cascade.directTeam", { count: solo.length })}
+                </Typography>
+                {solo.map((p) => <Person key={p.id} person={p} evaluation={evaluations.get(p.id)} />)}
+              </Box>
+            )}
+          </Box>
+        )}
+      </Box>
+    </Box>
   );
 }

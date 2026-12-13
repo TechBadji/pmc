@@ -253,9 +253,10 @@
       }
     },
     "cascade": {
-      "title": "Ligne hiérarchique de {{name}}",
-      "hint": "Cliquez sur un responsable pour replier ou déplier son équipe",
-      "count": "{{direct}} direct(s) · {{total}} au total",
+      "title": "Équipe de {{name}}",
+      "summary": "{{direct}} en rattachement direct, {{total}} personnes en tout",
+      "below": "{{count}} personnes dans son équipe",
+      "directTeam": "Équipe directe ({{count}})",
       "empty": "Aucun collaborateur n'est rattaché à cette personne."
     }
   },

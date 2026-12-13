@@ -253,9 +253,10 @@
       }
     },
     "cascade": {
-      "title": "Reporting line of {{name}}",
-      "hint": "Click a manager to fold or unfold their team",
-      "count": "{{direct}} direct · {{total}} total",
+      "title": "{{name}}'s team",
+      "summary": "{{direct}} direct reports, {{total}} people in all",
+      "below": "{{count}} people in their team",
+      "directTeam": "Direct team ({{count}})",
       "empty": "No one reports to this person."
     }
   },
