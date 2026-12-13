@@ -106,6 +106,8 @@ export default function ManagerDashboard() {
           headcountById={headcountByHead}
           titleKey="dashboard.manager.overviewTitle"
           lastEvaluationByUser={lastByUser}
+          allPeople={members}
+          departments={departments}
         />
       )}
 
