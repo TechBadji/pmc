@@ -310,6 +310,8 @@ def build_id3a_report(company, campaign, team, prepared_for):
     by_q = Counter(r["q"] for r in rows)
     avg = lambda key: sum(r[key] for r in rows) / n
     prev_camp = previous_campaign(company, campaign)
+    # Campagne de comparaison postérieure (choisie sur la matrice) : l'évolution se lit de l'affichée vers elle.
+    later = bool(prev_camp and prev_camp.start_date > campaign.start_date)
     prev = {}
     if prev_camp:
         for e in scope.evaluations(prev_camp):
@@ -380,8 +382,9 @@ def build_id3a_report(company, campaign, team, prepared_for):
         msgs.append(f"<b>Altitude.</b> {ratings['GOOD'] + ratings['OUTSTANDING']} personnes atteignent ou dépassent leurs objectifs (≥ 90 %), "
                     f"{ratings['VERY_LOW'] + ratings['LOW']} restent sous 75 %.")
         if prev:
-            msgs.append(f"<b>Mouvements.</b> {sum(transitions.values()) - sum(v for k, v in transitions.items() if k.split(' -> ')[0] == k.split(' -> ')[1])} "
-                        f"personne(s) ont changé de quadrant depuis « {escape(prev_camp.name)} ».")
+            moved = sum(transitions.values()) - sum(v for k, v in transitions.items() if k.split(' -> ')[0] == k.split(' -> ')[1])
+            msgs.append(f"<b>Mouvements.</b> {moved} personne(s) " + (f"changent de quadrant entre « {escape(campaign.name)} » et « {escape(prev_camp.name)} »."
+                        if later else f"ont changé de quadrant depuis « {escape(prev_camp.name)} »."))
         b.bullets(msgs)
 
     b.h1("Méthodologie", "Deux indices de compétences, un seuil, quatre quadrants")
@@ -415,16 +418,20 @@ def build_id3a_report(company, campaign, team, prepared_for):
             [60 * mm, 25 * mm, 28 * mm, 28 * mm, 29 * mm], align=["left", "center", "center", "center", "center"])
 
     if prev:
-        b.h1("Évolution depuis la campagne précédente", f"Comparaison avec « {prev_camp.name} »")
+        chosen = RF.get("compare") is not None
+        b.h1("Comparaison avec la campagne choisie" if chosen else "Évolution depuis la campagne précédente", f"Comparaison avec « {prev_camp.name} »")
         evo = []
         for r in rows:
             p = prev.get(r["user"].id)
             if not p:
                 continue
-            evo.append([escape(name_of(r["user"])), f"{fmt_num(p[0], 2)} » {fmt_num(r['hsi'], 2)}", f"{fmt_num(p[1], 2)} » {fmt_num(r['ssi'], 2)}",
-                        f"{fmt_pct(round(p[2]))} » {fmt_pct(round(r['alt']))}", QUADRANT[quadrant_of(p[0], p[1])][0], QUADRANT[r["q"]][0]])
+            # Toujours dans l'ordre du temps : la campagne la plus ancienne d'abord.
+            a, z = ((r["hsi"], r["ssi"], r["alt"]), p) if later else (p, (r["hsi"], r["ssi"], r["alt"]))
+            evo.append([escape(name_of(r["user"])), f"{fmt_num(a[0], 2)} » {fmt_num(z[0], 2)}", f"{fmt_num(a[1], 2)} » {fmt_num(z[1], 2)}",
+                        f"{fmt_pct(round(a[2]))} » {fmt_pct(round(z[2]))}", QUADRANT[quadrant_of(a[0], a[1])][0], QUADRANT[quadrant_of(z[0], z[1])][0]])
         evo.sort(key=lambda row: row[0])
-        b.table("Indices et quadrant, campagne précédente » actuelle", ["Personne", "HSI", "SSI", "Altitude", "Avant", "Maintenant"], evo,
+        first, last = (campaign.name, prev_camp.name) if later else (prev_camp.name, campaign.name)
+        b.table(f"Indices et quadrant, de « {first} » à « {last} »", ["Personne", "HSI", "SSI", "Altitude", "Avant", "Maintenant"], evo,
                 [38 * mm, 25 * mm, 25 * mm, 28 * mm, 27 * mm, 27 * mm], align=["left", "center", "center", "center", "center", "center"])
 
     if scope.spans_departments:

@@ -171,7 +171,8 @@ def _page_filters(params, kind, user, campaign, target):
         other = EvaluationCampaign.objects.filter(pk=value, company_id=user.company_id).first() if str(value).isdigit() else None
         if other is None:
             raise ValidationError({key: f"Campagne {label} introuvable dans votre entreprise."})
-        if other.start_date > campaign.start_date:
+        # La Matrice ID-3A se compare dans les deux sens, comme à l'écran ; ailleurs la référence précède.
+        if other.start_date > campaign.start_date and not (key == "compare" and kind == "id3a"):
             raise ValidationError({key: f"La campagne {label} « {other.name} » doit précéder « {campaign.name} »."})
         filters[key] = other
     board_id = params.get("board")

@@ -74,6 +74,11 @@ class ReportPdfTests(TestCase):
         refused = self.get(self.manager, kind="ninebox", team=self.dept.id, compare=empty.id)
         self.assertEqual(refused.status_code, 400)
         self.assertIn("Sans évaluation", refused.content.decode())
+        # Matrice ID-3A : comparaison possible avec une campagne postérieure ; ailleurs la référence doit précéder.
+        self.assertPdf(self.get(self.manager, kind="id3a", team=self.dept.id, campaign=self.c1.id, compare=self.c2.id))
+        later = self.get(self.manager, kind="ninebox", team=self.dept.id, campaign=self.c1.id, compare=self.c2.id)
+        self.assertEqual(later.status_code, 400)
+        self.assertIn("doit précéder", later.content.decode())
         self.assertEqual(self.get(self.manager, kind="tpd", team=self.dept.id, ratings="SUPER").status_code, 400)
         self.assertEqual(self.get(self.manager, kind="psi", team=self.dept.id, ratings="GOOD").status_code, 400)
         self.assertEqual(self.get(self.manager, kind="id3a", team=self.dept.id, compare=self.c2.id + 99).status_code, 400)
