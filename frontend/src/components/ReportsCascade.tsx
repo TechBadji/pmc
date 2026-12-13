@@ -126,8 +126,14 @@ function Item({ person, index, evals, path, size }: { person: UserRecord; index:
  * colonnes (comme les directeurs au-dessus), chacun déroulant son équipe
  * jusqu'au dernier niveau ; ses collaborateurs sans équipe forment une colonne.
  */
-export default function ReportsCascade({ head, index, evaluations, anchorX }: {
+const CARD_W = 230;
+const GAP = 16;
+const PAD_X = 20;
+
+export default function ReportsCascade({ head, index, evaluations, anchorX, width }: {
   head: UserRecord; index: Map<number, UserRecord[]>; evaluations: Map<number, Evaluation>; anchorX: number;
+  /** Largeur disponible (celle de l'organigramme). */
+  width: number;
 }) {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -137,6 +143,12 @@ export default function ReportsCascade({ head, index, evaluations, anchorX }: {
   const solo = direct.filter((p) => !leads.includes(p));
   const total = countBelow(head.id, index);
   const gold = EXECUTIVE_BADGE_COLOR;
+  // Le calque épouse ses cartes : sa largeur suit le nombre de rattachements
+  // directs, centré sous le dirigeant et retenu par les bords de l'organigramme.
+  const cols = Math.max(direct.length, 1);
+  const panelW = Math.min(width, Math.max(420, cols * CARD_W + (cols - 1) * GAP + 2 * PAD_X + 2));
+  const left = Math.min(Math.max(anchorX - panelW / 2, 0), width - panelW);
+  const notch = Math.min(Math.max(anchorX - left, 24), panelW - 24);
   return (
     <Box sx={{ position: "relative", pt: "22px" }}>
       {/* Tige dorée qui descend de la carte du dirigeant jusqu'au panneau. */}
@@ -144,22 +156,24 @@ export default function ReportsCascade({ head, index, evaluations, anchorX }: {
       <Box
         sx={{
           position: "relative",
+          width: panelW,
+          ml: `${left}px`,
           borderRadius: 3,
           border: "1px solid",
           borderColor: alpha(gold, 0.45),
           bgcolor: alpha(gold, theme.palette.mode === "dark" ? 0.08 : 0.045),
-          px: { xs: 1.5, sm: 2.5 },
+          px: `${PAD_X}px`,
           pt: 2,
           pb: 2.5,
           // Encoche pointée sur la colonne du dirigeant.
           "&::before": {
-            content: '""', position: "absolute", top: -7, left: anchorX - 7, width: 12, height: 12, transform: "rotate(45deg)",
+            content: '""', position: "absolute", top: -7, left: notch - 7, width: 12, height: 12, transform: "rotate(45deg)",
             bgcolor: "background.paper", backgroundImage: `linear-gradient(${alpha(gold, theme.palette.mode === "dark" ? 0.08 : 0.045)}, ${alpha(gold, theme.palette.mode === "dark" ? 0.08 : 0.045)})`,
             borderTop: `1px solid ${alpha(gold, 0.45)}`, borderLeft: `1px solid ${alpha(gold, 0.45)}`,
           },
         }}
       >
-        <Stack direction="row" alignItems="baseline" spacing={1.5} sx={{ mb: 2 }}>
+        <Stack direction="row" alignItems="baseline" flexWrap="wrap" useFlexGap columnGap={1.5} rowGap={0.25} sx={{ mb: 2, "& > *": { flexShrink: 0, maxWidth: "100%" } }}>
           <Typography variant="subtitle1" fontWeight={800}>{t("dashboard.cascade.title", { name: head.full_name || head.email })}</Typography>
           <Typography variant="body2" color="text.secondary">{t("dashboard.cascade.summary", { direct: direct.length, total })}</Typography>
         </Stack>
@@ -167,7 +181,7 @@ export default function ReportsCascade({ head, index, evaluations, anchorX }: {
           <Typography variant="body2" color="text.secondary">{t("dashboard.cascade.empty")}</Typography>
         ) : (
           // Une seule ligne, même carte pour chacun : les responsables d'abord, leur équipe dépliée dessous.
-          <Box sx={{ display: "grid", gridTemplateColumns: `repeat(${direct.length}, minmax(210px, 1fr))`, gap: 2, alignItems: "start" }}>
+          <Box sx={{ display: "grid", gridTemplateColumns: `repeat(${direct.length}, ${CARD_W}px)`, gap: `${GAP}px`, alignItems: "start" }}>
             {[...leads, ...solo].map((p) => (
               <Box key={p.id} sx={{ bgcolor: "background.paper", borderRadius: 2, border: "1px solid", borderColor: "divider", borderTop: `3px solid ${gold}`, p: 1 }}>
                 <Item person={p} index={index} evals={evaluations} path={root} size={40} />

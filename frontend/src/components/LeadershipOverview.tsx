@@ -280,7 +280,7 @@ export default function LeadershipOverview({
         {index && (
           <Collapse in={openIdx >= 0} timeout={260} unmountOnExit sx={{ width: `${gridMinWidth}px`, flexShrink: 0, mx: "auto" }}>
             {shown && (
-              <ReportsCascade head={shown} index={index} evaluations={lastEvaluationByUser} anchorX={LABEL_WIDTH + shownIdx * COL_WIDTH + COL_WIDTH / 2} />
+              <ReportsCascade head={shown} index={index} evaluations={lastEvaluationByUser} anchorX={LABEL_WIDTH + shownIdx * COL_WIDTH + COL_WIDTH / 2} width={gridMinWidth} />
             )}
           </Collapse>
         )}
