@@ -33,6 +33,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import PageHeader from "@/components/layout/PageHeader";
+import ReportButton from "@/components/reports/ReportButton";
 import { useNavigate } from "react-router-dom";
 import { apiClient } from "@/api/client";
 import { useAppSelector } from "@/app/hooks";
@@ -295,8 +296,11 @@ export default function TeamsPage() {
     <Stack spacing={3}>
       <Stack direction="row" justifyContent="space-between" alignItems="center">
         <PageHeader title={user?.role === "MANAGER" ? t("nav.myTeam") : t("nav.teams")} />
+        {/* Rapport eNPS d'une équipe choisie (anonyme : agrégats de l'équipe, jamais un répondant). */}
+        {!canCreateDepartment && (user?.role === "MANAGER" || user?.role === "COMPANY_ADMIN") && <ReportButton kinds={["enps"]} />}
         {canCreateDepartment && (
           <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap justifyContent="flex-end">
+            <ReportButton kinds={["enps"]} />
             {/* Geste d'entreprise : couper (ou rouvrir) l'accès de tous les
               * collaborateurs en une fois, sans passer ligne par ligne. */}
             <Button

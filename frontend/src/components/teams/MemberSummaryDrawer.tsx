@@ -25,6 +25,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { apiClient } from "@/api/client";
+import ReportButton from "@/components/reports/ReportButton";
 import type { Evaluation, Paginated, SkillNote, UserRecord } from "@/api/types";
 import { performanceColors } from "@/theme";
 import { ratingForAltitude } from "@/utils/performance";
@@ -324,11 +325,15 @@ export default function MemberSummaryDrawer({ member, evaluations, canEvaluate, 
           <Stack
             direction="row"
             spacing={1}
+            flexWrap="wrap"
+            useFlexGap
             sx={{ position: "sticky", bottom: 0, p: 2, bgcolor: "background.paper", borderTop: "1px solid", borderColor: "divider" }}
           >
             <Button fullWidth variant="contained" onClick={() => navigate(`/evaluations?user=${member.id}`)}>
               {t("teams.summary.openFull")}
             </Button>
+            {/* Rapport individuel Performance ID de la personne ouverte dans le panneau. */}
+            <ReportButton kinds={["person_id"]} defaultSubject={member.id} />
             {canEvaluate && (
               <Button fullWidth variant="outlined" onClick={() => navigate(`/evaluations/new?user=${member.id}`)}>
                 {t("teams.summary.newEvaluation")}
