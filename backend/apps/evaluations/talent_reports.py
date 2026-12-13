@@ -554,7 +554,7 @@ class NineBoxGrid(Flowable):
     def __init__(self, counts, names):
         super().__init__()
         self.counts, self.names = counts, names
-        self.width, self.height = CONTENT_W, 128 * mm
+        self.width, self.height = CONTENT_W, 196 * mm
 
     def wrap(self, *_args):
         return self.width, self.height
@@ -584,18 +584,20 @@ class NineBoxGrid(Flowable):
                 c.setFillColor(color)
                 c.drawRightString(x + cw - 3 * mm, y + 3 * mm, str(self.counts.get(key, 0)))
                 names = self.names.get(key, [])
-                fit = max(0, int((ch - 18 * mm) / (3.3 * mm)))
+                fit = max(0, int((ch - 19 * mm) / (5.6 * mm)))
                 shown = names if len(names) <= fit else names[: max(0, fit - 1)]
                 for i, entry in enumerate(shown):
                     nm, person = entry if isinstance(entry, tuple) else (entry, None)
-                    line_y = y + ch - 15 * mm - i * 3.3 * mm
-                    draw_photo(c, person, x + 4.4 * mm, line_y + 0.8 * mm, 1.45 * mm, ring=color, ring_width=0.5)
+                    # Photos agrandies (5 mm de diamètre) : chacun se reconnaît d'un coup d'œil.
+                    line_y = y + ch - 16 * mm - i * 5.6 * mm
+                    draw_photo(c, person, x + 5.6 * mm, line_y + 1 * mm, 2.5 * mm, ring=color, ring_width=0.7)
                     c.setFillColor(TEXT)
-                    c.setFont(F_REG, 6.4)
-                    c.drawString(x + 6.8 * mm, line_y, _fit(nm, F_REG, 6.4, cw - 19 * mm))
+                    c.setFont(F_REG, 7.2)
+                    c.drawString(x + 9.6 * mm, line_y, _fit(nm, F_REG, 7.2, cw - 21 * mm))
                 if len(names) > len(shown):
                     c.setFillColor(GREY)
-                    c.drawString(x + 3 * mm, y + ch - 15 * mm - len(shown) * 3.3 * mm, f"+ {len(names) - len(shown)} autre(s)")
+                    c.setFont(F_REG, 6.8)
+                    c.drawString(x + 3.4 * mm, y + ch - 16 * mm - len(shown) * 5.6 * mm, f"+ {len(names) - len(shown)} autre(s)")
         c.setFont(F_SEMI, 6.8)
         c.setFillColor(NAVY)
         for i, label in enumerate(PERF_BANDS):
@@ -715,11 +717,26 @@ def build_ninebox_report(company, campaign, team, prepared_for):
     ])
 
     b.h1("La matrice 9 Box", "Où se situe chacun, et ce qu'il faut faire")
-    b.figure_block("Matrice 9 Box Performance Trajectory", NineBoxGrid(counts, names))
+    b.figure_block("Matrice 9 Box Performance Trajectory", NineBoxGrid(counts, names),
+                   note="vignette = photo de la personne, cercle = couleur de la case ; liste complète au trombinoscope par case")
     b.table("Effectif et conduite à tenir par case", ["Case", "Effectif", "Part", "Conduite à tenir"],
             [[BOXES[k][0], str(counts.get(k, 0)), fmt_pct(pct(counts.get(k, 0), n)), BOXES[k][1]]
              for k in ("22", "21", "12", "20", "11", "02", "10", "01", "00")],
             [55 * mm, 20 * mm, 18 * mm, 77 * mm], align=["left", "center", "center", "left"])
+
+    # Trombinoscope : toutes les personnes de la sélection, en grand, case par case
+    # (la matrice n'a la place que pour quelques noms par case).
+    b.h1("Trombinoscope par case", "Chaque personne de la sélection : son Altitude et, entre parenthèses, sa progression")
+    for k in ("22", "21", "12", "20", "11", "02", "10", "01", "00"):
+        members = sorted([t for t in placed if t.box == k], key=lambda t: -t.performance)
+        if not members:
+            continue
+        b.h2(f"{BOXES[k][0]} — {len(members)} personne(s)", room=34 * mm)
+        b.p(f"<i>{escape(BOXES[k][1])}</i>", "small_grey")
+        cards = [(t.user, name_of(t.user), f"Altitude {fmt_pct(round(t.performance))} ({'+' if t.progression > 0 else ''}{fmt_num(t.progression, 1)} %)", BOX_COLOR[k])
+                 for t in members]
+        for i in range(0, len(cards), 30):
+            b.add(PeopleStrip(cards[i:i + 30], per_row=6, radius=8.5))
 
     b.h1("Détail par personne", "Performance, progression et case")
     b.table("Positionnement individuel", ["Personne", "Direction", "Précédente", "Actuelle", "Progression", "Case"],
