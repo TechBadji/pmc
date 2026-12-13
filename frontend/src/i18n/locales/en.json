@@ -251,6 +251,12 @@
         "reviewCaption": "Open the performance review",
         "supportCaption": "Altitude below {{threshold}}%"
       }
+    },
+    "cascade": {
+      "title": "Reporting line of {{name}}",
+      "hint": "Click a manager to fold or unfold their team",
+      "count": "{{direct}} direct · {{total}} total",
+      "empty": "No one reports to this person."
     }
   },
   "companies": {

@@ -95,6 +95,8 @@ export default function CompanyAdminDashboard() {
           partners={partners}
           headcountById={headcountByDirector}
           lastEvaluationByUser={lastEvaluationByUser}
+          allPeople={members}
+          departments={departments}
         />
       )}
 

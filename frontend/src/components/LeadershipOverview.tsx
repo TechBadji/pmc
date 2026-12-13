@@ -1,7 +1,9 @@
 import KeyboardArrowDownRoundedIcon from "@mui/icons-material/KeyboardArrowDownRounded";
-import { Avatar, Box, Paper, Stack, Tooltip, Typography } from "@mui/material";
+import { Avatar, Box, ButtonBase, Paper, Stack, Tooltip, Typography } from "@mui/material";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { Evaluation, UserRecord } from "@/api/types";
+import type { Department, Evaluation, UserRecord } from "@/api/types";
+import ReportsCascade, { directReportsIndex } from "@/components/ReportsCascade";
 import { EXECUTIVE_BADGE_COLOR, performanceColors } from "@/theme";
 import { leadershipStat } from "@/utils/leadership";
 
@@ -68,7 +70,7 @@ function PersonNode({ name, position, avatar, evaluation, root, hidePerformance 
       title={<PerformanceTooltip name={name} position={position} avatar={avatar} evaluation={evaluation} hidePerformance={hidePerformance} />}
       slotProps={{ tooltip: { sx: TOOLTIP_SLOT_SX } }}
     >
-      <Stack alignItems="center" spacing={0.5} sx={{ width: "100%", cursor: "default" }}>
+      <Stack alignItems="center" spacing={0.5} sx={{ width: "100%", cursor: "inherit" }}>
         <Avatar
           src={avatar ?? undefined}
           sx={{
@@ -146,7 +148,12 @@ export default function LeadershipOverview({
   titleKey = "dashboard.companyAdmin.leadershipTitle",
   lastEvaluationByUser,
   hidePerformance,
+  allPeople,
+  departments = [],
 }: {
+  /** Tout l'effectif : quand il est fourni, un clic sur une personne déroule sa ligne hiérarchique. */
+  allPeople?: UserRecord[];
+  departments?: Department[];
   root: RootPerson;
   people: UserRecord[];
   /** Personnes placées au côté de la racine, sur la ligne du haut (un co-fondateur). */
@@ -158,6 +165,8 @@ export default function LeadershipOverview({
   hidePerformance?: boolean;
 }) {
   const { t } = useTranslation();
+  const [openId, setOpenId] = useState<number | null>(null);
+  const index = useMemo(() => (allPeople ? directReportsIndex(allPeople, departments) : null), [allPeople, departments]);
 
   const directors = people;
   if (directors.length === 0) return null;
@@ -233,13 +242,30 @@ export default function LeadershipOverview({
           {directors.map((d) => (
             <Stack key={d.id} alignItems="center" spacing={0} sx={{ px: 0.75, pt: 0.25 }}>
               <KeyboardArrowDownRoundedIcon fontSize="small" sx={{ color: "divider" }} />
-              <PersonNode
-                name={d.full_name || d.email}
-                position={d.position}
-                avatar={d.avatar}
-                evaluation={lastEvaluationByUser.get(d.id)}
-                hidePerformance={hidePerformance}
-              />
+              {index ? (
+                // Un clic déroule toute la ligne hiérarchique de la personne ; un second clic la replie.
+                <ButtonBase
+                  onClick={() => setOpenId((cur) => (cur === d.id ? null : d.id))}
+                  aria-expanded={openId === d.id}
+                  sx={{
+                    width: "100%",
+                    borderRadius: 1.5,
+                    p: 0.25,
+                    outline: openId === d.id ? `2px solid ${EXECUTIVE_BADGE_COLOR}` : "2px solid transparent",
+                    "&:hover": { bgcolor: "action.hover" },
+                  }}
+                >
+                  <PersonNode name={d.full_name || d.email} position={d.position} avatar={d.avatar} evaluation={lastEvaluationByUser.get(d.id)} hidePerformance={hidePerformance} />
+                </ButtonBase>
+              ) : (
+                <PersonNode
+                  name={d.full_name || d.email}
+                  position={d.position}
+                  avatar={d.avatar}
+                  evaluation={lastEvaluationByUser.get(d.id)}
+                  hidePerformance={hidePerformance}
+                />
+              )}
             </Stack>
           ))}
         </Box>
@@ -296,6 +322,9 @@ export default function LeadershipOverview({
           ))}
         </Box>
       </Box>
+      {index && openId !== null && directors.some((d) => d.id === openId) && (
+        <ReportsCascade head={directors.find((d) => d.id === openId)!} index={index} />
+      )}
     </Paper>
   );
 }
