@@ -166,23 +166,13 @@ export default function ReportsCascade({ head, index, evaluations, anchorX }: {
         {direct.length === 0 ? (
           <Typography variant="body2" color="text.secondary">{t("dashboard.cascade.empty")}</Typography>
         ) : (
-          <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(250px, 1fr))", gap: 2 }}>
-            {leads.map((p) => (
+          // Une seule ligne, même carte pour chacun : les responsables d'abord, leur équipe dépliée dessous.
+          <Box sx={{ display: "grid", gridTemplateColumns: `repeat(${direct.length}, minmax(210px, 1fr))`, gap: 2, alignItems: "start" }}>
+            {[...leads, ...solo].map((p) => (
               <Box key={p.id} sx={{ bgcolor: "background.paper", borderRadius: 2, border: "1px solid", borderColor: "divider", borderTop: `3px solid ${gold}`, p: 1 }}>
                 <Item person={p} index={index} evals={evaluations} path={root} size={40} />
               </Box>
             ))}
-            {solo.length > 0 && (
-              // Équipe directe : une rangée horizontale sur toute la largeur, sous les responsables.
-              <Box sx={{ gridColumn: "1 / -1", bgcolor: "background.paper", borderRadius: 2, border: "1px solid", borderColor: "divider", borderTop: "3px solid", borderTopColor: "divider", p: 1 }}>
-                <Typography variant="body2" fontWeight={700} sx={{ px: 0.5, py: 0.75 }}>
-                  {t("dashboard.cascade.directTeam", { count: solo.length })}
-                </Typography>
-                <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", columnGap: 2 }}>
-                  {solo.map((p) => <Person key={p.id} person={p} evaluation={evaluations.get(p.id)} />)}
-                </Box>
-              </Box>
-            )}
           </Box>
         )}
       </Box>
