@@ -137,12 +137,13 @@ def team_gallery(b, team, note="Les réponses sont anonymes : ces portraits pré
         return
     head = team.manager
     members = [u for u in User.objects.filter(department=team).order_by("last_name", "first_name") if not head or u.id != head.id]
-    people = ([(head, name_of(head), "Encadrant", BLUE)] if head else []) + [(u, name_of(u), u.position or "", None) for u in members[:29]]
+    people = ([(head, name_of(head), "Encadrant", BLUE)] if head else []) + [(u, name_of(u), u.position or "", None) for u in members]
     if not people:
         return
-    total = len(members) + (1 if head else 0)
-    b.h2("L'équipe" + (f" (30 premières personnes sur {total})" if total > 30 else ""), room=30 * mm)
-    b.add(PeopleStrip(people, per_row=7, radius=6))
+    # Toute l'équipe, en grand ; une rangée par bloc pour s'écouler d'une page à l'autre.
+    b.h2(f"L'équipe ({len(people)} personne{'s' if len(people) > 1 else ''})", room=60 * mm)
+    for i in range(0, len(people), 6):
+        b.add(PeopleStrip(people[i:i + 6], per_row=6, radius=8.5))
     b.p(f"<i>{note}</i>")
 
 
