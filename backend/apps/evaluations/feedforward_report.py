@@ -976,10 +976,14 @@ def build_global_report(company, campaign, prepared_for, data=None):
          f"{fmt_pct(pct(covered1, n_people))} des {who} ont reçu au moins un regard, {fmt_pct(pct(covered3, n_people))} au moins trois")
     from .report_photos import PeopleStrip  # import local : report_photos dépend de ce module
 
-    _shown = sorted(people, key=lambda u: (-received[u.id], name_of(u)))[:48]
-    b.h2(f"Les {who}" + (f" (48 sur {len(people)}, par nombre de regards reçus)" if len(people) > 48 else ""), room=40 * mm)
-    b.add(PeopleStrip([(u, name_of(u), f"{received[u.id]} regard{'s' if received[u.id] > 1 else ''} reçu{'s' if received[u.id] > 1 else ''}",
-                        None if received[u.id] >= 3 else RED) for u in _shown], per_row=7, radius=6))
+    # Tous les participants, en grand, par nombre de regards reçus ; une rangée
+    # par bloc pour que le trombinoscope s'écoule d'une page à l'autre.
+    _shown = sorted(people, key=lambda u: (-received[u.id], name_of(u)))
+    b.h2(f"Les {who} ({len(people)}, par nombre de regards reçus)", room=60 * mm)
+    _cards = [(u, name_of(u), f"{received[u.id]} regard{'s' if received[u.id] > 1 else ''} reçu{'s' if received[u.id] > 1 else ''}",
+               None if received[u.id] >= 3 else RED) for u in _shown]
+    for _i in range(0, len(_cards), 6):
+        b.add(PeopleStrip(_cards[_i:_i + 6], per_row=6, radius=8.5))
     teams = _team_rows(company, people)
     rows, bars = [], []
     for dept, level, members in teams:
@@ -1334,6 +1338,7 @@ def build_individual_report(company, campaign, subject, prepared_for, data=None)
         action = f"Un point d'appui reconnu : {strengths[0][0].label.lower()}"
     else:
         action = "Ce que vos collègues voient en vous, en un coup d'œil"
+    from .report_photos import Portrait  # import local : report_photos dépend de ce module
     from .talent_reports import filters_page  # import local : talent_reports dépend de ce module
 
     filters_page(b, [("Personne", person + (f", {escape(subject.position)}" if subject.position else "")),
@@ -1345,7 +1350,7 @@ def build_individual_report(company, campaign, subject, prepared_for, data=None)
                   ["Engagements de soutien reçus", str(len(commitments))], ["Contributions citant une réalisation", str(len(achievements))],
                   ["Round 2", "complété" if data.round2.get(subject.id) else "à faire"]],
                  [110 * mm, 60 * mm],
-                 people=[(subject, name_of(subject), subject.position, None)], people_title="La personne")
+                 portrait=Portrait(subject, name_of(subject), [subject.position, team]))
 
     b.h1("Synthèse", action)
     b.kpis([
@@ -1360,8 +1365,9 @@ def build_individual_report(company, campaign, subject, prepared_for, data=None)
     for c in got:
         if c.author.id not in {a.id for a, *_r in _authors}:
             _authors.append((c.author, name_of(c.author), RELATION_SHORT.get(c.relation, ""), None))
-    b.h2("Celles et ceux qui vous ont fait un retour", room=40 * mm)
-    b.add(PeopleStrip(_authors, per_row=7, radius=6))
+    b.h2("Celles et ceux qui vous ont fait un retour", room=60 * mm)
+    for _i in range(0, len(_authors), 6):
+        b.add(PeopleStrip(_authors[_i:_i + 6], per_row=6, radius=8.5))
 
     def cited(value):
         return f"cité par {value} collègue{'s' if value > 1 else ''} sur {n}"
@@ -1429,7 +1435,9 @@ def build_individual_report(company, campaign, subject, prepared_for, data=None)
     if commitments:
         b.h1("Les engagements de vos collègues à vos côtés",
              f"{len(commitments)} collègue{'s' if len(commitments) > 1 else ''} s'engage{'nt' if len(commitments) > 1 else ''} concrètement pour vous aider à réussir")
-        b.add(PeopleStrip([(c.author, name_of(c.author), RELATION_SHORT.get(c.relation, ""), ORANGE) for c in commitments], per_row=7, radius=6))
+        _helpers = [(c.author, name_of(c.author), RELATION_SHORT.get(c.relation, ""), ORANGE) for c in commitments]
+        for _i in range(0, len(_helpers), 6):
+            b.add(PeopleStrip(_helpers[_i:_i + 6], per_row=6, radius=8.5))
         rows = [[
             f"<b>{escape(name_of(c.author))}</b><br/><font color='#6B7280'>{escape(RELATION_SHORT.get(c.relation, ''))}</font>",
             safe(c.answers.get("commitment")), safe(c.answers.get("commitment_first_action")) or "—",
