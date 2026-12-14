@@ -270,7 +270,8 @@ def _period_section(b, perimeter, campaign, headcount, sheet, ind, respondents, 
         ["Avis des collaborateurs", f"{respondents} répondant(s)" + ("" if published else f" — non publiés sous le seuil de {threshold}")],
     ] + [[k, escape(v)] for k, v in RF.extra_rows()], [60 * mm, 110 * mm], align=["left", "left"])
     # Visages de l'équipe, sans lien avec les avis (anonymes).
-    team_gallery(b, perimeter.team, "Les avis des collaborateurs sont anonymes : ces portraits présentent l'équipe, pas les répondants.")
+    team_gallery(b, perimeter.team, "Les avis des collaborateurs sont anonymes : ces portraits présentent l'équipe, pas les répondants.",
+                 company=perimeter.company)
     b.kpis([
         (f"{fmt_num(ind['ice'], 1)} / 5", "ICE — indice de cohésion noté par l'encadrant"),
         (f"{fmt_num(ind['oce'], 1)} / 5" if ind["oce"] is not None else "—", "OCE — objectif de cohésion"),
@@ -740,12 +741,25 @@ def build_relational_report(company, campaign, team, prepared_for):
         ["Couverture des relations possibles", f"{round(100 * coverage)} %" if coverage is not None else "—"],
         ["Personnes sans relation qualifiée", str(len(isolated))],
     ], [110 * mm, 60 * mm], align=["left", "center"])
+
+    def _rows(title, people):
+        # En grand, une rangée par bloc pour s'écouler d'une page à l'autre.
+        b.h2(title, room=60 * mm)
+        for i in range(0, len(people), 6):
+            b.add(PeopleStrip(people[i:i + 6], per_row=6, radius=8.5))
+
     if pivots:
-        b.h2("Personnes pivots (au moins deux relations excellentes reçues)", room=30 * mm)
-        b.add(PeopleStrip([(m, name_of(m), f"{received[m.id]['EXCELLENT']} relations excellentes", GREEN) for m in pivots]))
+        _rows("Personnes pivots (au moins deux relations excellentes reçues)",
+              [(m, name_of(m), f"{received[m.id]['EXCELLENT']} relations excellentes", GREEN) for m in pivots])
     if tensions:
-        b.h2("Points de tension à accompagner", room=30 * mm)
-        b.add(PeopleStrip([(m, name_of(m), f"{received[m.id]['TOXIC'] + received[m.id]['DIFFICULT']} relations difficiles", RED) for m in tensions]))
+        _rows("Points de tension à accompagner",
+              [(m, name_of(m), f"{received[m.id]['TOXIC'] + received[m.id]['DIFFICULT']} relations difficiles", RED) for m in tensions])
+    pivot_ids, tension_ids = {m.id for m in pivots}, {m.id for m in tensions}
+    everyone = sorted(members, key=lambda m: (m.last_name or "", m.first_name or ""))
+    _rows(f"Les membres du périmètre ({len(everyone)}) — vert pivot, rouge tension, gris sans relation",
+          [(m, name_of(m), f"{sum(received[m.id].values())} relation(s) reçue(s)" if m.id in involved else "Sans relation qualifiée",
+            GREEN if m.id in pivot_ids else RED if m.id in tension_ids else (None if m.id in involved else GREY))
+           for m in everyone])
 
     ai = strategic_summary("Dynamique relationnelle", perimeter.label, campaign.name, {
         "grille_du_cabinet": {
@@ -847,8 +861,10 @@ def build_relational_report(company, campaign, team, prepared_for):
                     [[escape(name_of(l.from_user)), QUALITY_LABEL[l.quality], escape(name_of(l.to_user)), QUALITY_LABEL[back.quality]]
                      for l, back in asymmetric[:25]], [52 * mm, 33 * mm, 52 * mm, 33 * mm], align=["left", "center", "left", "center"])
         if isolated:
-            b.h2("Personnes sans relation qualifiée")
-            b.p(", ".join(escape(name_of(m)) for m in sorted(isolated, key=name_of)[:40]) + (" …" if len(isolated) > 40 else "") + ".")
+            iso = sorted(isolated, key=name_of)
+            b.h2(f"Personnes sans relation qualifiée ({len(iso)})", room=60 * mm)
+            for i in range(0, len(iso), 6):
+                b.add(PeopleStrip([(m, name_of(m), m.position or "", GREY) for m in iso[i:i + 6]], per_row=6, radius=8.5))
 
     # 5. Facteurs
     if boards:

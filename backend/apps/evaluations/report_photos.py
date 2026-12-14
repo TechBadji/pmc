@@ -124,7 +124,7 @@ class PeopleStrip(Flowable):
                 c.drawCentredString(cx, cy - self.radius - 6.2 * 2.83, _fit(caption, F_REG, 6, cw - 4))
 
 
-def team_gallery(b, team, note="Les réponses sont anonymes : ces portraits présentent l'équipe, pas les répondants."):
+def team_gallery(b, team, note="Les réponses sont anonymes : ces portraits présentent l'équipe, pas les répondants.", company=None):
     """Galerie « L'équipe » d'un rapport d'enquête anonyme : l'encadrant puis les
     membres, sans aucun lien avec les réponses."""
     from reportlab.lib.units import mm
@@ -134,14 +134,22 @@ def team_gallery(b, team, note="Les réponses sont anonymes : ces portraits pré
     from .feedforward_report import BLUE, name_of
 
     if team is None:
-        return
-    head = team.manager
-    members = [u for u in User.objects.filter(department=team).order_by("last_name", "first_name") if not head or u.id != head.id]
-    people = ([(head, name_of(head), "Encadrant", BLUE)] if head else []) + [(u, name_of(u), u.position or "", None) for u in members]
+        # Périmètre organisation : toutes les personnes rattachées à une direction.
+        if company is None:
+            return
+        people = [(u, name_of(u), u.position or "", BLUE if u.role == "COMPANY_ADMIN" else None)
+                  for u in User.objects.filter(company=company, is_active=True, department__isnull=False)
+                  .order_by("last_name", "first_name")]
+        title = "L'organisation"
+    else:
+        head = team.manager
+        members = [u for u in User.objects.filter(department=team).order_by("last_name", "first_name") if not head or u.id != head.id]
+        people = ([(head, name_of(head), "Encadrant", BLUE)] if head else []) + [(u, name_of(u), u.position or "", None) for u in members]
+        title = "L'équipe"
     if not people:
         return
-    # Toute l'équipe, en grand ; une rangée par bloc pour s'écouler d'une page à l'autre.
-    b.h2(f"L'équipe ({len(people)} personne{'s' if len(people) > 1 else ''})", room=60 * mm)
+    # Tout le périmètre, en grand ; une rangée par bloc pour s'écouler d'une page à l'autre.
+    b.h2(f"{title} ({len(people)} personne{'s' if len(people) > 1 else ''})", room=60 * mm)
     for i in range(0, len(people), 6):
         b.add(PeopleStrip(people[i:i + 6], per_row=6, radius=8.5))
     b.p(f"<i>{note}</i>")
