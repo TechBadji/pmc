@@ -221,9 +221,9 @@ def initials(user):
 class QuadrantChart(Flowable):
     """Matrice ID-3A : SSI en abscisse, HSI en ordonnée, quadrants au seuil 2,5."""
 
-    def __init__(self, points, size=118 * mm, axis_max=5.0):
+    def __init__(self, points, size=118 * mm, axis_max=5.0, photo=3.4 * mm):
         super().__init__()
-        self.points, self.size, self.axis_max = points, size, axis_max
+        self.points, self.size, self.axis_max, self.photo = points, size, axis_max, photo
         self.width, self.height = CONTENT_W, size + 14 * mm
 
     def wrap(self, *_args):
@@ -271,7 +271,7 @@ class QuadrantChart(Flowable):
             user = point[4] if len(point) > 4 else None
             px, py = x0 + s * min(ssi, m) / m, y0 + s * min(hsi, m) / m
             # Vignette : la photo de la personne cerclée de la couleur de son quadrant, sinon ses initiales.
-            draw_photo(c, user, px, py, 3.4 * mm, ring=color, ring_width=1.2, label=label)
+            draw_photo(c, user, px, py, self.photo, ring=color, ring_width=1.2, label=label)
 
 
 def filters_page(b, filters, indices_title, header, rows, widths, people=None, people_title=None):
@@ -399,14 +399,19 @@ def build_id3a_report(company, campaign, team, prepared_for):
 
     b.h1("La matrice", "Où se situe chacun")
     points = [(initials(r["user"]), r["ssi"], r["hsi"], QUADRANT[r["q"]][2], r["user"]) for r in rows]
-    b.figure_block("Matrice ID-3A — Aptitudes × Attitudes", QuadrantChart(points),
-                   note="vignette = photo de la personne (initiales à défaut), cercle = couleur du quadrant")
+    b.figure_block("Matrice ID-3A — Aptitudes × Attitudes", QuadrantChart(points, size=158 * mm, photo=4.8 * mm),
+                   note="vignette = photo de la personne (initiales à défaut), cercle = couleur du quadrant ; chacun en grand au trombinoscope ci-dessous")
+    b.h1("Trombinoscope par quadrant", "Chaque personne de la sélection : ses indices HSI et SSI, puis son Altitude")
     for key, label, text, color in QUADRANTS:
         members = sorted([r for r in rows if r["q"] == key], key=lambda r: -(r["hsi"] + r["ssi"]))
         if members:
-            b.h2(f"{label} — {len(members)} personne(s)")
+            # Trombinoscope du quadrant : chaque personne de la sélection en grand.
+            b.h2(f"{label} — {len(members)} personne(s)", room=60 * mm)
             b.p(f"<i>{escape(text)}</i>", "small_grey")
-            b.p(", ".join(f"{escape(name_of(r['user']))} ({fmt_num(r['hsi'], 1)} / {fmt_num(r['ssi'], 1)})" for r in members))
+            cards = [(r["user"], name_of(r["user"]), f"HSI {fmt_num(r['hsi'], 1)}, SSI {fmt_num(r['ssi'], 1)}, {fmt_pct(round(r['alt']))}", color)
+                     for r in members]
+            for i in range(0, len(cards), 6):  # une rangée par bloc : le trombinoscope s'écoule d'une page à l'autre
+                b.add(PeopleStrip(cards[i:i + 6], per_row=6, radius=8.5))
 
     b.h1("Altitude et paliers de performance", "L'atteinte des objectifs, en regard des compétences")
     b.figure_block("Répartition par palier de performance",
@@ -731,12 +736,12 @@ def build_ninebox_report(company, campaign, team, prepared_for):
         members = sorted([t for t in placed if t.box == k], key=lambda t: -t.performance)
         if not members:
             continue
-        b.h2(f"{BOXES[k][0]} — {len(members)} personne(s)", room=34 * mm)
+        b.h2(f"{BOXES[k][0]} — {len(members)} personne(s)", room=60 * mm)
         b.p(f"<i>{escape(BOXES[k][1])}</i>", "small_grey")
         cards = [(t.user, name_of(t.user), f"Altitude {fmt_pct(round(t.performance))} ({'+' if t.progression > 0 else ''}{fmt_num(t.progression, 1)} %)", BOX_COLOR[k])
                  for t in members]
-        for i in range(0, len(cards), 30):
-            b.add(PeopleStrip(cards[i:i + 30], per_row=6, radius=8.5))
+        for i in range(0, len(cards), 6):  # une rangée par bloc : le trombinoscope s'écoule d'une page à l'autre
+            b.add(PeopleStrip(cards[i:i + 6], per_row=6, radius=8.5))
 
     b.h1("Détail par personne", "Performance, progression et case")
     b.table("Positionnement individuel", ["Personne", "Direction", "Précédente", "Actuelle", "Progression", "Case"],
