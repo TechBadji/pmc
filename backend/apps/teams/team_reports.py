@@ -37,7 +37,7 @@ from apps.evaluations.feedforward_report import (
 from apps.evaluations.models import EvaluationCampaign, SkillNote
 from apps.evaluations import report_filters as RF
 from apps.evaluations.report_photos import team_gallery
-from apps.evaluations.talent_reports import campaign_label, filters_page, scope_headcount
+from apps.evaluations.talent_reports import RATING_COLOR, campaign_label, filters_page, scope_headcount
 from apps.evaluations.talent_reports import GREEN, QUADRANT, QUADRANTS as QUADRANTS_LIST, People, _cover, _intro, _recommendations, quadrant_of
 
 from .aggregation import MIN_RESPONDENTS, aggregate_responses
@@ -386,9 +386,10 @@ def build_team_id_report(company, campaign, team, prepared_for):
                   ["ICE (avis des membres)", f"{fmt_num(cohesion['score'], 2)} — {ICE_READING[ice_band(cohesion['score'])][0]}" if cohesion["published"] else "non publié"]],
                  [110 * mm, 60 * mm],
                  people=[(u, f"{u.first_name} {u.last_name}".strip() or u.generated_login,
-                          (f"{fmt_num(float(_evals_by_user[u.id].altitude_percentage), 1)} %" if u.id in _evals_by_user else (u.position or "")), None)
-                         for u in _team_members[:30]],
-                 people_title="Les membres de l'équipe" + (f" (30 premiers sur {len(_team_members)})" if len(_team_members) > 30 else ""))
+                          (f"Altitude {fmt_num(float(_evals_by_user[u.id].altitude_percentage), 1)} %" if u.id in _evals_by_user else (u.position or "")),
+                          RATING_COLOR.get(_evals_by_user[u.id].performance_rating) if u.id in _evals_by_user else None)
+                         for u in _team_members],
+                 people_title=f"Les membres de l'équipe ({len(_team_members)})")
     ai = strategic_summary("Team Performance ID (carte d'identité de la performance de l'équipe)", scope.label, campaign.name, {
         "grille_du_cabinet": {"ICE": "< 3 un groupe ; 3 à 3,9 équipe moyennement soudée ; >= 4 vraie équipe à forte cohésion",
                               "niveau_moyen_competence": "3 sur 5 (HSI aptitudes, SSI attitudes)", "quadrants_ID3A": {label: text for _k, label, text, _c in QUADRANTS_LIST}},

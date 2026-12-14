@@ -284,8 +284,10 @@ def filters_page(b, filters, indices_title, header, rows, widths, people=None, p
     filters = list(filters) + [(k, escape(v)) for k, v in RF.extra_rows()]
     b.table("Filtres sélectionnés", ["Filtre", "Valeur"], [[escape(k), v] for k, v in filters], [60 * mm, 110 * mm], align=["left", "left"])
     if people:
-        b.h2(people_title or "Personnes concernées", room=30 * mm)
-        b.add(PeopleStrip(people))
+        # En grand, une rangée par bloc pour s'écouler d'une page à l'autre.
+        b.h2(people_title or "Personnes concernées", room=60 * mm)
+        for i in range(0, len(people), 6):
+            b.add(PeopleStrip(people[i:i + 6], per_row=6, radius=8.5))
     if rows:
         b.table(indices_title, header, rows, widths, align=["left"] + ["center"] * (len(header) - 1))
 
