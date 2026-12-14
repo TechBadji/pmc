@@ -736,12 +736,11 @@ export default function ID3AMatrixPage() {
   const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
   // Rappel des filtres de la page dans la fenêtre « Générer un rapport ».
   const reportFilters = [
-    `${t("reports.filter.campaign")} : ${allEvaluations.find((e) => e.campaign === selectedCampaignId)?.campaign_name ?? "—"}`,
+    // Campagne et comparaison : rappelées par le dialogue lui-même, d'après ses propres champs.
     `${t("common.department")} : ${departmentFilter || t("id3aMatrix.allDepartments")}`,
     ...(memberFilter !== "" ? [`${t("reports.filter.person")} : ${allEvaluations.find((e) => e.user === memberFilter)?.user_name ?? "—"}`] : []),
     ...(memberFilter === "" && directorFilter !== "" ? [`${t("reports.filter.person")} : ${allEvaluations.find((e) => e.user === directorFilter)?.user_name ?? "—"}`] : []),
     ...(ratingFilter.length ? [`${t("reports.filter.ratings")} : ${ratingFilter.map((r) => t(`common.performance.${r}`)).join(", ")}`] : []),
-    ...(compareCampaignId !== NONE_PERIOD ? [`${t("id3aMatrix.compareWith")} : ${allEvaluations.find((e) => e.campaign === compareCampaignId)?.campaign_name ?? "—"}`] : []),
   ].join(" · ");
   const displayScope = useDisplayScope();
   const [viewMode, setViewMode] = useState<"matrix" | "objectives">(() => displayScope.firstShown("matrix", ["matrix", "objectives"] as const));
@@ -994,10 +993,9 @@ export default function ID3AMatrixPage() {
               pageFilters={reportFilters}
               extraParams={(kind) => ({
                 ...(ratingFilter.length && kind !== "person_id" ? { ratings: ratingFilter.join(",") } : {}),
-                // « Comparer avec » : référence de l'ID-3A et du 9 Box, départ de la trajectoire de l'ID-TPD.
-                ...((kind === "id3a" || kind === "ninebox") && compareCampaignId !== NONE_PERIOD ? { compare: compareCampaignId } : {}),
-                ...(kind === "tpd" && compareCampaignId !== NONE_PERIOD ? { since: compareCampaignId } : {}),
               })}
+              // « Comparer avec » : référence de l'ID-3A et du 9 Box, départ de la trajectoire de l'ID-TPD.
+              defaultCompare={compareCampaignId !== NONE_PERIOD ? compareCampaignId : ""}
             />}
       />
 

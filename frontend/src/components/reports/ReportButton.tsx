@@ -72,6 +72,7 @@ export default function ReportButton({
   defaultGroup,
   defaultDate,
   extraParams,
+  defaultCompare = "",
 }: {
   kinds: ReportKind[];
   defaultKind?: ReportKind;
@@ -92,6 +93,9 @@ export default function ReportButton({
   /** Filtres supplémentaires de la page selon le rapport (paliers, comparaison, planche…),
    * envoyés tant que le périmètre et la campagne restent ceux de la page. */
   extraParams?: (kind: ReportKind) => Record<string, string | number | undefined>;
+  /** Période de comparaison choisie dans la page (ID-3A, 9 Box : « comparer avec » ;
+   * ID-TPD : départ de la trajectoire). Modifiable dans le dialogue et toujours envoyée. */
+  defaultCompare?: number | "";
 }) {
   const { t } = useTranslation();
   const user = useAppSelector((s) => s.auth.user);
@@ -105,6 +109,8 @@ export default function ReportButton({
   const [perimeter, setPerimeter] = useState<Perimeter>("");
   const [subject, setSubject] = useState<number | "">("");
   const [campaignId, setCampaignId] = useState<number | "">("");
+  const [compareId, setCompareId] = useState<number | "">("");
+  const [compareNotice, setCompareNotice] = useState<string | null>(null);
   // Périmètre et campagne tels que repris de la page : tant qu'ils ne changent pas, les filtres de la page s'appliquent.
   const [pageCampaign, setPageCampaign] = useState<number | "">("");
   const [pagePerimeter, setPagePerimeter] = useState<Perimeter | null>(null);
@@ -134,6 +140,8 @@ export default function ReportButton({
     const startCampaign = defaultCampaign !== "" ? defaultCampaign : byDate?.id ?? sorted[0]?.id ?? "";
     setCampaignId(startCampaign);
     setPageCampaign(startCampaign);
+    setCompareId(defaultCompare !== "" && defaultCompare !== startCampaign ? defaultCompare : "");
+    setCompareNotice(null);
     const ownTeam = depts.find((x) => x.manager === user?.id)?.id ?? depts[0]?.id ?? "";
     let startPerimeter = initialPerimeter(startKind, defaultTeam !== "" ? defaultTeam : ownTeam, depts);
     setSubject(defaultSubject !== "" ? defaultSubject : isMember ? user?.id ?? "" : "");
@@ -170,6 +178,32 @@ export default function ReportButton({
   const orphanServices = departments.filter((d) => d.parent !== null && !departments.some((x) => x.id === d.parent));
   const hasServices = departments.some((d) => d.parent !== null);
 
+  /** La comparaison ne vaut que pour l'ID-3A, le 9 Box et l'ID-TPD ; l'ID-3A se compare
+   *  dans les deux sens, les autres seulement avec une campagne antérieure. */
+  const comparable = kind === "id3a" || kind === "ninebox" || kind === "tpd";
+  const selectedCampaign = campaigns.find((c) => c.id === campaignId);
+  const compareChoices = campaigns.filter(
+    (c) => c.id !== campaignId && (kind === "id3a" || !selectedCampaign || c.start_date < selectedCampaign.start_date)
+  );
+  const compareValid = compareId !== "" && compareChoices.some((c) => c.id === compareId);
+
+  function changeCampaign(next: number) {
+    setCampaignId(next);
+    const nextStart = campaigns.find((c) => c.id === next)?.start_date;
+    const old = campaigns.find((c) => c.id === compareId);
+    if (old && (old.id === next || (kind !== "id3a" && nextStart && old.start_date >= nextStart))) {
+      setCompareId("");
+      setCompareNotice(t("reports.compareReset", { name: old.name }));
+    } else setCompareNotice(null);
+  }
+
+  /** Rappel tenu à jour : la campagne et la comparaison réellement choisies, puis les autres filtres de la page. */
+  const liveRecall = [
+    selectedCampaign ? `${t("reports.filter.campaign")} : ${selectedCampaign.name}` : "",
+    comparable && compareValid ? `${t(kind === "tpd" ? "reports.since" : "reports.compareWith")} : ${campaigns.find((c) => c.id === compareId)?.name}` : "",
+    pageFilters ?? "",
+  ].filter(Boolean).join(" · ");
+
   async function generate() {
     setError(null);
     const bySubject = perimeter === PERSON;
@@ -190,10 +224,12 @@ export default function ReportButton({
       // Production en arrière-plan : la rédaction de la synthèse par Claude prend une à deux minutes.
       const samePage = campaignId === pageCampaign && (pagePerimeter === null || perimeter === pagePerimeter);
       const extra = samePage && extraParams ? extraParams(kind) : {};
+      // La période de comparaison est un champ du dialogue : envoyée quel que soit le périmètre.
+      const compareParam = comparable && compareValid ? (kind === "tpd" ? { since: compareId } : { compare: compareId }) : {};
       const useSheet = kind === "cohesion" && cohesionAnalysis !== "" && perimeter === defaultTeam && campaignId === defaultCampaign;
       const started = await apiClient.post<ReportJob>(
         "/reports/jobs/",
-        { campaign: campaignId, kind, ...target, ...(useSheet ? { analysis: cohesionAnalysis } : {}), ...extra },
+        { campaign: campaignId, kind, ...target, ...(useSheet ? { analysis: cohesionAnalysis } : {}), ...extra, ...compareParam },
         { silent: true }
       );
       let job = started.data;
@@ -258,7 +294,7 @@ export default function ReportButton({
             {pageFilters && !(pageSummary && kind === pageSummary.kind) && (
               <Alert severity="info" icon={false}>
                 <Typography variant="body2" fontWeight={700}>{t("reports.pageFilters")}</Typography>
-                <Typography variant="body2">{pageFilters}</Typography>
+                <Typography variant="body2">{liveRecall}</Typography>
               </Alert>
             )}
             {pageSummary && kind === pageSummary.kind && perimeter === defaultTeam && campaignId === defaultCampaign && (
@@ -334,13 +370,35 @@ export default function ReportButton({
                 ))}
               </TextField>
             )}
-            <TextField select size="small" label={t("reports.campaign")} value={campaignId} onChange={(e) => setCampaignId(Number(e.target.value))}>
+            <TextField select size="small" label={t("reports.campaign")} value={campaignId} onChange={(e) => changeCampaign(Number(e.target.value))}>
               {campaigns.map((c) => (
                 <MenuItem key={c.id} value={c.id}>
                   {c.name}
                 </MenuItem>
               ))}
             </TextField>
+            {comparable && (
+              <TextField
+                select
+                size="small"
+                label={t(kind === "tpd" ? "reports.since" : "reports.compareWith")}
+                value={compareValid ? compareId : ""}
+                onChange={(e) => {
+                  setCompareNotice(null);
+                  setCompareId(e.target.value === "" ? "" : Number(e.target.value));
+                }}
+                helperText={compareNotice ?? undefined}
+                SelectProps={{ displayEmpty: true }}
+                InputLabelProps={{ shrink: true }}
+              >
+                <MenuItem value="">{t("reports.noCompare")}</MenuItem>
+                {compareChoices.map((c) => (
+                  <MenuItem key={c.id} value={c.id}>
+                    {c.name}
+                  </MenuItem>
+                ))}
+              </TextField>
+            )}
             {busy && (
               <Alert severity="info" icon={<CircularProgress size={18} />}>
                 {t("reports.writing")}

@@ -61,6 +61,10 @@
       "since": "Trajectory since",
       "directorsOnly": "Directors only",
       "board": "Board of"
-    }
+    },
+    "compareWith": "Compare with",
+    "since": "Trajectory since",
+    "noCompare": "None (previous campaign)",
+    "compareReset": "The comparison period “{{name}}” no longer fits the chosen campaign: it has been removed."
   }
 }
