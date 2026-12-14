@@ -268,6 +268,7 @@ def build_strengths_report(company, campaign, team, prepared_for):
     ], ["Les forces et faiblesses individuelles sont présentées de façon agrégée, sans nom.",
         "Ce document est destiné à la Direction Générale, à l'encadrement concerné et à la fonction RH."])
 
+    _members = list(scope.users().filter(is_active=True).order_by("last_name", "first_name"))
     top_soft_s = sorted(by_cat["SOFT_STRENGTH"].items(), key=lambda kv: -len(kv[1]))[:3]
     top_hard_w = sorted(by_cat["HARD_WEAKNESS"].items(), key=lambda kv: -len(kv[1]))[:3]
     filters_page(b, [("Périmètre", escape(scope.name)), ("Campagne", campaign_label(campaign)),
@@ -280,7 +281,10 @@ def build_strengths_report(company, campaign, team, prepared_for):
                                                                      ("SOFT_STRENGTH", "Forces individuelles — savoir-être"),
                                                                      ("HARD_WEAKNESS", "Axes de progrès — savoir-faire"),
                                                                      ("SOFT_WEAKNESS", "Axes de progrès — savoir-être"))],
-                 [110 * mm, 60 * mm])
+                 [110 * mm, 60 * mm],
+                 people=[(u, f"{u.first_name} {u.last_name}".strip() or u.generated_login, u.position or "", None)
+                         for u in _members],
+                 people_title=f"Les membres du périmètre ({len(_members)}) — les remarques restent agrégées, sans nom")
     ai = strategic_summary("Forces & faiblesses", scope.label, campaign.name, {
         "consigne": "Consolider la carte collective (People / Business) et les forces et axes de progrès individuels relevés en évaluation, présentés de façon agrégée.",
         "cartes_d_equipe": len(boards), "personnes_evaluees": people_evaluated,
