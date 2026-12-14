@@ -54,6 +54,7 @@ from .feedforward_report import (
 from .models import Evaluation, EvaluationCampaign, SkillNote
 from .report_ai import render_executive, render_recommendations, strategic_summary
 from . import report_filters as RF
+from .skill_scale import legend as skill_legend, score_label
 from .report_photos import PeopleStrip, Portrait, draw_photo
 
 GREEN = colors.HexColor("#4A9A52")
@@ -1039,8 +1040,14 @@ def build_person_id_report(company, campaign, subject, prepared_for):
                 items = [n for n in notes if n.category == cat]
                 if items:
                     b.h2(label)
-                    b.bullets([f"{escape(n.text)}" + (f" <font color='#6B7280'>({fmt_num(float(n.score), 1)})</font>" if n.score is not None else "")
+                    b.bullets([f"{escape(n.text)}" + (f" <font color='#6B7280'>({fmt_num(float(n.score), 1)} — {escape(score_label(cat, n.score) or '')})</font>"
+                                                      if n.score is not None else "")
                                for n in items], color=GREEN if "STRENGTH" in cat else ORANGE)
+            b.h2("Lire les notes", room=70 * mm)
+            if any(n.category.startswith("HARD") for n in notes):
+                skill_legend(b, mm, "hard", "Échelle savoir-faire (aptitudes)")
+            if any(n.category.startswith("SOFT") for n in notes):
+                skill_legend(b, mm, "soft", "Échelle savoir-être (attitudes)")
 
     if profile and any(_items(v) for v in (profile.dev_priorities, profile.dev_professional_perspectives, profile.dev_actions_support, profile.dev_risks_obstacles)):
         b.h1("Plan de développement", "Les priorités convenues")

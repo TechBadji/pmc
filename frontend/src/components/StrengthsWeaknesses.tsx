@@ -1,7 +1,7 @@
 import FitnessCenterOutlinedIcon from "@mui/icons-material/FitnessCenterOutlined";
 import LinkOffOutlinedIcon from "@mui/icons-material/LinkOffOutlined";
 import AddOutlinedIcon from "@mui/icons-material/AddOutlined";
-import { Alert, Avatar, Box, Button, Paper, Stack, TextField, Typography } from "@mui/material";
+import { Alert, Avatar, Box, Button, Paper, Stack, TextField, Tooltip, Typography } from "@mui/material";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { apiClient } from "@/api/client";
@@ -11,6 +11,8 @@ import { fmtNum, outOfRange } from "@/utils/evaluationValidation";
 import { useIssues } from "@/utils/validation";
 import type { Paginated, PerformanceRating, SkillNote, SkillNoteCategory } from "@/api/types";
 import { performanceColors } from "@/theme";
+import SkillScaleLegend from "@/components/SkillScaleLegend";
+import { scaleKindOf, skillScoreDescription } from "@/utils/skillScale";
 
 const BASE_ROWS = 5;
 const MAX_ROWS = 10;
@@ -76,6 +78,8 @@ function Column({
                 au clavier — au-delà de 5 ou en deçà de 1, la frappe n'est pas
                 prise — car l'enregistrement de cette grille est groupé et un
                 refus du serveur n'y serait pas affiché. */}
+            <Tooltip title={skillScoreDescription(t, scaleKindOf(category), row?.score) ?? t("skillScale.legendTitle")} arrow placement="top">
+            <span>
             <DecimalField
               value={row?.score ?? null}
               onChange={(v) => onChangeScore(category, order, v === "" ? null : v)}
@@ -88,6 +92,8 @@ function Column({
               ariaLabel={t("strengthsWeaknesses.indexShort")}
               sx={{ bgcolor: "background.paper" }}
             />
+            </span>
+            </Tooltip>
           </Stack>
         );
       })}
@@ -294,6 +300,16 @@ export default function StrengthsWeaknesses({
         </Typography>
       </Paper>
 
+      {/* Lire les notes : les deux échelles, au-dessus des bandeaux Forces /
+          Faiblesses : elles valent pour les deux colonnes. */}
+      <Stack direction={{ xs: "column", md: "row" }} spacing={1.5} sx={{ mb: 2 }}>
+        {(["soft", "hard"] as const).map((kind) => (
+          <Box key={kind} sx={{ flex: 1, borderRadius: 1, overflow: "hidden", border: "1px solid", borderColor: "divider" }}>
+            <SkillScaleLegend kind={kind} color={kind === "soft" ? "#3F9142" : "#2E5AAC"}
+              title={`${t(kind === "hard" ? "skillScale.hardTitle" : "skillScale.softTitle")} — ${t("skillScale.legendTitle")}`} />
+          </Box>
+        ))}
+      </Stack>
       <Stack direction="row" spacing={1.5} sx={{ mb: 1.5 }}>
         <Box sx={{ width: 28, flexShrink: 0 }} />
         <Stack direction="row" spacing={0.75} alignItems="center" sx={{ flex: 1, bgcolor: "success.main", color: "#fff", borderRadius: 1, px: 1.5, py: 0.5 }}>

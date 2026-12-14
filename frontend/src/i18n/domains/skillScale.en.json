@@ -1,0 +1,53 @@
+{
+  "skillScale": {
+    "legendTitle": "What does each score mean?",
+    "between": "Between “{{low}}” and “{{high}}”",
+    "hardTitle": "Know-how (aptitudes)",
+    "softTitle": "Behaviours (attitudes)",
+    "hard": {
+      "1": {
+        "label": "Does not master the fundamentals",
+        "desc": "Needs step-by-step support."
+      },
+      "2": {
+        "label": "Partial mastery",
+        "desc": "Applies with help, still makes frequent mistakes."
+      },
+      "3": {
+        "label": "Operational mastery",
+        "desc": "Autonomous in everyday situations: the expected level."
+      },
+      "4": {
+        "label": "Confirmed mastery",
+        "desc": "Autonomous in complex cases too, reliable."
+      },
+      "5": {
+        "label": "Expertise",
+        "desc": "A reference: passes on knowledge and moves practices forward."
+      }
+    },
+    "soft": {
+      "1": {
+        "label": "Behaviour absent",
+        "desc": "Or contrary to what is expected."
+      },
+      "2": {
+        "label": "Inconsistent behaviour",
+        "desc": "Still needs reminding."
+      },
+      "3": {
+        "label": "Acquired behaviour",
+        "desc": "Consistent, in line with expectations."
+      },
+      "4": {
+        "label": "Strong behaviour",
+        "desc": "Draws others along."
+      },
+      "5": {
+        "label": "Exemplary behaviour",
+        "desc": "A role model for the team."
+      }
+    },
+    "betweenShort": "between {{low}} and {{high}}"
+  }
+}

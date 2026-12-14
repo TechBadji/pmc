@@ -24,6 +24,8 @@ import { DecimalField } from "@/components/inputs/DecimalField";
 import ValidationSummary from "@/components/feedback/ValidationSummary";
 import { apiMessage, fmtNum, hasExtraDecimals, nameList, outOfRange } from "@/utils/evaluationValidation";
 import { useIssues } from "@/utils/validation";
+import SkillScaleLegend from "@/components/SkillScaleLegend";
+import { skillScoreDescription, skillScoreLabel, type SkillScaleKind } from "@/utils/skillScale";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { apiClient } from "@/api/client";
 import { useAppSelector } from "@/app/hooks";
@@ -373,7 +375,8 @@ export default function EvaluationFormPage() {
     indexLabel: string,
     objectiveLabel: string,
     currentIndex: number,
-    objectiveIndex: number
+    objectiveIndex: number,
+    kind: SkillScaleKind
   ) {
     return (
       <Paper elevation={0} sx={{ flex: 1, border: "1px solid", borderColor: "divider", overflow: "hidden" }}>
@@ -397,6 +400,7 @@ export default function EvaluationFormPage() {
             />
           </Stack>
         </Stack>
+        <SkillScaleLegend kind={kind} color={color} />
         <TableContainer>
           <Table size="small">
             <TableHead>
@@ -435,8 +439,15 @@ export default function EvaluationFormPage() {
                     </TableCell>
                     <TableCell>
                       {i + 1}. {item.name}
+                      {skillScoreLabel(t, kind, scores[item.id]) && (
+                        <Typography variant="caption" sx={{ display: "block", color, fontWeight: 500, fontSize: 11.5, lineHeight: 1.3, mt: 0.25 }}>
+                          {fmtNum(Number(scores[item.id]))} — {skillScoreLabel(t, kind, scores[item.id], true)}
+                        </Typography>
+                      )}
                     </TableCell>
                     <TableCell align="center">
+                      <Tooltip title={skillScoreDescription(t, kind, scores[item.id]) ?? t("skillScale.legendTitle")} arrow placement="top">
+                      <span>
                       <ScoreField
                         value={scores[item.id] ?? ""}
                         invalid={has(`score:${item.id}`) || (has("missing") && selectedSkills.has(item.id) && (scores[item.id] ?? "") === "")}
@@ -445,6 +456,8 @@ export default function EvaluationFormPage() {
                           setScores((prev) => ({ ...prev, [item.id]: v }));
                         }}
                       />
+                      </span>
+                      </Tooltip>
                     </TableCell>
                     <TableCell align="center">
                       <ScoreField
@@ -624,8 +637,8 @@ export default function EvaluationFormPage() {
 
       {/* Compétences */}
       <Stack direction={{ xs: "column", lg: "row" }} spacing={2}>
-        {hardItems.length > 0 && renderSkillCard(hardItems, HARD_COLOR, t("evaluationForm.aptitudes"), "HSI", "HSO", hsi, hso)}
-        {softItems.length > 0 && renderSkillCard(softItems, SOFT_COLOR, t("evaluationForm.attitudes"), "SSI", "SSO", ssi, sso)}
+        {hardItems.length > 0 && renderSkillCard(hardItems, HARD_COLOR, t("evaluationForm.aptitudes"), "HSI", "HSO", hsi, hso, "hard")}
+        {softItems.length > 0 && renderSkillCard(softItems, SOFT_COLOR, t("evaluationForm.attitudes"), "SSI", "SSO", ssi, sso, "soft")}
       </Stack>
 
       {!userId && (

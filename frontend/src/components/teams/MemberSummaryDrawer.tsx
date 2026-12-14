@@ -18,6 +18,7 @@ import {
   IconButton,
   LinearProgress,
   Stack,
+  Tooltip,
   Typography,
   useTheme,
 } from "@mui/material";
@@ -29,6 +30,7 @@ import ReportButton from "@/components/reports/ReportButton";
 import type { Evaluation, Paginated, SkillNote, UserRecord } from "@/api/types";
 import { performanceColors } from "@/theme";
 import { ratingForAltitude } from "@/utils/performance";
+import { scaleKindOf, skillScoreDescription, skillScoreLabel } from "@/utils/skillScale";
 
 /** Mêmes teintes que la rubrique Forces & Faiblesses de la fiche complète. */
 const STRENGTH = "#3F9142";
@@ -89,9 +91,11 @@ function NotesList({ notes, color, emptyLabel }: { notes: SkillNote[]; color: st
             sx={{ height: 20, fontSize: 11 }}
           />
           {n.score !== null && (
-            <Typography variant="body2" fontWeight={700} sx={{ color, minWidth: 24, textAlign: "right" }}>
-              {Number(n.score).toFixed(1)}
-            </Typography>
+            <Tooltip title={skillScoreDescription(t, scaleKindOf(n.category), n.score) ?? ""} arrow>
+              <Typography variant="body2" fontWeight={700} sx={{ color, minWidth: 24, textAlign: "right", cursor: "help" }}>
+                {Number(n.score).toFixed(1)}
+              </Typography>
+            </Tooltip>
           )}
         </Stack>
       ))}
@@ -147,12 +151,17 @@ export default function MemberSummaryDrawer({ member, evaluations, canEvaluate, 
   const weaknesses = (notes ?? []).filter((n) => n.category.endsWith("WEAKNESS")).sort(byOrder);
   const accent = (last && performanceColors[last.performance_rating]) || "#2E5AAC";
 
-  const scoreRow = (s: { id: number; skill_name: string; score: string }, color: string) => (
+  const scoreRow = (s: { id: number; skill_name: string; skill_type: "HARD" | "SOFT"; score: string }, color: string) => (
     <Box key={s.id}>
       <Stack direction="row" justifyContent="space-between" spacing={1}>
         <Typography variant="body2" noWrap>{s.skill_name}</Typography>
-        <Typography variant="body2" fontWeight={700} sx={{ color }}>{s.score}</Typography>
+        <Tooltip title={skillScoreDescription(t, scaleKindOf(s.skill_type), s.score) ?? ""} arrow>
+          <Typography variant="body2" fontWeight={700} sx={{ color, cursor: "help" }}>{s.score}</Typography>
+        </Tooltip>
       </Stack>
+      <Typography variant="caption" color="text.secondary" sx={{ display: "block", lineHeight: 1.2 }}>
+        {skillScoreLabel(t, scaleKindOf(s.skill_type), s.score, true)}
+      </Typography>
       <LinearProgress
         variant="determinate"
         value={Math.min(100, (Number(s.score) / 5) * 100)}

@@ -2,6 +2,7 @@ import { Alert, MenuItem, Paper, Stack, TextField, Typography } from "@mui/mater
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { apiClient } from "@/api/client";
+import { scaleKindOf, skillScoreLabel } from "@/utils/skillScale";
 import type { Evaluation, EvaluationCampaign, Paginated, SkillNote, SkillNoteCategory } from "@/api/types";
 
 /** Forces et faiblesses d'un collaborateur : ses cinq meilleures et ses cinq
@@ -101,8 +102,13 @@ export default function MyStrengthsPage() {
                         <Typography variant="body2">
                           {n.order}. {n.text}
                         </Typography>
-                        <Typography variant="body2" fontWeight={700}>
+                        <Typography variant="body2" fontWeight={700} sx={{ textAlign: "right", flexShrink: 0 }}>
                           {n.score != null ? Number(n.score).toFixed(1) : "—"}
+                          {skillScoreLabel(t, scaleKindOf(n.category), n.score) && (
+                            <Typography component="span" variant="caption" color="text.secondary" sx={{ display: "block", fontWeight: 400 }}>
+                              {skillScoreLabel(t, scaleKindOf(n.category), n.score, true)}
+                            </Typography>
+                          )}
                         </Typography>
                       </Stack>
                     ))}

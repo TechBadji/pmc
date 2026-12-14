@@ -37,6 +37,7 @@ from apps.evaluations.feedforward_report import (
 from apps.evaluations.models import EvaluationCampaign, SkillNote
 from apps.evaluations import report_filters as RF
 from apps.evaluations.report_photos import team_gallery
+from apps.evaluations.skill_scale import legend as skill_legend
 from apps.evaluations.talent_reports import RATING_COLOR, campaign_label, filters_page, scope_headcount
 from apps.evaluations.talent_reports import GREEN, QUADRANT, QUADRANTS as QUADRANTS_LIST, People, _cover, _intro, _recommendations, quadrant_of
 
@@ -332,7 +333,10 @@ def build_strengths_report(company, campaign, team, prepared_for):
                 b.figure_block(f"{label} — fréquence de citation",
                                BarList([(t, len(v), f"{len(v)} pers." + (f" · {fmt_num(sum(x for x in v if x is not None) / max(1, len([x for x in v if x is not None])), 1)}" if any(x is not None for x in v) else ""))
                                         for t, v in items], color=color, label_width=88 * mm),
-                               note="nombre de personnes et note moyenne sur 5")
+                               note="nombre de personnes et note moyenne sur 5 (échelles de lecture ci-après)")
+        b.h2("Lire les notes", room=70 * mm)
+        skill_legend(b, mm, "hard", "Échelle savoir-faire (aptitudes)")
+        skill_legend(b, mm, "soft", "Échelle savoir-être (attitudes)")
 
     recs = []
     if by_cat["HARD_WEAKNESS"]:

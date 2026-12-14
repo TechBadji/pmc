@@ -1,0 +1,53 @@
+{
+  "skillScale": {
+    "legendTitle": "Que veut dire chaque note ?",
+    "between": "Entre « {{low}} » et « {{high}} »",
+    "hardTitle": "Savoir-faire (aptitudes)",
+    "softTitle": "Savoir-être (attitudes)",
+    "hard": {
+      "1": {
+        "label": "Ne maîtrise pas les fondamentaux",
+        "desc": "A besoin d'être accompagné pas à pas."
+      },
+      "2": {
+        "label": "Maîtrise partielle",
+        "desc": "Applique avec de l'aide, erreurs encore fréquentes."
+      },
+      "3": {
+        "label": "Maîtrise opérationnelle",
+        "desc": "Autonome sur les situations courantes : c'est le niveau attendu."
+      },
+      "4": {
+        "label": "Maîtrise confirmée",
+        "desc": "Autonome aussi sur les cas complexes, fiable."
+      },
+      "5": {
+        "label": "Expertise",
+        "desc": "Fait référence, transmet, fait évoluer les pratiques."
+      }
+    },
+    "soft": {
+      "1": {
+        "label": "Comportement absent",
+        "desc": "Ou contraire à ce qui est attendu."
+      },
+      "2": {
+        "label": "Comportement irrégulier",
+        "desc": "Doit encore lui être rappelé."
+      },
+      "3": {
+        "label": "Comportement acquis",
+        "desc": "Régulier, conforme à l'attendu."
+      },
+      "4": {
+        "label": "Comportement affirmé",
+        "desc": "Entraîne les autres."
+      },
+      "5": {
+        "label": "Comportement exemplaire",
+        "desc": "Sert de modèle dans l'équipe."
+      }
+    },
+    "betweenShort": "entre {{low}} et {{high}}"
+  }
+}

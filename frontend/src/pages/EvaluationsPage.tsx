@@ -25,6 +25,7 @@ import {
   TablePagination,
   TableRow,
   TextField,
+  Tooltip,
   Typography,
   ToggleButton,
   ToggleButtonGroup,
@@ -46,6 +47,7 @@ import MonkeyManagementPanel from "@/components/MonkeyManagementPanel";
 import ObjectivesSheetPanel from "@/components/objectives/ObjectivesSheetPanel";
 import StatCard from "@/components/StatCard";
 import StrengthsWeaknesses from "@/components/StrengthsWeaknesses";
+import { scaleKindOf, skillScoreDescription, skillScoreLabel } from "@/utils/skillScale";
 import { performanceColors } from "@/theme";
 import { useIssues } from "@/utils/validation";
 
@@ -301,8 +303,15 @@ export default function EvaluationsPage() {
               >
                 <TableCell>
                   {i + 1}. {s.skill_name}
+                  <Box component="span" sx={{ display: "block", fontSize: 11, color: "text.secondary", lineHeight: 1.25 }}>
+                    {skillScoreLabel(t, scaleKindOf(s.skill_type), s.score, true)}
+                  </Box>
                 </TableCell>
-                <TableCell align="right">{Number(s.score).toFixed(1)}</TableCell>
+                <TableCell align="right">
+                  <Tooltip title={skillScoreDescription(t, scaleKindOf(s.skill_type), s.score) ?? ""} arrow>
+                    <span style={{ cursor: "help" }}>{Number(s.score).toFixed(1)}</span>
+                  </Tooltip>
+                </TableCell>
                 <TableCell align="right">{s.objective_score ? Number(s.objective_score).toFixed(1) : "—"}</TableCell>
                 <TableCell align="right">{s.achievement_rate ? Number(s.achievement_rate).toFixed(1) : "—"}</TableCell>
               </TableRow>
