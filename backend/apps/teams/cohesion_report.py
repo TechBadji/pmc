@@ -402,6 +402,11 @@ def build_cohesion_report(company, campaign, team, prepared_for, analysis=None):
 
     if sheet is not None:
         _period_section(b, perimeter, campaign, headcount, sheet, sheet_indices(sheet), len(responses), threshold)
+    else:
+        # Pas de fiche d'encadrant (souvent au niveau organisation) : les visages du périmètre quand même.
+        b.h1("Le périmètre", "Les personnes concernées par ce rapport")
+        team_gallery(b, perimeter.team, "Les avis des collaborateurs sont anonymes : ces portraits présentent le périmètre, pas les répondants.",
+                     company=perimeter.company)
 
     # 1. Synthèse exécutive
     participation = agg["participation"]
