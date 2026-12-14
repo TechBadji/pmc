@@ -65,6 +65,8 @@
     "compareWith": "Comparer avec",
     "since": "Trajectoire depuis",
     "noCompare": "Aucune (campagne précédente)",
-    "compareReset": "La période de comparaison « {{name}} » ne convient plus à la campagne choisie : elle a été retirée."
+    "compareReset": "La période de comparaison « {{name}} » ne convient plus à la campagne choisie : elle a été retirée.",
+    "ratings": "Paliers de performance",
+    "allRatings": "Tous les paliers"
   }
 }

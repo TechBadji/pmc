@@ -65,6 +65,8 @@
     "compareWith": "Compare with",
     "since": "Trajectory since",
     "noCompare": "None (previous campaign)",
-    "compareReset": "The comparison period “{{name}}” no longer fits the chosen campaign: it has been removed."
+    "compareReset": "The comparison period “{{name}}” no longer fits the chosen campaign: it has been removed.",
+    "ratings": "Performance tiers",
+    "allRatings": "All tiers"
   }
 }

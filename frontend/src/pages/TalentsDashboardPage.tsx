@@ -763,7 +763,6 @@ export default function TalentsDashboardPage() {
     ...(typeof personFilter === "number" ? [`${t("reports.filter.person")} : ${evaluations.find((e) => e.user === personFilter)?.user_name ?? "—"}`] : []),
     ...(personFilter === "" && directorFilter !== "" ? [`${t("reports.filter.person")} : ${evaluations.find((e) => e.user === directorFilter)?.user_name ?? "—"}`] : []),
     ...(personFilter === DIRECTORS_ONLY ? [t("reports.filter.directorsOnly")] : []),
-    ...(ratingFilter.length ? [`${t("reports.filter.ratings")} : ${ratingFilter.map((r) => t(`common.performance.${r}`)).join(", ")}`] : []),
   ].join(" · ");
   const scope = useDisplayScope();
   const [view, setView] = useState<"boxes" | "trajectory" | "visio">(() => scope.firstShown("talents", ["boxes", "trajectory", "visio"] as const));
@@ -1076,16 +1075,16 @@ export default function TalentsDashboardPage() {
         subtitle={t("talents.subtitle")}
         actions={(user?.role === "COMPANY_ADMIN" || user?.role === "MANAGER") && (
           <ReportButton
-            kinds={["ninebox", "tpd", "id3a"]}
+            // Seul le rapport de la vue affichée : 9 Box ou ID-TPD.
+            kinds={[view === "boxes" ? "ninebox" : "tpd"]}
             defaultKind={view === "boxes" ? "ninebox" : "tpd"}
             defaultCampaign={campaignId}
             defaultTeam={departmentRecords.find((d) => d.name === departmentFilter)?.id ?? ""}
             defaultSubject={typeof personFilter === "number" ? personFilter : directorFilter}
             defaultGroup={personFilter === DIRECTORS_ONLY && isCompanyAdmin ? "directors" : undefined}
             pageFilters={reportFilters}
-            extraParams={(kind) => ({
-              ...(ratingFilter.length && kind !== "person_id" ? { ratings: ratingFilter.join(",") } : {}),
-            })}
+            // Paliers : un champ du dialogue, repris de la page et toujours envoyé.
+            defaultRatings={ratingFilter}
             // « Comparer à » : départ de la trajectoire (ID-TPD), référence de la progression (9 Box, ID-3A).
             defaultCompare={fromCampaignId}
           />

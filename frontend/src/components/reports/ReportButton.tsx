@@ -3,6 +3,7 @@ import {
   Alert,
   Box,
   Button,
+  Checkbox,
   CircularProgress,
   Dialog,
   DialogActions,
@@ -20,7 +21,9 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { apiClient } from "@/api/client";
 import { useAppSelector } from "@/app/hooks";
-import type { Department, EvaluationCampaign, Paginated, UserRecord } from "@/api/types";
+import type { Department, EvaluationCampaign, Paginated, PerformanceRating, UserRecord } from "@/api/types";
+
+const RATING_ORDER: PerformanceRating[] = ["OUTSTANDING", "GOOD", "AVERAGE", "LOW", "VERY_LOW"];
 
 export type ReportKind = "cohesion" | "relational" | "psi" | "enps" | "strengths" | "team_id" | "id3a" | "ninebox" | "tpd" | "person_id";
 
@@ -73,6 +76,7 @@ export default function ReportButton({
   defaultDate,
   extraParams,
   defaultCompare = "",
+  defaultRatings = [],
 }: {
   kinds: ReportKind[];
   defaultKind?: ReportKind;
@@ -96,6 +100,9 @@ export default function ReportButton({
   /** Période de comparaison choisie dans la page (ID-3A, 9 Box : « comparer avec » ;
    * ID-TPD : départ de la trajectoire). Modifiable dans le dialogue et toujours envoyée. */
   defaultCompare?: number | "";
+  /** Paliers de performance retenus dans la page (rapports de talents) : modifiables
+   * dans le dialogue et toujours envoyés ; vide = tous les paliers. */
+  defaultRatings?: PerformanceRating[];
 }) {
   const { t } = useTranslation();
   const user = useAppSelector((s) => s.auth.user);
@@ -111,6 +118,7 @@ export default function ReportButton({
   const [campaignId, setCampaignId] = useState<number | "">("");
   const [compareId, setCompareId] = useState<number | "">("");
   const [compareNotice, setCompareNotice] = useState<string | null>(null);
+  const [ratings, setRatings] = useState<PerformanceRating[]>([]);
   // Périmètre et campagne tels que repris de la page : tant qu'ils ne changent pas, les filtres de la page s'appliquent.
   const [pageCampaign, setPageCampaign] = useState<number | "">("");
   const [pagePerimeter, setPagePerimeter] = useState<Perimeter | null>(null);
@@ -142,6 +150,7 @@ export default function ReportButton({
     setPageCampaign(startCampaign);
     setCompareId(defaultCompare !== "" && defaultCompare !== startCampaign ? defaultCompare : "");
     setCompareNotice(null);
+    setRatings(defaultRatings);
     const ownTeam = depts.find((x) => x.manager === user?.id)?.id ?? depts[0]?.id ?? "";
     let startPerimeter = initialPerimeter(startKind, defaultTeam !== "" ? defaultTeam : ownTeam, depts);
     setSubject(defaultSubject !== "" ? defaultSubject : isMember ? user?.id ?? "" : "");
@@ -201,6 +210,7 @@ export default function ReportButton({
   const liveRecall = [
     selectedCampaign ? `${t("reports.filter.campaign")} : ${selectedCampaign.name}` : "",
     comparable && compareValid ? `${t(kind === "tpd" ? "reports.since" : "reports.compareWith")} : ${campaigns.find((c) => c.id === compareId)?.name}` : "",
+    comparable && ratings.length ? `${t("reports.ratings")} : ${RATING_ORDER.filter((r) => ratings.includes(r)).map((r) => t(`common.performance.${r}`)).join(", ")}` : "",
     pageFilters ?? "",
   ].filter(Boolean).join(" · ");
 
@@ -225,7 +235,10 @@ export default function ReportButton({
       const samePage = campaignId === pageCampaign && (pagePerimeter === null || perimeter === pagePerimeter);
       const extra = samePage && extraParams ? extraParams(kind) : {};
       // La période de comparaison est un champ du dialogue : envoyée quel que soit le périmètre.
-      const compareParam = comparable && compareValid ? (kind === "tpd" ? { since: compareId } : { compare: compareId }) : {};
+      const compareParam = {
+        ...(comparable && compareValid ? (kind === "tpd" ? { since: compareId } : { compare: compareId }) : {}),
+        ...(comparable && ratings.length ? { ratings: ratings.join(",") } : {}),
+      };
       const useSheet = kind === "cohesion" && cohesionAnalysis !== "" && perimeter === defaultTeam && campaignId === defaultCampaign;
       const started = await apiClient.post<ReportJob>(
         "/reports/jobs/",
@@ -395,6 +408,34 @@ export default function ReportButton({
                 {compareChoices.map((c) => (
                   <MenuItem key={c.id} value={c.id}>
                     {c.name}
+                  </MenuItem>
+                ))}
+              </TextField>
+            )}
+            {comparable && (
+              <TextField
+                select
+                size="small"
+                label={t("reports.ratings")}
+                value={ratings}
+                onChange={(e) => {
+                  const v = e.target.value as unknown as PerformanceRating[] | string;
+                  setRatings(typeof v === "string" ? (v.split(",") as PerformanceRating[]) : v);
+                }}
+                SelectProps={{
+                  multiple: true,
+                  displayEmpty: true,
+                  renderValue: (sel) =>
+                    (sel as PerformanceRating[]).length
+                      ? RATING_ORDER.filter((r) => (sel as PerformanceRating[]).includes(r)).map((r) => t(`common.performance.${r}`)).join(", ")
+                      : t("reports.allRatings"),
+                }}
+                InputLabelProps={{ shrink: true }}
+              >
+                {RATING_ORDER.map((r) => (
+                  <MenuItem key={r} value={r}>
+                    <Checkbox size="small" checked={ratings.includes(r)} sx={{ p: 0.5, mr: 1 }} />
+                    {t(`common.performance.${r}`)}
                   </MenuItem>
                 ))}
               </TextField>
