@@ -144,3 +144,36 @@ def team_gallery(b, team, note="Les réponses sont anonymes : ces portraits pré
     b.h2("L'équipe" + (f" (30 premières personnes sur {total})" if total > 30 else ""), room=30 * mm)
     b.add(PeopleStrip(people, per_row=7, radius=6))
     b.p(f"<i>{note}</i>")
+
+
+class Portrait(Flowable):
+    """Grand portrait centré d'une personne (rapport individuel) : photo,
+    nom, puis une ou deux lignes de mention."""
+
+    def __init__(self, user, name, lines=(), ring=None, radius_mm=24):
+        super().__init__()
+        from reportlab.lib.units import mm
+
+        self.user, self.name, self.lines, self.ring = user, name, [l for l in lines if l], ring
+        self.radius = radius_mm * mm
+        self.width = CONTENT_W
+        self.height = 2 * self.radius + 12 * mm + len(self.lines) * 5 * mm
+
+    def wrap(self, *_args):
+        return self.width, self.height
+
+    def draw(self):
+        from reportlab.lib.units import mm
+
+        c = self.canv
+        cx, cy = self.width / 2, self.height - self.radius - 1.5 * mm
+        draw_photo(c, self.user, cx, cy, self.radius, ring=self.ring, ring_width=2.4)
+        y = cy - self.radius - 7 * mm
+        c.setFillColor(NAVY)
+        c.setFont(F_BOLD, 15)
+        c.drawCentredString(cx, y, self.name)
+        c.setFillColor(GREY)
+        c.setFont(F_REG, 10)
+        for line in self.lines:
+            y -= 5 * mm
+            c.drawCentredString(cx, y, line)

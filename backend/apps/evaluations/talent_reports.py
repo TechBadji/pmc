@@ -54,12 +54,13 @@ from .feedforward_report import (
 from .models import Evaluation, EvaluationCampaign, SkillNote
 from .report_ai import render_executive, render_recommendations, strategic_summary
 from . import report_filters as RF
-from .report_photos import PeopleStrip, draw_photo
+from .report_photos import PeopleStrip, Portrait, draw_photo
 
 GREEN = colors.HexColor("#4A9A52")
 RATINGS = [("VERY_LOW", "Très faible", "< 50 %", RED), ("LOW", "Faible", "50-74 %", ORANGE), ("AVERAGE", "Moyen", "75-89 %", colors.HexColor("#D9B42C")),
            ("GOOD", "Bon", "90-100 %", TEAL), ("OUTSTANDING", "Exceptionnel", "> 100 %", GREEN)]
 RATING_LABEL = {k: label for k, label, _r, _c in RATINGS}
+RATING_COLOR = {k: color for k, _l, _r, color in RATINGS}
 
 
 # ---------------------------------------------------------------------------
@@ -274,10 +275,12 @@ class QuadrantChart(Flowable):
             draw_photo(c, user, px, py, self.photo, ring=color, ring_width=1.2, label=label)
 
 
-def filters_page(b, filters, indices_title, header, rows, widths, people=None, people_title=None):
+def filters_page(b, filters, indices_title, header, rows, widths, people=None, people_title=None, portrait=None):
     """Page « Filtres et indices de la période » : la sélection faite à l'écran
     (périmètre, campagne, effectif…) et les indices qui en découlent."""
     b.h1("Filtres et indices de la période", "La sélection faite à l'écran et les indices qui en découlent")
+    if portrait is not None:  # rapport individuel : la personne filtrée, en grand
+        b.add(portrait)
     filters = list(filters) + [(k, escape(v)) for k, v in RF.extra_rows()]
     b.table("Filtres sélectionnés", ["Filtre", "Valeur"], [[escape(k), v] for k, v in filters], [60 * mm, 110 * mm], align=["left", "left"])
     if people:
@@ -941,7 +944,9 @@ def build_person_id_report(company, campaign, subject, prepared_for):
                    ["Quadrant ID-3A", QUADRANT[quadrant_of(float(current.hsi), float(current.ssi))][0]]]
                   + ([["Case 9 Box", BOXES[talent.box][0]]] if talent and talent.box else [])) if current else [],
                  [110 * mm, 60 * mm],
-                 people=[(subject, name_of(subject), subject.position, None)], people_title="La personne")
+                 portrait=Portrait(subject, name_of(subject),
+                                   [subject.position, _department_name(subject) if subject.department_id else company.name],
+                                   ring=RATING_COLOR.get(current.performance_rating) if current else None))
     ai = strategic_summary("Performance ID individuelle (carte d'identité de la performance)", name_of(subject), campaign.name, {
         "grille_du_cabinet": {"niveau_moyen_competence": "3 sur 5 (HSI aptitudes, SSI attitudes)", "quadrants_ID3A": {label: text for _k, label, text, _c in QUADRANTS},
                               "cases_9_box": {v[0]: v[1] for v in BOXES.values()}},
