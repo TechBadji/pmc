@@ -134,11 +134,11 @@ def team_gallery(b, team, note="Les réponses sont anonymes : ces portraits pré
     from .feedforward_report import BLUE, name_of
 
     if team is None:
-        # Périmètre organisation : toutes les personnes rattachées à une direction.
+        # Périmètre organisation : tous les comptes actifs de l'entreprise (comme l'effectif), hors super admin.
         if company is None:
             return
         people = [(u, name_of(u), u.position or "", BLUE if u.role == "COMPANY_ADMIN" else None)
-                  for u in User.objects.filter(company=company, is_active=True, department__isnull=False)
+                  for u in User.objects.filter(company=company, is_active=True).exclude(role=User.Role.SUPER_ADMIN)
                   .order_by("last_name", "first_name")]
         title = "L'organisation"
     else:
