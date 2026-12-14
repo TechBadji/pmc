@@ -210,6 +210,7 @@ export default function ReportButton({
   const liveRecall = [
     selectedCampaign ? `${t("reports.filter.campaign")} : ${selectedCampaign.name}` : "",
     comparable && compareValid ? `${t(kind === "tpd" ? "reports.since" : "reports.compareWith")} : ${campaigns.find((c) => c.id === compareId)?.name}` : "",
+    perimeter === PERSON && subject !== "" ? `${t("reports.filter.person")} : ${people.find((p) => p.id === subject)?.full_name ?? "—"}` : "",
     comparable && ratings.length ? `${t("reports.ratings")} : ${RATING_ORDER.filter((r) => ratings.includes(r)).map((r) => t(`common.performance.${r}`)).join(", ")}` : "",
     pageFilters ?? "",
   ].filter(Boolean).join(" · ");
@@ -304,7 +305,7 @@ export default function ReportButton({
             <Typography variant="body2" color="text.secondary">
               {t("reports.intro")}
             </Typography>
-            {pageFilters && !(pageSummary && kind === pageSummary.kind) && (
+            {liveRecall && !(pageSummary && kind === pageSummary.kind) && (
               <Alert severity="info" icon={false}>
                 <Typography variant="body2" fontWeight={700}>{t("reports.pageFilters")}</Typography>
                 <Typography variant="body2">{liveRecall}</Typography>

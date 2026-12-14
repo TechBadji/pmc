@@ -451,10 +451,13 @@ export default function PersonPerformanceId({
   selectablePeople,
   guess = false,
   onSelect,
+  onCampaign,
 }: {
   people: UserRecord[];
   /** Personne affichée, transmise à la page (bouton de rapport). */
   onSelect?: (id: number | "") => void;
+  /** Campagne de l'évaluation affichée (la dernière), transmise au bouton de rapport. */
+  onCampaign?: (id: number | "") => void;
   selectablePeople?: UserRecord[];
   /** Mode jeu (« Ma fiche ») : même fiche, vierge et saisie à la main pour un
    * collègue dont on tape le nom et prénom. Rien n'est chargé ni enregistré. */
@@ -629,6 +632,11 @@ export default function PersonPerformanceId({
   const latestEvaluation = evaluations.length
     ? [...evaluations].sort((a, b) => a.campaign_start_date.localeCompare(b.campaign_start_date))[evaluations.length - 1]
     : null;
+
+  useEffect(() => {
+    onCampaign?.(latestEvaluation ? latestEvaluation.campaign : "");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [latestEvaluation?.campaign]);
 
   useEffect(() => {
     if (latestEvaluation) {

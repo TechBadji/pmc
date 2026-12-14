@@ -26,6 +26,8 @@ export default function PerformancePage() {
   const [teamId, setTeamId] = useState<number | "">("");
   // Personne affichée dans la fiche Performance ID, reprise par le bouton de rapport.
   const [shownPersonId, setShownPersonId] = useState<number | "">("");
+  // Campagne de l'évaluation affichée sur la fiche : présélectionnée dans le rapport.
+  const [shownCampaignId, setShownCampaignId] = useState<number | "">("");
   const board = useTeamBoard(teamId);
   // La planche se lit en texte ; on n'ouvre les champs que pendant une saisie,
   // qu'il s'agisse d'une nouvelle entrée ou d'une correction demandée.
@@ -66,17 +68,15 @@ export default function PerformancePage() {
                 : "performanceId.viewTeam"
           )}
           actions={canEditBoard && <ReportButton
-                kinds={["person_id", "team_id"]}
+                // Seul le rapport de la vue affichée : Performance ID d'une personne ou Team Performance ID.
+                kinds={[view === "team" ? "team_id" : "person_id"]}
                 defaultKind={view === "team" ? "team_id" : "person_id"}
+                defaultCampaign={view === "team" ? "" : shownCampaignId}
                 defaultTeam={teamId}
                 defaultSubject={view === "team" ? "" : shownPersonId}
                 defaultDate={view === "team" ? board.dates.find((d) => d.id === board.currentId)?.date : undefined}
                 extraParams={(kind) => (view === "team" && kind === "team_id" && board.currentId !== "" ? { board: board.currentId } : {})}
-                pageFilters={
-                  view !== "team" && shownPersonId !== ""
-                    ? `${t("reports.filter.person")} : ${people.find((p) => p.id === shownPersonId)?.full_name ?? "—"}`
-                    : undefined
-                }
+
               />}
         />
       </Box>
@@ -121,7 +121,7 @@ export default function PerformancePage() {
       </Stack>
 
       {view === "person" ? (
-        <PersonPerformanceId people={people} selectablePeople={selectablePeople} onSelect={setShownPersonId} />
+        <PersonPerformanceId people={people} selectablePeople={selectablePeople} onSelect={setShownPersonId} onCampaign={setShownCampaignId} />
       ) : view === "entry" ? (
         <PerformanceEntryWithPicker
           selectable={people}
