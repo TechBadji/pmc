@@ -839,6 +839,20 @@ def build_tpd_report(company, campaign, team, prepared_for):
                            max_value=max(125, max(t.performance for t in points)), label_width=55 * mm),
                    note="les 30 premiers talents" if n > 30 else None)
 
+    # Trombinoscope par palier : chaque personne de la sélection en grand,
+    # cerclée de la couleur de son palier.
+    b.h1("Trombinoscope par palier", "Chaque personne de la sélection : son Altitude et, entre parenthèses, sa progression")
+    for k, label, rng, color in reversed(RATINGS):
+        members = sorted([t for t in points if t.rating == k], key=lambda t: -t.performance)
+        if not members:
+            continue
+        b.h2(f"{label} ({rng}) — {len(members)} personne(s)", room=60 * mm)
+        cards = [(t.user, name_of(t.user), f"Altitude {fmt_pct(round(t.performance))}"
+                  + (f" ({'+' if t.progression > 0 else ''}{fmt_num(t.progression, 1)} %)" if t.progression is not None else ""), color)
+                 for t in members]
+        for i in range(0, len(cards), 6):  # une rangée par bloc : le trombinoscope s'écoule d'une page à l'autre
+            b.add(PeopleStrip(cards[i:i + 6], per_row=6, radius=8.5))
+
     if placed:
         b.h1("Progression", "Qui accélère, qui ralentit")
         ranked = sorted(placed, key=lambda t: -t.progression)
