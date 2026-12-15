@@ -11,6 +11,7 @@ Les règles de classement reprennent exactement celles des écrans
 doit tomber dans la même case à l'écran et dans le rapport. Même mise en page
 que les autres rapports (briques de `feedforward_report`).
 """
+import math
 import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass
@@ -110,6 +111,19 @@ class People:
         if self.group:
             return f"le périmètre « {GROUPS[self.group]} » de {self.company.name}"
         return f"l'organisation {self.company.name}" if self.is_org else f"la direction « {self.team.name} »"
+
+    def of_label(self, bold=True):
+        """« de » suivi du libellé, contracté comme il se doit : du périmètre, de l'organisation, d'Aïcha…"""
+        label = self.label
+        if label.startswith("le "):
+            prep, rest = "du ", label[3:]
+        elif label.startswith("les "):
+            prep, rest = "des ", label[4:]
+        elif label[:1].lower() in "aeiouyhéèêàâîôûœ":
+            prep, rest = "d'", label
+        else:
+            prep, rest = "de ", label
+        return f"{prep}<b>{escape(rest)}</b>" if bold else f"{prep}{rest}"
 
     def department_ids(self):
         if self.team is None:
@@ -223,9 +237,11 @@ def initials(user):
 class QuadrantChart(Flowable):
     """Matrice ID-3A : SSI en abscisse, HSI en ordonnée, quadrants au seuil 2,5."""
 
-    def __init__(self, points, size=118 * mm, axis_max=5.0, photo=3.4 * mm):
+    def __init__(self, points, size=118 * mm, axis_max=5.0, photo=3.4 * mm, trails=None):
         super().__init__()
         self.points, self.size, self.axis_max, self.photo = points, size, axis_max, photo
+        # Trajectoires (comparaison) : (ssi_départ, hsi_départ, ssi_arrivée, hsi_arrivée), dans l'ordre du temps.
+        self.trails = trails or []
         self.width, self.height = CONTENT_W, size + 14 * mm
 
     def wrap(self, *_args):
@@ -268,6 +284,24 @@ class QuadrantChart(Flowable):
         c.rotate(90)
         c.drawCentredString(0, 0, "APTITUDES — HSI (Hard Skills)")
         c.restoreState()
+        at = lambda ssi, hsi: (x0 + s * min(ssi, m) / m, y0 + s * min(hsi, m) / m)
+        for a_ssi, a_hsi, z_ssi, z_hsi in self.trails:
+            (ax, ay), (zx, zy) = at(a_ssi, a_hsi), at(z_ssi, z_hsi)
+            c.setStrokeColor(GREY)
+            c.setFillColor(GREY)
+            c.setLineWidth(0.7)
+            c.circle(ax, ay, 1.1 * mm, stroke=0, fill=1)
+            dist = math.hypot(zx - ax, zy - ay)
+            if dist > 1.5 * mm:
+                ux, uy = (zx - ax) / dist, (zy - ay) / dist
+                c.line(ax, ay, zx - ux * 1.4 * mm, zy - uy * 1.4 * mm)
+                tip_x, tip_y = zx - ux * 1.2 * mm, zy - uy * 1.2 * mm
+                path = c.beginPath()
+                path.moveTo(tip_x, tip_y)
+                path.lineTo(tip_x - ux * 1.6 * mm - uy * 0.8 * mm, tip_y - uy * 1.6 * mm + ux * 0.8 * mm)
+                path.lineTo(tip_x - ux * 1.6 * mm + uy * 0.8 * mm, tip_y - uy * 1.6 * mm - ux * 0.8 * mm)
+                path.close()
+                c.drawPath(path, stroke=0, fill=1)
         for point in self.points:
             label, ssi, hsi, color = point[:4]
             user = point[4] if len(point) > 4 else None
@@ -325,12 +359,18 @@ def build_id3a_report(company, campaign, team, prepared_for):
 
     today = timezone.localdate()
     b = Builder(f"ID-PMC, Matrice ID-3A, {company.name}, {campaign.name} — {n} évaluations, édition du {fr_date(today)}", company=company)
+    chosen = RF.get("compare") is not None
+    compare_txt = (f" comparée à « {prev_camp.name} »" if chosen and prev_camp else "")
     cover = _cover(f"MATRICE ID-3A · {campaign.name.upper()}", "APTITUDES × ATTITUDES = ALTITUDE", "Matrice ID-3A",
-                   f"{scope.name} — {campaign.name}", prepared_for, f"{scope.name} · {n} personnes évaluées", campaign, "3A")
+                   f"{scope.name} — {campaign.name}{compare_txt}", prepared_for, f"{scope.name} · {n} personnes évaluées", campaign, "3A")
     _intro(b, [
-        f"Ce rapport présente la matrice ID-3A de <b>{escape(scope.label)}</b> sur la campagne « {escape(campaign.name)} ». Chaque "
+        f"Ce rapport présente la matrice ID-3A {scope.of_label()} sur la campagne « {escape(campaign.name)} ». Chaque "
         "personne évaluée y est placée selon ses <b>Aptitudes</b> (indice des savoir-faire, HSI) et ses <b>Attitudes</b> (indice des "
         "savoir-être, SSI), notées de 1 à 5 lors de l'évaluation ; son <b>Altitude</b> est la moyenne de ses objectifs business et people.",
+        *([f"Comme demandé, chaque position est comparée à celle de la campagne <b>« {escape(prev_camp.name)} »</b> : la matrice trace "
+           "le chemin de chacun d'une campagne à l'autre, et les mouvements de quadrant sont détaillés plus loin."
+           + ("" if prev else f" Personne de ce périmètre n'a toutefois été évalué sur « {escape(prev_camp.name)} » : aucune trajectoire n'est tracée.")]
+          if chosen and prev_camp else []),
         "La matrice éclaire les décisions de développement : qui fidéliser, qui accompagner, sur quelles compétences investir. "
         "Elle ne se lit jamais seule, mais avec la personne et son manager.",
     ], ["Ce rapport est nominatif. Il est destiné à la Direction Générale, à l'encadrement concerné et à la fonction RH."])
@@ -367,6 +407,7 @@ def build_id3a_report(company, campaign, team, prepared_for):
         "paliers_de_performance": {RATING_LABEL[k]: ratings[k] for k, *_ in RATINGS},
         "objectifs_moyens": {"business_pct": round(sum(r["biz"] or 0 for r in rows) / n, 1), "people_pct": round(sum(r["ppl"] or 0 for r in rows) / n, 1)},
         "campagne_precedente": prev_camp.name if prev else None,
+        "comparaison_choisie_par_l_utilisateur": chosen,
         "changements_de_quadrant_depuis_la_campagne_precedente": dict(transitions) if prev else None,
         "par_direction": {d: {"evalues": len(rs), "HSI": round(sum(r["hsi"] for r in rs) / len(rs), 2), "SSI": round(sum(r["ssi"] for r in rs) / len(rs), 2),
                               "altitude_pct": round(sum(r["alt"] for r in rs) / len(rs), 1), "talents_cles_pct": pct(sum(1 for r in rs if r["q"] == "talents"), len(rs))}
@@ -405,8 +446,20 @@ def build_id3a_report(company, campaign, team, prepared_for):
 
     b.h1("La matrice", "Où se situe chacun")
     points = [(initials(r["user"]), r["ssi"], r["hsi"], QUADRANT[r["q"]][2], r["user"]) for r in rows]
-    b.figure_block("Matrice ID-3A — Aptitudes × Attitudes", QuadrantChart(points, size=158 * mm, photo=4.8 * mm),
-                   note="vignette = photo de la personne (initiales à défaut), cercle = couleur du quadrant ; chacun en grand au trombinoscope ci-dessous")
+    # Comparaison choisie : la trajectoire de chacun, toujours de la campagne la plus ancienne vers la plus récente.
+    trails = []
+    if chosen and prev:
+        for r in rows:
+            p = prev.get(r["user"].id)
+            if p:
+                trails.append((r["ssi"], r["hsi"], p[1], p[0]) if later else (p[1], p[0], r["ssi"], r["hsi"]))
+    note = "vignette = photo de la personne (initiales à défaut), cercle = couleur du quadrant ; chacun en grand au trombinoscope ci-dessous"
+    if trails:
+        first, last = (campaign.name, prev_camp.name) if later else (prev_camp.name, campaign.name)
+        note += (f" ; point gris et flèche = trajectoire de « {first} » vers « {last} » ({len(trails)} personne(s) évaluée(s) sur les deux campagnes)"
+                 + (" — la vignette marque « " + campaign.name + " », la campagne du rapport" if later else ""))
+    b.figure_block("Matrice ID-3A — Aptitudes × Attitudes" + (f", comparée à « {prev_camp.name} »" if trails else ""),
+                   QuadrantChart(points, size=158 * mm, photo=4.8 * mm, trails=trails), note=note)
     b.h1("Trombinoscope par quadrant", "Chaque personne de la sélection : ses indices HSI et SSI, puis son Altitude")
     for key, label, text, color in QUADRANTS:
         members = sorted([r for r in rows if r["q"] == key], key=lambda r: -(r["hsi"] + r["ssi"]))
@@ -429,7 +482,6 @@ def build_id3a_report(company, campaign, team, prepared_for):
             [60 * mm, 25 * mm, 28 * mm, 28 * mm, 29 * mm], align=["left", "center", "center", "center", "center"])
 
     if prev:
-        chosen = RF.get("compare") is not None
         b.h1("Comparaison avec la campagne choisie" if chosen else "Évolution depuis la campagne précédente", f"Comparaison avec « {prev_camp.name} »")
         evo = []
         for r in rows:
@@ -665,7 +717,7 @@ def build_ninebox_report(company, campaign, team, prepared_for):
     cover = _cover(f"9 BOX · {campaign.name.upper()}", "PERFORMANCE × TRAJECTOIRE", "9 Box Performance",
                    f"{scope.name} — {campaign.name}", prepared_for, f"{scope.name} · {n} talents positionnés", campaign, "9B")
     _intro(b, [
-        f"Ce rapport positionne les talents de <b>{escape(scope.label)}</b> dans la matrice ID-PMC 9 Box Performance Trajectory, sur la "
+        f"Ce rapport positionne les talents {scope.of_label()} dans la matrice ID-PMC 9 Box Performance Trajectory, sur la "
         f"campagne « {escape(campaign.name)} ». Chaque personne y est placée selon sa <b>performance</b> (Altitude : taux d'atteinte de ses "
         "objectifs) et sa <b>progression</b> ("
         + (f"écart relatif avec sa propre évaluation de la campagne « {escape(RF.get('compare').name)} »)."
@@ -791,7 +843,7 @@ def build_tpd_report(company, campaign, team, prepared_for):
     cover = _cover(f"ID-TPD · {campaign.name.upper()}", "TALENTS PERFORMANCE DASHBOARD", "ID-TPD",
                    f"{scope.name} — {campaign.name}", prepared_for, f"{scope.name} · {n} talents évalués", campaign, "TPD")
     _intro(b, [
-        f"Ce rapport présente le tableau de bord de la performance des talents de <b>{escape(scope.label)}</b> (ID-TPD) sur la campagne "
+        f"Ce rapport présente le tableau de bord de la performance des talents {scope.of_label()} (ID-TPD) sur la campagne "
         f"« {escape(campaign.name)} » : niveau de performance de chacun, progression depuis sa précédente évaluation, et trajectoire "
         "sur les dernières campagnes.",
         "Là où le 9 Box classe, l'ID-TPD mesure : il permet de suivre dans la durée la dynamique de chaque talent et de l'équipe.",

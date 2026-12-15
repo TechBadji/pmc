@@ -111,7 +111,7 @@ def build_psi_report(company, campaign, team, prepared_for):
     rows = _psi_rows(company, team, campaign)
     if len(rows) < threshold:
         raise ReportError(
-            f"Le rapport Psychological Safety de {scope.label} sera disponible dès que {threshold} collaborateurs auront répondu au questionnaire "
+            f"Le rapport Psychological Safety {scope.of_label(bold=False)} sera disponible dès que {threshold} collaborateurs auront répondu au questionnaire "
             f"sur la campagne « {campaign.name} » ({len(rows)} à ce jour) : en dessous, les résultats ne sont pas publiés, pour préserver l'anonymat."
         )
     s = _psi_summary(rows)
@@ -130,7 +130,7 @@ def build_psi_report(company, campaign, team, prepared_for):
     cover = _cover(f"PSYCHOLOGICAL SAFETY · {campaign.name.upper()}", "SÉCURITÉ PSYCHOLOGIQUE DE L'ORGANISATION" if team is None else "SÉCURITÉ PSYCHOLOGIQUE DE L'ÉQUIPE",
                    "Psychological Safety", f"{scope.name} — {campaign.name}", prepared_for, f"{scope.name} · {headcount} personnes", campaign, "PSI")
     _intro(b, [
-        f"Ce rapport présente l'indice de sécurité psychologique ID-PMC (PSI) de <b>{escape(scope.label)}</b> sur la campagne "
+        f"Ce rapport présente l'indice de sécurité psychologique ID-PMC (PSI) {scope.of_label()} sur la campagne "
         f"« {escape(campaign.name)} ». Chaque répondant a noté de 1 à 5 douze affirmations réparties en quatre dimensions : "
         "appartenance, apprentissage, contribution et remise en question.",
         "La sécurité psychologique est la conviction partagée qu'on peut prendre un risque interpersonnel — poser une question, "
@@ -262,7 +262,7 @@ def build_strengths_report(company, campaign, team, prepared_for):
     cover = _cover(f"FORCES & FAIBLESSES · {campaign.name.upper()}", "CE SUR QUOI S'APPUYER, CE QU'IL FAUT RENFORCER", "Forces & faiblesses",
                    f"{scope.name} — {campaign.name}", prepared_for, f"{scope.name}" + (f" · {len(boards)} équipes" if scope.is_org else ""), campaign, "F/F")
     _intro(b, [
-        f"Ce rapport consolide les forces et les faiblesses de <b>{escape(scope.label)}</b> sur la campagne « {escape(campaign.name)} », "
+        f"Ce rapport consolide les forces et les faiblesses {scope.of_label()} sur la campagne « {escape(campaign.name)} », "
         "à deux niveaux : la carte collective « Forces & faiblesses » de l'équipe (People et Business), et les forces et axes de progrès "
         "individuels relevés lors des évaluations, regroupés pour faire apparaître ce qui est commun.",
         "Capitaliser sur les forces est souvent plus rentable que corriger les faiblesses : les deux lectures se complètent.",

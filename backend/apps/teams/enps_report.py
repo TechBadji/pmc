@@ -242,7 +242,7 @@ def build_enps_report(company, campaign, team, prepared_for):
     rows = _rows(company, team, campaign)
     if len(rows) < threshold:
         raise ReportError(
-            f"Le rapport eNPS de {scope.label} sera disponible dès que {threshold} collaborateurs auront répondu "
+            f"Le rapport eNPS {scope.of_label(bold=False)} sera disponible dès que {threshold} collaborateurs auront répondu "
             f"sur la campagne « {campaign.name} » ({len(rows)} à ce jour) : en dessous, les résultats ne sont pas publiés, pour préserver l'anonymat."
         )
     s = _summary(rows)
@@ -262,7 +262,7 @@ def build_enps_report(company, campaign, team, prepared_for):
     cover = _cover(f"eNPS · {campaign.name.upper()}", "RECOMMANDATION DE L'ORGANISATION COMME EMPLOYEUR",
                    "eNPS", f"{scope.name} — {campaign.name}", prepared_for, f"{scope.name} · {headcount} personnes", campaign, "eNPS")
     _intro(b, [
-        f"Ce rapport présente l'eNPS (employee Net Promoter Score) de <b>{escape(scope.label)}</b> sur la campagne "
+        f"Ce rapport présente l'eNPS (employee Net Promoter Score) {scope.of_label()} sur la campagne "
         f"« {escape(campaign.name)} ». Chaque répondant a donné une note de 0 à 10, expliqué sa note, puis indiqué ce qu'il "
         "emporterait de l'organisation s'il la quittait et ce qu'il y laisserait.",
         "L'eNPS mesure l'adhésion des collaborateurs : seraient-ils prêts à recommander leur organisation comme un endroit "
