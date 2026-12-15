@@ -1,0 +1,20 @@
+{
+  "memberIndicators": {
+    "heroTitle": "My performance",
+    "altitude": "Altitude",
+    "vsCampaign": "compared with “{{campaign}}”",
+    "firstEvaluation": "First evaluation: nothing to compare yet",
+    "objectives": "Business objectives",
+    "peopleObjectives": "People objectives: {{value}} %",
+    "aptitudes": "Aptitudes (know-how)",
+    "attitudes": "Attitudes (soft skills)",
+    "positionTitle": "My position in the ID-3A matrix",
+    "youAreHere": "You are here: aptitudes {{hsi}}, attitudes {{ssi}}",
+    "historyTitle": "My track record",
+    "historyEmpty": "Your track record will appear here after your second evaluation.",
+    "historyHint": "Altitude per campaign; the marker shows the 90 % threshold (“Good” level).",
+    "skillsTitle": "My skills",
+    "topSkills": "My strengths",
+    "lowSkills": "Priorities to develop"
+  }
+}

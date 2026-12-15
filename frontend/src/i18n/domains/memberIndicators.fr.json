@@ -1,0 +1,20 @@
+{
+  "memberIndicators": {
+    "heroTitle": "Ma performance",
+    "altitude": "Altitude",
+    "vsCampaign": "par rapport à « {{campaign}} »",
+    "firstEvaluation": "Première évaluation : pas encore de comparaison",
+    "objectives": "Objectifs Business",
+    "peopleObjectives": "Objectifs People : {{value}} %",
+    "aptitudes": "Aptitudes (savoir-faire)",
+    "attitudes": "Attitudes (savoir-être)",
+    "positionTitle": "Ma position dans la matrice ID-3A",
+    "youAreHere": "Vous êtes ici : aptitudes {{hsi}}, attitudes {{ssi}}",
+    "historyTitle": "Mon parcours",
+    "historyEmpty": "Votre parcours s'affichera ici dès votre deuxième évaluation.",
+    "historyHint": "Altitude par campagne ; le repère marque le seuil de 90 % (palier « Bonne »).",
+    "skillsTitle": "Mes compétences",
+    "topSkills": "Mes points forts",
+    "lowSkills": "À développer en priorité"
+  }
+}

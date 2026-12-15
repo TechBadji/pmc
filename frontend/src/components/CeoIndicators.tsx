@@ -10,15 +10,15 @@ import { average, ratingForAltitude } from "@/utils/performance";
 
 /* Point de situation du dirigeant : un bandeau sombre porte l'essentiel (Altitude,
  * évolution, couverture, eNPS) ; dessous, trois lectures sobres sur fond clair. */
-const INK = "#15334F"; // bleu nuit du bandeau, dérivé du bleu du logo
-const INK_SOFT = "rgba(255,255,255,0.64)";
-const DISPLAY = `"Baloo 2", system-ui, -apple-system, "Segoe UI", sans-serif`;
-const NUM = { fontVariantNumeric: "tabular-nums" } as const;
+export const INK = "#15334F"; // bleu nuit du bandeau, dérivé du bleu du logo
+export const INK_SOFT = "rgba(255,255,255,0.64)";
+export const DISPLAY = `"Baloo 2", system-ui, -apple-system, "Segoe UI", sans-serif`;
+export const NUM = { fontVariantNumeric: "tabular-nums" } as const;
 const RATINGS: PerformanceRating[] = ["OUTSTANDING", "GOOD", "AVERAGE", "LOW", "VERY_LOW"];
-const MID = 3; // niveau moyen d'une compétence : il sépare les quadrants ID-3A
+export const MID = 3; // niveau moyen d'une compétence : il sépare les quadrants ID-3A
 
 /** Anneau d'Altitude : 0 à 125 % sur le tour, couleur du palier, repère à 90 %. */
-function AltitudeRing({ value, size = 168 }: { value: number; size?: number }) {
+export function AltitudeRing({ value, size = 168 }: { value: number; size?: number }) {
   const stroke = 12;
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
@@ -53,7 +53,7 @@ function AltitudeRing({ value, size = 168 }: { value: number; size?: number }) {
 }
 
 /** Une mesure du bandeau : libellé discret, valeur en grand, précision dessous. */
-function HeroFigure({ label, value, detail, color, onClick }: { label: string; value: ReactNode; detail?: ReactNode; color?: string; onClick?: () => void }) {
+export function HeroFigure({ label, value, detail, color, onClick }: { label: string; value: ReactNode; detail?: ReactNode; color?: string; onClick?: () => void }) {
   const inner = (
     <Stack spacing={0.25} sx={{ textAlign: "left", py: 0.5, px: 1, borderRadius: 1.5 }}>
       <Typography variant="body2" sx={{ color: INK_SOFT }}>{label}</Typography>
@@ -71,7 +71,7 @@ function HeroFigure({ label, value, detail, color, onClick }: { label: string; v
 }
 
 /** Panneau clair : un titre en phrase, un lien discret, le contenu. */
-function Panel({ title, onOpen, children, span }: { title: string; onOpen?: () => void; children: ReactNode; span?: number }) {
+export function Panel({ title, onOpen, children, span }: { title: string; onOpen?: () => void; children: ReactNode; span?: number }) {
   const { t } = useTranslation();
   return (
     <Paper elevation={0} sx={{ p: 2.25, border: "1px solid", borderColor: "divider", borderRadius: 2, gridColumn: span ? `span ${span}` : undefined }}>
