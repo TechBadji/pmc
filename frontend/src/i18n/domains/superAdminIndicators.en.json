@@ -1,0 +1,33 @@
+{
+  "superAdminIndicators": {
+    "online_one": "person online right now",
+    "online_other": "people online right now",
+    "onlineDetail": "{{instances}} tab(s) or device(s), {{companies}} company(ies); active in the last {{minutes}} min",
+    "onlineUnknown": "Connections unavailable right now",
+    "companies": "Active companies",
+    "companiesDetail_one": "{{count}} disabled",
+    "companiesDetail_other": "{{count}} disabled",
+    "accounts": "Accounts",
+    "accountsDetail": "across all companies",
+    "resets": "Passwords",
+    "resetsPending": "request(s) to handle",
+    "resetsNone": "no pending request",
+    "companiesTitle": "Companies",
+    "noCompany": "No company yet: create the first one from “Companies”.",
+    "departments_one": "{{count}} department",
+    "departments_other": "{{count}} departments",
+    "inactive": "Disabled",
+    "adminNotStarted": "Admin never signed in",
+    "accountsCount_one": "{{count}} account",
+    "accountsCount_other": "{{count}} accounts",
+    "onlineTitle": "Online now",
+    "nobodyOnline": "Nobody else is online right now.",
+    "instances_one": "{{count}} instance",
+    "instances_other": "{{count}} instances",
+    "more": "and {{count}} more",
+    "activityTitle": "Recent activity",
+    "noActivity": "No event recorded.",
+    "system": "System",
+    "platform": "Platform"
+  }
+}

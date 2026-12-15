@@ -1,0 +1,33 @@
+{
+  "superAdminIndicators": {
+    "online_one": "personne connectée en ce moment",
+    "online_other": "personnes connectées en ce moment",
+    "onlineDetail": "{{instances}} onglet(s) ou appareil(s), {{companies}} entreprise(s) ; actifs depuis moins de {{minutes}} min",
+    "onlineUnknown": "Connexions indisponibles pour l'instant",
+    "companies": "Entreprises actives",
+    "companiesDetail_one": "{{count}} désactivée",
+    "companiesDetail_other": "{{count}} désactivées",
+    "accounts": "Comptes",
+    "accountsDetail": "toutes entreprises confondues",
+    "resets": "Mots de passe",
+    "resetsPending": "demande(s) à traiter",
+    "resetsNone": "aucune demande en attente",
+    "companiesTitle": "Entreprises",
+    "noCompany": "Aucune entreprise : créez la première depuis « Entreprises ».",
+    "departments_one": "{{count}} direction ou service",
+    "departments_other": "{{count}} directions et services",
+    "inactive": "Désactivée",
+    "adminNotStarted": "Administrateur jamais connecté",
+    "accountsCount_one": "{{count}} compte",
+    "accountsCount_other": "{{count}} comptes",
+    "onlineTitle": "Connectés maintenant",
+    "nobodyOnline": "Personne d'autre n'est connecté en ce moment.",
+    "instances_one": "{{count}} instance",
+    "instances_other": "{{count}} instances",
+    "more": "et {{count}} autre(s)",
+    "activityTitle": "Activité récente",
+    "noActivity": "Aucun événement enregistré.",
+    "system": "Système",
+    "platform": "Plateforme"
+  }
+}
