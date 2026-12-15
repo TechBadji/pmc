@@ -1,0 +1,29 @@
+{
+  "dashboard": { "companyAdmin": { "departmentsTitle": "Départements : effectif et performance" } },
+  "ceoIndicators": {
+    "title": "Indicateurs clés",
+    "subtitle": "Campagne « {{campaign}} »",
+    "noCampaign": "Aucune évaluation enregistrée pour l'instant : les indicateurs apparaîtront avec la première campagne évaluée.",
+    "coverage": "Couverture de l'évaluation",
+    "coverageValue": "{{done}} / {{total}} collaborateurs évalués",
+    "coverageMissing_one": "{{count}} personne reste à évaluer",
+    "coverageMissing_other": "{{count}} personnes restent à évaluer",
+    "coverageDone": "Tout le monde est évalué",
+    "performance": "Performance moyenne",
+    "vsPrevious": "{{delta}} pts par rapport à « {{campaign}} »",
+    "noPrevious": "Pas de campagne précédente pour comparer",
+    "movers": "{{up}} en progression · {{down}} en recul",
+    "ratings": "Répartition par palier de performance",
+    "id3a": "Matrice ID-3A",
+    "enps": "eNPS de l'organisation",
+    "enpsRespondents": "{{respondents}} répondants sur {{headcount}}",
+    "enpsUnpublished": "Pas encore publié : {{respondents}} répondant(s), seuil d'anonymat {{min}}",
+    "enpsReading": { "excellent": "excellent", "good": "bon", "fragile": "fragile", "critical": "critique" },
+    "directions": "Directions",
+    "best": "En tête",
+    "watch": "À surveiller",
+    "people_one": "{{count}} personne",
+    "people_other": "{{count}} personnes",
+    "open": "Ouvrir"
+  }
+}

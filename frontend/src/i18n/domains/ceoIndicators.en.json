@@ -1,0 +1,29 @@
+{
+  "dashboard": { "companyAdmin": { "departmentsTitle": "Departments: headcount and performance" } },
+  "ceoIndicators": {
+    "title": "Key indicators",
+    "subtitle": "Campaign “{{campaign}}”",
+    "noCampaign": "No evaluation recorded yet: indicators will appear with the first evaluated campaign.",
+    "coverage": "Evaluation coverage",
+    "coverageValue": "{{done}} / {{total}} employees evaluated",
+    "coverageMissing_one": "{{count}} person still to evaluate",
+    "coverageMissing_other": "{{count}} people still to evaluate",
+    "coverageDone": "Everyone has been evaluated",
+    "performance": "Average performance",
+    "vsPrevious": "{{delta}} pts vs “{{campaign}}”",
+    "noPrevious": "No previous campaign to compare with",
+    "movers": "{{up}} improving · {{down}} declining",
+    "ratings": "Split by performance tier",
+    "id3a": "ID-3A matrix",
+    "enps": "Organisation eNPS",
+    "enpsRespondents": "{{respondents}} respondents out of {{headcount}}",
+    "enpsUnpublished": "Not published yet: {{respondents}} respondent(s), anonymity threshold {{min}}",
+    "enpsReading": { "excellent": "excellent", "good": "good", "fragile": "fragile", "critical": "critical" },
+    "directions": "Departments",
+    "best": "Leading",
+    "watch": "To watch",
+    "people_one": "{{count}} person",
+    "people_other": "{{count}} people",
+    "open": "Open"
+  }
+}

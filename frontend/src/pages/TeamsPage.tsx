@@ -39,6 +39,7 @@ import { apiClient } from "@/api/client";
 import { useAppSelector } from "@/app/hooks";
 import type { Department, Evaluation, Paginated, UserRecord } from "@/api/types";
 import StatCard from "@/components/StatCard";
+import DepartmentsOverviewTable from "@/components/DepartmentsOverviewTable";
 import MemberSummaryDrawer from "@/components/teams/MemberSummaryDrawer";
 import InlineApiError from "@/components/feedback/InlineApiError";
 import ValidationSummary from "@/components/feedback/ValidationSummary";
@@ -294,12 +295,12 @@ export default function TeamsPage() {
 
   return (
     <Stack spacing={3}>
-      <Stack direction="row" justifyContent="space-between" alignItems="center">
+      <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={2}>
         <PageHeader title={user?.role === "MANAGER" ? t("nav.myTeam") : t("nav.teams")} />
         {/* Rapport eNPS d'une équipe choisie (anonyme : agrégats de l'équipe, jamais un répondant). */}
         {!canCreateDepartment && (user?.role === "MANAGER" || user?.role === "COMPANY_ADMIN") && <ReportButton kinds={["enps"]} />}
         {canCreateDepartment && (
-          <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap justifyContent="flex-end">
+          <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap justifyContent="flex-end" sx={{ flex: "1 1 520px", minWidth: 0 }}>
             <ReportButton kinds={["enps"]} />
             {/* Geste d'entreprise : couper (ou rouvrir) l'accès de tous les
               * collaborateurs en une fois, sans passer ligne par ligne. */}
@@ -343,6 +344,11 @@ export default function TeamsPage() {
           <StatCard label={t("id3aMatrix.tpr")} value={`${teamKpis.tpr.toFixed(0)}%`} color="#4caf50" />
           <StatCard label={t("id3aMatrix.topr")} value={`${teamKpis.topr.toFixed(0)}%`} color="#0ca30c" />
         </Stack>
+      )}
+
+      {/* Côté dirigeant : la liste des départements (déplacée du tableau de bord). */}
+      {user?.role === "COMPANY_ADMIN" && (
+        <DepartmentsOverviewTable departments={departments} members={members} evaluations={evaluations} />
       )}
 
       {actionMessage && (

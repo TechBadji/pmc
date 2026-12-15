@@ -318,7 +318,7 @@ export default function AppLayout() {
         </List>
       </Drawer>
 
-      <Box sx={{ flexGrow: 1, display: "flex", flexDirection: "column", minHeight: "100vh" }}>
+      <Box sx={{ flexGrow: 1, display: "flex", flexDirection: "column", minHeight: "100vh", minWidth: 0 }}>
         <AppBar
           position="sticky"
           color="inherit"
