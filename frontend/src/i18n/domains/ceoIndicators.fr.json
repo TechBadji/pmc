@@ -1,5 +1,9 @@
 {
-  "dashboard": { "companyAdmin": { "departmentsTitle": "Départements : effectif et performance" } },
+  "dashboard": {
+    "companyAdmin": {
+      "departmentsTitle": "Départements : effectif et performance"
+    }
+  },
   "ceoIndicators": {
     "title": "Indicateurs clés",
     "subtitle": "Campagne « {{campaign}} »",
@@ -18,12 +22,33 @@
     "enps": "eNPS de l'organisation",
     "enpsRespondents": "{{respondents}} répondants sur {{headcount}}",
     "enpsUnpublished": "Pas encore publié : {{respondents}} répondant(s), seuil d'anonymat {{min}}",
-    "enpsReading": { "excellent": "excellent", "good": "bon", "fragile": "fragile", "critical": "critique" },
+    "enpsReading": {
+      "excellent": "excellent",
+      "good": "bon",
+      "fragile": "fragile",
+      "critical": "critique"
+    },
     "directions": "Directions",
     "best": "En tête",
     "watch": "À surveiller",
     "people_one": "{{count}} personne",
     "people_other": "{{count}} personnes",
-    "open": "Ouvrir"
+    "open": "Ouvrir",
+    "heroTitle": "Performance de l'organisation",
+    "altitude": "Altitude moyenne",
+    "evolution": "Évolution",
+    "coverageShort": "Couverture",
+    "enpsShort": "eNPS",
+    "notPublished": "non publié",
+    "up": "en progression",
+    "down": "en recul",
+    "ratingsTitle": "Paliers de performance",
+    "peopleCount": "{{count}} pers.",
+    "id3aTitle": "Matrice ID-3A",
+    "aptitudes": "Aptitudes",
+    "attitudes": "Attitudes",
+    "directionsTitle": "Directions",
+    "directionsHint": "Altitude moyenne de la campagne ; repère au seuil de 90 %, palier « Bonne ».",
+    "threshold": "90 %"
   }
 }

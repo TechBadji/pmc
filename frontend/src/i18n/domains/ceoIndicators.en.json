@@ -1,5 +1,9 @@
 {
-  "dashboard": { "companyAdmin": { "departmentsTitle": "Departments: headcount and performance" } },
+  "dashboard": {
+    "companyAdmin": {
+      "departmentsTitle": "Departments: headcount and performance"
+    }
+  },
   "ceoIndicators": {
     "title": "Key indicators",
     "subtitle": "Campaign “{{campaign}}”",
@@ -18,12 +22,33 @@
     "enps": "Organisation eNPS",
     "enpsRespondents": "{{respondents}} respondents out of {{headcount}}",
     "enpsUnpublished": "Not published yet: {{respondents}} respondent(s), anonymity threshold {{min}}",
-    "enpsReading": { "excellent": "excellent", "good": "good", "fragile": "fragile", "critical": "critical" },
+    "enpsReading": {
+      "excellent": "excellent",
+      "good": "good",
+      "fragile": "fragile",
+      "critical": "critical"
+    },
     "directions": "Departments",
     "best": "Leading",
     "watch": "To watch",
     "people_one": "{{count}} person",
     "people_other": "{{count}} people",
-    "open": "Open"
+    "open": "Open",
+    "heroTitle": "Organisation performance",
+    "altitude": "Average altitude",
+    "evolution": "Change",
+    "coverageShort": "Coverage",
+    "enpsShort": "eNPS",
+    "notPublished": "not published",
+    "up": "improving",
+    "down": "declining",
+    "ratingsTitle": "Performance tiers",
+    "peopleCount": "{{count}} ppl",
+    "id3aTitle": "ID-3A matrix",
+    "aptitudes": "Aptitudes",
+    "attitudes": "Attitudes",
+    "directionsTitle": "Departments",
+    "directionsHint": "Campaign average altitude; marker at the 90% “Good” threshold.",
+    "threshold": "90%"
   }
 }

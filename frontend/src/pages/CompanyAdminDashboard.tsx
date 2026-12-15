@@ -1,6 +1,4 @@
-import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
 import InsightsOutlinedIcon from "@mui/icons-material/InsightsOutlined";
-import TrendingUpOutlinedIcon from "@mui/icons-material/TrendingUpOutlined";
 import WorkspacesOutlinedIcon from "@mui/icons-material/WorkspacesOutlined";
 import { Alert, Stack } from "@mui/material";
 import { useEffect, useMemo, useState } from "react";
@@ -42,9 +40,6 @@ export default function CompanyAdminDashboard() {
   // département, plutôt que la seule évaluation du manager comme proxy.
   const lastEvaluationByUser = useMemo(() => lastByUserOf(evaluations), [evaluations]);
 
-  const companyAvgAltitude = evaluations.length
-    ? evaluations.reduce((s, e) => s + Number(e.altitude_percentage), 0) / evaluations.length
-    : 0;
 
   // La ligne dirigeante : celle que l'entreprise a fixée, sinon tous ses managers.
   const { partners, directors } = leadershipLine(members, user?.id);
@@ -73,23 +68,11 @@ export default function CompanyAdminDashboard() {
       <Stack direction="row" spacing={2} flexWrap="wrap">
         <StatCard label={t("common.department")} value={departments.length} icon={<WorkspacesOutlinedIcon />} onClick={() => navigate("/teams")} />
         <StatCard
-          label={t("dashboard.companyAdmin.evaluatedMembers")}
-          value={evaluations.length}
-          color="#B23FA0"
-          icon={<GroupsOutlinedIcon />}
-        />
-        <StatCard
           label={t("nav.directorsReview")}
           value={directors.length}
           color={EXECUTIVE_BADGE_COLOR}
           icon={<InsightsOutlinedIcon />}
           onClick={() => navigate("/directors-performance-review")}
-        />
-        <StatCard
-          label={t("dashboard.companyAdmin.avgPerformance")}
-          value={`${companyAvgAltitude.toFixed(0)}%`}
-          color="#0ca30c"
-          icon={<TrendingUpOutlinedIcon />}
         />
       </Stack>
 
