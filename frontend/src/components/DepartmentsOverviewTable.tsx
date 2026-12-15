@@ -12,10 +12,12 @@ export default function DepartmentsOverviewTable({
   departments,
   members,
   evaluations,
+  title,
 }: {
   departments: Department[];
   members: UserRecord[];
   evaluations: Evaluation[];
+  title?: string;
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -37,7 +39,7 @@ export default function DepartmentsOverviewTable({
   return (
     <Paper elevation={0} sx={{ border: "1px solid", borderColor: "divider" }}>
       <Typography variant="subtitle1" fontWeight={700} sx={{ px: 2, pt: 1.5 }}>
-        {t("dashboard.companyAdmin.departmentsTitle")}
+        {title ?? t("dashboard.companyAdmin.departmentsTitle")}
       </Typography>
       <TableContainer>
         <Table size="small">

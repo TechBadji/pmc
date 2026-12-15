@@ -57,12 +57,12 @@ function HeroFigure({ label, value, detail, color, onClick }: { label: string; v
   const inner = (
     <Stack spacing={0.25} sx={{ textAlign: "left", py: 0.5, px: 1, borderRadius: 1.5 }}>
       <Typography variant="body2" sx={{ color: INK_SOFT }}>{label}</Typography>
-      <Typography sx={{ fontFamily: DISPLAY, fontWeight: 800, fontSize: 30, lineHeight: 1.1, color: color ?? "#fff", ...NUM }}>{value}</Typography>
+      <Typography sx={{ fontFamily: DISPLAY, fontWeight: 800, fontSize: 30, lineHeight: 1.1, whiteSpace: "nowrap", color: color ?? "#fff", ...NUM }}>{value}</Typography>
       {detail && <Typography variant="caption" sx={{ color: INK_SOFT }}>{detail}</Typography>}
     </Stack>
   );
   return onClick ? (
-    <ButtonBase onClick={onClick} sx={{ borderRadius: 1.5, "&:hover": { bgcolor: "rgba(255,255,255,0.06)" }, "&:focus-visible": { outline: "2px solid #fff" } }}>
+    <ButtonBase onClick={onClick} sx={{ borderRadius: 1.5, justifyContent: "flex-start", alignItems: "flex-start", "&:hover": { bgcolor: "rgba(255,255,255,0.06)" }, "&:focus-visible": { outline: "2px solid #fff" } }}>
       {inner}
     </ButtonBase>
   ) : (
@@ -88,7 +88,28 @@ function Panel({ title, onOpen, children, span }: { title: string; onOpen?: () =
   );
 }
 
-export default function CeoIndicators({ departments, members, evaluations }: { departments: Department[]; members: UserRecord[]; evaluations: Evaluation[] }) {
+export default function CeoIndicators({
+  departments,
+  members,
+  evaluations,
+  scope = "company",
+  population: populationProp,
+  enpsTeam,
+  team,
+}: {
+  departments: Department[];
+  members: UserRecord[];
+  evaluations: Evaluation[];
+  /** « company » pour le dirigeant ; « team » pour un manager (son équipe, ses services). */
+  scope?: "company" | "team";
+  /** Personnes comptées (par défaut : tous les comptes actifs hors dirigeant). */
+  population?: UserRecord[];
+  /** eNPS d'une équipe plutôt que de l'organisation. */
+  enpsTeam?: number | null;
+  /** Côté manager : les accès à l'action (à accompagner, revue) remplacent l'eNPS,
+   *  déjà lu dans « Climat et engagement ». */
+  team?: { supportCount: number; supportThreshold: number; reviewCount: number };
+}) {
   const { t } = useTranslation();
   const navigate = useNavigate();
 
@@ -104,10 +125,10 @@ export default function CeoIndicators({ departments, members, evaluations }: { d
   useEffect(() => {
     if (!current) return;
     apiClient
-      .get<EnpsResults>("/enps-responses/results/", { params: { campaign: current.id }, silent: true })
+      .get<EnpsResults>("/enps-responses/results/", { params: { campaign: current.id, ...(enpsTeam ? { team: enpsTeam } : {}) }, silent: true })
       .then((r) => setEnps(r.data))
       .catch(() => setEnps(null));
-  }, [current?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [current?.id, enpsTeam]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!current) {
     return (
@@ -117,9 +138,11 @@ export default function CeoIndicators({ departments, members, evaluations }: { d
     );
   }
 
-  const now = evaluations.filter((e) => e.campaign === current.id);
-  const before = previous ? evaluations.filter((e) => e.campaign === previous.id) : [];
-  const population = members.filter((m) => m.is_active && m.role !== "COMPANY_ADMIN" && m.role !== "SUPER_ADMIN");
+  const population = populationProp ?? members.filter((m) => m.is_active && m.role !== "COMPANY_ADMIN" && m.role !== "SUPER_ADMIN");
+  // Les évaluations comptées sont celles de la population : pour un manager, son équipe sans lui-même.
+  const inScope = new Set(population.map((m) => m.id));
+  const now = evaluations.filter((e) => e.campaign === current.id && inScope.has(e.user));
+  const before = previous ? evaluations.filter((e) => e.campaign === previous.id && inScope.has(e.user)) : [];
   const evaluatedIds = new Set(now.map((e) => e.user));
   const done = population.filter((m) => evaluatedIds.has(m.id)).length;
   const total = population.length;
@@ -153,7 +176,7 @@ export default function CeoIndicators({ departments, members, evaluations }: { d
     .sort((a, b) => b.avg - a.avg);
   const scaleMax = Math.max(125, ...deptRows.map((x) => x.avg));
 
-  const company = enps?.company;
+  const company = enpsTeam ? enps?.teams.find((x) => x.team === enpsTeam) ?? enps?.company : enps?.company;
   const enpsValue = company?.published && company.enps != null ? company.enps : null;
   const signed = (v: number, digits = 1) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(digits).replace(".", ",")}`;
 
@@ -172,14 +195,14 @@ export default function CeoIndicators({ departments, members, evaluations }: { d
           <Stack direction="row" spacing={3} alignItems="center">
             <AltitudeRing value={avgNow} />
             <Box>
-              <Typography sx={{ fontFamily: DISPLAY, fontWeight: 800, fontSize: 26, lineHeight: 1.15 }}>{t("ceoIndicators.heroTitle")}</Typography>
+              <Typography sx={{ fontFamily: DISPLAY, fontWeight: 800, fontSize: 26, lineHeight: 1.15 }}>{t(scope === "team" ? "ceoIndicators.heroTitleTeam" : "ceoIndicators.heroTitle")}</Typography>
               <Typography variant="body2" sx={{ color: INK_SOFT, mt: 0.5 }}>{t("ceoIndicators.subtitle", { campaign: current.name })}</Typography>
               <Typography variant="body2" sx={{ color: INK_SOFT, mt: 1.5 }}>
                 {t("ceoIndicators.altitude")} · {t(`common.performance.${ratingForAltitude(avgNow)}`)}
               </Typography>
             </Box>
           </Stack>
-          <Box sx={{ flex: 1, display: "grid", gap: 1, gridTemplateColumns: { xs: "1fr 1fr", sm: "repeat(3, 1fr)" }, borderLeft: { md: "1px solid rgba(255,255,255,0.14)" }, pl: { md: 3 } }}>
+          <Box sx={{ flex: 1, display: "grid", gap: 1, gridTemplateColumns: { xs: "1fr 1fr", sm: team ? "repeat(2, 1fr)" : "repeat(3, 1fr)" }, rowGap: 1.5, borderLeft: { md: "1px solid rgba(255,255,255,0.14)" }, pl: { md: 3 } }}>
             <HeroFigure
               label={t("ceoIndicators.evolution")}
               value={delta === null ? "—" : `${signed(delta)} pts`}
@@ -192,6 +215,23 @@ export default function CeoIndicators({ departments, members, evaluations }: { d
               detail={t("ceoIndicators.coverageValue", { done, total })}
               onClick={() => navigate("/evaluations")}
             />
+{team ? (
+              <>
+                <HeroFigure
+                  label={t("ceoIndicators.toSupport")}
+                  value={String(team.supportCount)}
+                  color={team.supportCount ? "#ffb37a" : "#7fdc8a"}
+                  detail={t("ceoIndicators.toSupportDetail", { threshold: team.supportThreshold })}
+                  onClick={() => navigate("/action-plans?focus=support")}
+                />
+                <HeroFigure
+                  label={t("ceoIndicators.review")}
+                  value={String(team.reviewCount)}
+                  detail={t("ceoIndicators.reviewDetail")}
+                  onClick={() => navigate("/directors-performance-review")}
+                />
+              </>
+            ) : (
             <HeroFigure
               label={t("ceoIndicators.enpsShort")}
               value={enpsValue === null ? "—" : `${enpsValue > 0 ? "+" : ""}${enpsValue}`}
@@ -203,6 +243,7 @@ export default function CeoIndicators({ departments, members, evaluations }: { d
               }
               onClick={() => navigate("/cohesion")}
             />
+            )}
           </Box>
         </Stack>
       </Box>
@@ -254,8 +295,11 @@ export default function CeoIndicators({ departments, members, evaluations }: { d
           </Stack>
         </Panel>
 
-        <Panel title={t("ceoIndicators.directionsTitle")} span={2}>
-          <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: -1, mb: 1.5 }}>{t("ceoIndicators.directionsHint")}</Typography>
+        {deptRows.length > 0 && (
+        <Panel title={t(scope === "team" ? "ceoIndicators.servicesTitle" : "ceoIndicators.directionsTitle")} span={2}>
+          <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: -1, mb: 1.5 }}>
+            {t(scope === "team" ? "ceoIndicators.servicesHint" : "ceoIndicators.directionsHint")}
+          </Typography>
           <Box sx={{ display: "grid", columnGap: 4, rowGap: 0.5, gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" } }}>
             {deptRows.map((x) => {
               const color = performanceColors[ratingForAltitude(x.avg)];
@@ -276,6 +320,7 @@ export default function CeoIndicators({ departments, members, evaluations }: { d
             })}
           </Box>
         </Panel>
+        )}
       </Box>
     </Stack>
   );

@@ -2,6 +2,9 @@
   "dashboard": {
     "companyAdmin": {
       "departmentsTitle": "Départements : effectif et performance"
+    },
+    "manager": {
+      "servicesListTitle": "Services : effectif et performance"
     }
   },
   "ceoIndicators": {
@@ -49,6 +52,13 @@
     "attitudes": "Attitudes",
     "directionsTitle": "Directions",
     "directionsHint": "Altitude moyenne de la campagne ; repère au seuil de 90 %, palier « Bonne ».",
-    "threshold": "90 %"
+    "threshold": "90 %",
+    "heroTitleTeam": "Performance de l'équipe",
+    "servicesTitle": "Services",
+    "servicesHint": "Altitude moyenne de la campagne par service ; repère au seuil de 90 %, palier « Bonne ».",
+    "toSupport": "À accompagner",
+    "toSupportDetail": "Altitude sous {{threshold}} %",
+    "review": "Revue de l'équipe",
+    "reviewDetail": "Ouvrir la revue des performances"
   }
 }

@@ -106,6 +106,11 @@ export default function TeamsPage() {
 
   // TAP/TPR/TOPR de l'équipe du manager (rubrique "Mon équipe") — dernière
   // évaluation connue de chaque membre, même définition que côté CEO.
+  /** Services de la direction que dirige le manager connecté. */
+  const managerServices = departments.filter(
+    (d) => d.parent !== null && departments.some((p) => p.id === d.parent && p.manager === user?.id)
+  );
+
   const teamKpis = useMemo(() => {
     if (user?.role !== "MANAGER") return null;
     const lastByUser = new Map<number, Evaluation>();
@@ -349,6 +354,15 @@ export default function TeamsPage() {
       {/* Côté dirigeant : la liste des départements (déplacée du tableau de bord). */}
       {user?.role === "COMPANY_ADMIN" && (
         <DepartmentsOverviewTable departments={departments} members={members} evaluations={evaluations} />
+      )}
+      {/* Côté manager d'une direction à services : la consolidation par service (déplacée du tableau de bord). */}
+      {user?.role === "MANAGER" && managerServices.length > 0 && (
+        <DepartmentsOverviewTable
+          departments={managerServices}
+          members={members}
+          evaluations={evaluations}
+          title={t("dashboard.manager.servicesListTitle")}
+        />
       )}
 
       {actionMessage && (

@@ -2,6 +2,9 @@
   "dashboard": {
     "companyAdmin": {
       "departmentsTitle": "Departments: headcount and performance"
+    },
+    "manager": {
+      "servicesListTitle": "Services: headcount and performance"
     }
   },
   "ceoIndicators": {
@@ -49,6 +52,13 @@
     "attitudes": "Attitudes",
     "directionsTitle": "Departments",
     "directionsHint": "Campaign average altitude; marker at the 90% “Good” threshold.",
-    "threshold": "90%"
+    "threshold": "90%",
+    "heroTitleTeam": "Team performance",
+    "servicesTitle": "Services",
+    "servicesHint": "Campaign average altitude per service; marker at the 90% “Good” threshold.",
+    "toSupport": "To support",
+    "toSupportDetail": "Altitude below {{threshold}}%",
+    "review": "Team review",
+    "reviewDetail": "Open the performance review"
   }
 }
