@@ -712,23 +712,29 @@ def build_ninebox_report(company, campaign, team, prepared_for):
         names[t.box].append((name_of(t.user), t.user))
     improving, leaders, at_risk = _talent_kpis(placed)
     n = len(placed)
+    cmp = RF.get("compare")
+    ref = f"la campagne « {cmp.name} »" if cmp is not None else "l'évaluation précédente"
+    ref_col = escape(cmp.name) if cmp is not None else "Précédente"
+    unrated_label = f"Non évalués sur « {cmp.name} »" if cmp is not None else "Évalués pour la première fois"
     today = timezone.localdate()
     b = Builder(f"ID-PMC, 9 Box Performance Trajectory, {company.name}, {campaign.name} — {n} talents positionnés, édition du {fr_date(today)}", company=company)
     cover = _cover(f"9 BOX · {campaign.name.upper()}", "PERFORMANCE × TRAJECTOIRE", "9 Box Performance",
-                   f"{scope.name} — {campaign.name}", prepared_for, f"{scope.name} · {n} talents positionnés", campaign, "9B")
+                   f"{scope.name} — {campaign.name}" + (f" comparée à « {cmp.name} »" if cmp is not None else ""), prepared_for,
+                   f"{scope.name} · {n} talents positionnés", campaign, "9B")
     _intro(b, [
         f"Ce rapport positionne les talents {scope.of_label()} dans la matrice ID-PMC 9 Box Performance Trajectory, sur la "
         f"campagne « {escape(campaign.name)} ». Chaque personne y est placée selon sa <b>performance</b> (Altitude : taux d'atteinte de ses "
         "objectifs) et sa <b>progression</b> ("
-        + (f"écart relatif avec sa propre évaluation de la campagne « {escape(RF.get('compare').name)} »)."
-           if RF.get("compare") is not None else "écart relatif avec sa propre évaluation précédente)."),
+        + (f"écart relatif avec sa propre évaluation de la campagne <b>« {escape(cmp.name)} »</b>, choisie pour la comparaison)."
+           + (f" Les {len(unrated)} personne(s) non évaluée(s) sur « {escape(cmp.name)} » ne peuvent pas être positionnées." if unrated else "")
+           if cmp is not None else "écart relatif avec sa propre évaluation précédente)."),
         "À chaque case correspond une conduite à tenir. Le 9 Box guide les revues de talents, les plans de succession et les "
         "priorités d'accompagnement ; il se discute avec chaque manager avant toute décision.",
     ], ["Ce rapport est nominatif. Il est destiné à la Direction Générale, à l'encadrement concerné et à la fonction RH."])
 
     filters_page(b, [("Périmètre", escape(scope.name)), ("Campagne", campaign_label(campaign)),
                      ("Effectif", f"{scope_headcount(scope)} personnes"), ("Talents positionnés", str(n)),
-                     ("Évalués pour la première fois", str(len(unrated)))],
+                     (unrated_label, str(len(unrated)))],
                  "Indices de la période", ["Indice", "Valeur"],
                  [["En progression", str(improving)], ["Leaders (≥ 90 % et en progression)", str(leaders)], ["À risque", str(at_risk)]]
                  + [[BOXES[k][0], str(counts.get(k, 0))] for k in sorted(BOXES, key=lambda k: (-int(k[1]), -int(k[0])))],
@@ -736,10 +742,11 @@ def build_ninebox_report(company, campaign, team, prepared_for):
     ai = strategic_summary("9 Box Performance Trajectory", scope.label, campaign.name, {
         "grille_du_cabinet": {
             "performance": "Altitude = moyenne des taux d'atteinte des objectifs business et people ; paliers faible < 75 %, moyen 75-89 %, élevé >= 90 %",
-            "progression": "écart relatif avec la propre évaluation précédente de la personne ; paliers régression ou nulle <= 0 %, modérée < 6 %, forte >= 6 %",
+            "progression": f"écart relatif avec la propre évaluation de la personne sur {ref} ; paliers régression ou nulle <= 0 %, modérée < 6 %, forte >= 6 %",
             "cases": {v[0]: v[1] for v in BOXES.values()},
             "leader_moteur": "performance >= 90 % et progression >= 6 %", "a_risque": "performance < 90 % et progression <= 0 %",
         },
+        "campagne_de_comparaison_choisie": cmp.name if cmp is not None else None,
         "talents_positionnes": n, "evalues_pour_la_premiere_fois": len(unrated),
         "en_progression": improving, "leaders_moteurs": leaders, "a_risque": at_risk,
         "repartition_par_case": {BOXES[k][0]: counts.get(k, 0) for k in BOXES},
@@ -767,21 +774,26 @@ def build_ninebox_report(company, campaign, team, prepared_for):
         if counts["20"]:
             msgs.append(f"<b>Décélération.</b> {counts['20']} haut(s) performeur(s) reculent : un signal d'essoufflement à traiter tôt.")
         if unrated:
-            msgs.append(f"<b>Non positionnés.</b> {len(unrated)} personne(s) évaluée(s) pour la première fois : progression non calculable.")
+            msgs.append(f"<b>Non positionnés.</b> {len(unrated)} personne(s) "
+                        + (f"non évaluée(s) sur « {escape(cmp.name)} »" if cmp is not None else "évaluée(s) pour la première fois")
+                        + " : progression non calculable.")
         b.bullets(msgs)
 
     b.h1("Méthodologie", "Trois paliers de performance, trois paliers de progression")
     b.bullets([
         "<b>Performance.</b> Altitude de la campagne : moyenne des taux d'atteinte des objectifs business et people. "
         "Paliers : faible (< 75 %), moyen (75-89 %), élevé (≥ 90 %).",
-        "<b>Progression.</b> (Altitude actuelle − Altitude précédente) / Altitude précédente, mesurée sur la propre évaluation précédente "
-        "de la personne. Paliers : régression ou nulle (≤ 0 %), modérée (moins de 6 %), forte (6 % et plus).",
+        ("<b>Progression.</b> (Altitude actuelle − Altitude de référence) / Altitude de référence, la référence étant la propre évaluation "
+         f"de la personne sur la campagne « {escape(cmp.name)} », choisie pour la comparaison." if cmp is not None else
+         "<b>Progression.</b> (Altitude actuelle − Altitude précédente) / Altitude précédente, mesurée sur la propre évaluation précédente "
+         "de la personne.") + " Paliers : régression ou nulle (≤ 0 %), modérée (moins de 6 %), forte (6 % et plus).",
         "<b>Indicateurs.</b> Leader moteur : performance ≥ 90 % et progression ≥ 6 %. À risque : performance < 90 % et progression ≤ 0 %.",
     ])
 
     b.h1("La matrice 9 Box", "Où se situe chacun, et ce qu'il faut faire")
-    b.figure_block("Matrice 9 Box Performance Trajectory", NineBoxGrid(counts, names),
-                   note="vignette = photo de la personne, cercle = couleur de la case ; liste complète au trombinoscope par case")
+    b.figure_block("Matrice 9 Box Performance Trajectory" + (f", progression depuis « {cmp.name} »" if cmp is not None else ""), NineBoxGrid(counts, names),
+                   note="vignette = photo de la personne, cercle = couleur de la case ; liste complète au trombinoscope par case ; progression mesurée par rapport à "
+                        + (f"« {cmp.name} »" if cmp is not None else "l'évaluation précédente de chacun"))
     b.table("Effectif et conduite à tenir par case", ["Case", "Effectif", "Part", "Conduite à tenir"],
             [[BOXES[k][0], str(counts.get(k, 0)), fmt_pct(pct(counts.get(k, 0), n)), BOXES[k][1]]
              for k in ("22", "21", "12", "20", "11", "02", "10", "01", "00")],
@@ -802,12 +814,12 @@ def build_ninebox_report(company, campaign, team, prepared_for):
             b.add(PeopleStrip(cards[i:i + 6], per_row=6, radius=8.5))
 
     b.h1("Détail par personne", "Performance, progression et case")
-    b.table("Positionnement individuel", ["Personne", "Direction", "Précédente", "Actuelle", "Progression", "Case"],
+    b.table("Positionnement individuel", ["Personne", "Direction", ref_col, escape(campaign.name), "Progression", "Case"],
             [[escape(name_of(t.user)), escape(_department_name(t.user)), fmt_pct(round(t.previous)), fmt_pct(round(t.performance)),
               f"{'+' if t.progression > 0 else ''}{fmt_num(t.progression, 1)} %", BOXES[t.box][0]] for t in placed],
             [36 * mm, 36 * mm, 20 * mm, 18 * mm, 22 * mm, 38 * mm], align=["left", "left", "center", "center", "center", "left"])
     if unrated:
-        b.p("<b>Évalués pour la première fois</b> (non positionnés) : " + ", ".join(escape(name_of(t.user)) for t in unrated) + ".")
+        b.p(f"<b>{escape(unrated_label)}</b> (non positionnés) : " + ", ".join(escape(name_of(t.user)) for t in unrated) + ".")
 
     recs = []
     if counts["00"] + counts["10"]:
