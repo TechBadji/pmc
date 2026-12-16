@@ -614,9 +614,9 @@ def _fit(text, font, size, width):
 
 
 class NineBoxGrid(Flowable):
-    def __init__(self, counts, names):
+    def __init__(self, counts, names, axis_label="PROGRESSION vs campagne précédente"):
         super().__init__()
-        self.counts, self.names = counts, names
+        self.counts, self.names, self.axis_label = counts, names, axis_label
         self.width, self.height = CONTENT_W, 196 * mm
 
     def wrap(self, *_args):
@@ -675,8 +675,77 @@ class NineBoxGrid(Flowable):
         c.saveState()
         c.translate(left - 12 * mm, bottom + 1.5 * ch)
         c.rotate(90)
-        c.drawCentredString(0, 0, "PROGRESSION vs campagne précédente")
+        c.drawCentredString(0, 0, self.axis_label)
         c.restoreState()
+
+
+class TrajectoryChart(Flowable):
+    """Trajectoire de la performance : pour chacun, l'Altitude de la campagne de
+    référence (point gris) reliée par une flèche à l'Altitude actuelle (vignette),
+    sur les paliers du 9 Box (75 % et 90 %)."""
+
+    ROW = 9 * mm
+
+    def __init__(self, rows, ref_name, now_name):
+        super().__init__()
+        # rows : (user, nom, altitude de référence, altitude actuelle, couleur de la case)
+        self.rows, self.ref_name, self.now_name = rows, ref_name, now_name
+        self.width, self.height = CONTENT_W, len(rows) * self.ROW + 22 * mm
+
+    def wrap(self, *_args):
+        return self.width, self.height
+
+    def draw(self):
+        c = self.canv
+        left, right, bottom = 46 * mm, 8 * mm, 14 * mm
+        w = self.width - left - right
+        top = self.height - 6 * mm
+        hi = max(125.0, max(max(r[2], r[3]) for r in self.rows) + 5)
+        x = lambda v: left + w * max(0.0, min(v, hi)) / hi
+        bands = [(0, 75, "#FBECEC", "Faible"), (75, 90, "#FDF3E6", "Moyen"), (90, hi, "#E9F4EA", "Élevé")]
+        for a, z, tint, label in bands:
+            c.setFillColor(colors.HexColor(tint))
+            c.rect(x(a), bottom, x(z) - x(a), top - bottom, stroke=0, fill=1)
+            c.setFont(F_SEMI, 6.5)
+            c.setFillColor(GREY)
+            c.drawCentredString((x(a) + x(z)) / 2, top + 1.5 * mm, label.upper())
+        c.setFont(F_REG, 6.5)
+        for v in range(0, int(hi) + 1, 25):
+            c.setStrokeColor(RULE)
+            c.setLineWidth(0.4)
+            c.line(x(v), bottom, x(v), top)
+            c.setFillColor(GREY)
+            c.drawCentredString(x(v), bottom - 3.5 * mm, f"{v} %")
+        for v in (75, 90):
+            c.setStrokeColor(NAVY)
+            c.setDash(3, 2)
+            c.line(x(v), bottom, x(v), top)
+            c.setDash()
+        c.setFont(F_SEMI, 7.5)
+        c.setFillColor(NAVY)
+        c.drawCentredString(left + w / 2, bottom - 9 * mm, f"ALTITUDE — de « {self.ref_name} » (point gris) à « {self.now_name} » (photo)")
+        for i, (user, name, ref, now, color) in enumerate(self.rows):
+            y = top - (i + 0.5) * self.ROW
+            c.setFont(F_REG, 7.5)
+            c.setFillColor(TEXT)
+            c.drawRightString(left - 3 * mm, y - 2.5, name[:30])
+            ax, zx = x(ref), x(now)
+            c.setStrokeColor(GREY)
+            c.setFillColor(GREY)
+            c.setLineWidth(0.9)
+            c.circle(ax, y, 1.3 * mm, stroke=0, fill=1)
+            photo = 3.4 * mm
+            if abs(zx - ax) > photo + 1.5 * mm:
+                d = 1 if zx > ax else -1
+                tip = zx - d * (photo + 0.4 * mm)
+                c.line(ax, y, tip - d * 1.2 * mm, y)
+                path = c.beginPath()
+                path.moveTo(tip, y)
+                path.lineTo(tip - d * 1.8 * mm, y + 1 * mm)
+                path.lineTo(tip - d * 1.8 * mm, y - 1 * mm)
+                path.close()
+                c.drawPath(path, stroke=0, fill=1)
+            draw_photo(c, user, zx, y, photo, ring=color, ring_width=1.1)
 
 
 def _group_by_department(talents_list):
@@ -791,9 +860,19 @@ def build_ninebox_report(company, campaign, team, prepared_for):
     ])
 
     b.h1("La matrice 9 Box", "Où se situe chacun, et ce qu'il faut faire")
-    b.figure_block("Matrice 9 Box Performance Trajectory" + (f", progression depuis « {cmp.name} »" if cmp is not None else ""), NineBoxGrid(counts, names),
+    b.figure_block("Matrice 9 Box Performance Trajectory" + (f", progression depuis « {cmp.name} »" if cmp is not None else ""), NineBoxGrid(counts, names, f"PROGRESSION vs « {cmp.name} »" if cmp is not None else "PROGRESSION vs campagne précédente"),
                    note="vignette = photo de la personne, cercle = couleur de la case ; liste complète au trombinoscope par case ; progression mesurée par rapport à "
                         + (f"« {cmp.name} »" if cmp is not None else "l'évaluation précédente de chacun"))
+    # Le tracé de la comparaison : la grille range chacun dans une case, ce graphique montre d'où il vient.
+    traj = sorted(placed, key=lambda t: -t.performance)
+    for i in range(0, len(traj), 22):  # 22 personnes par figure : la page suivante prend la suite
+        part = traj[i:i + 22]
+        b.figure_block("Trajectoire de la performance" + (f", de « {cmp.name} » à « {campaign.name} »" if cmp is not None else f", jusqu'à « {campaign.name} »")
+                       + (f" ({i + 1}-{i + len(part)})" if len(traj) > 22 else ""),
+                       TrajectoryChart([(t.user, name_of(t.user), t.previous, t.performance, BOX_COLOR[t.box]) for t in part],
+                                       cmp.name if cmp is not None else "évaluation précédente", campaign.name),
+                       note="point gris = Altitude de référence, flèche et photo = Altitude actuelle ; bandes = paliers de performance du 9 Box "
+                            "(faible < 75 %, moyen 75-89 %, élevé ≥ 90 %), cercle = couleur de la case")
     b.table("Effectif et conduite à tenir par case", ["Case", "Effectif", "Part", "Conduite à tenir"],
             [[BOXES[k][0], str(counts.get(k, 0)), fmt_pct(pct(counts.get(k, 0), n)), BOXES[k][1]]
              for k in ("22", "21", "12", "20", "11", "02", "10", "01", "00")],
