@@ -913,6 +913,233 @@ class TrailMatrix(Flowable):
             c.drawCentredString(cx, by, text)
 
 
+def _arrow(c, x1, y1, x2, y2, color, start_gap, end_gap, width=1.2, head=2 * mm):
+    """Flèche en pointillés de (x1, y1) vers (x2, y2), reculée des rayons des points qu'elle relie."""
+    dx, dy = x2 - x1, y2 - y1
+    dist = math.hypot(dx, dy) or 1
+    if dist <= start_gap + end_gap + 1.5 * mm:
+        return
+    ux, uy = dx / dist, dy / dist
+    sx, sy = x1 + ux * start_gap, y1 + uy * start_gap
+    tx, ty = x2 - ux * end_gap, y2 - uy * end_gap
+    c.setStrokeColor(color)
+    c.setFillColor(color)
+    c.setLineWidth(width)
+    c.setDash(3, 2)
+    c.line(sx, sy, tx - ux * head * 0.8, ty - uy * head * 0.8)
+    c.setDash()
+    path = c.beginPath()
+    path.moveTo(tx, ty)
+    path.lineTo(tx - ux * head - uy * head * 0.5, ty - uy * head + ux * head * 0.5)
+    path.lineTo(tx - ux * head + uy * head * 0.5, ty - uy * head - ux * head * 0.5)
+    path.close()
+    c.drawPath(path, stroke=0, fill=1)
+
+
+QUAD_TINT = {"tl": colors.HexColor("#eef4fd"), "tr": colors.HexColor("#ecf8ee"), "bl": colors.HexColor("#fdeeec"), "br": colors.HexColor("#fdf6e9")}
+QUAD_EDGE = colors.HexColor("#3a5a8c")
+
+
+class TalentPlane(Flowable):
+    """Graphe performance × progression de la page Talents, en deux styles :
+    « tpd » (le graphe ID-TPD, à plat) et « visio » (la planche TPD-VISIO, un
+    plateau vu en perspective). Chaque personne est posée à sa position, cerclée
+    de la couleur de son palier ; son tracé de progression, quand il existe, la
+    relie à ses campagnes précédentes."""
+
+    def __init__(self, people, variant="tpd", axis_label="+/- vs N-1", height=150 * mm):
+        super().__init__()
+        # people : (user, nom, performance, progression, palier, étapes du tracé [(campagne, perf, prog, palier)])
+        self.people, self.variant, self.axis_label = people, variant, axis_label
+        self.width, self.height = CONTENT_W, height
+
+    def wrap(self, *_args):
+        return self.width, self.height
+
+    # --- géométrie ---------------------------------------------------------
+    def _layout(self):
+        self.left, self.right, self.bottom, self.top = 8 * mm, self.width - 8 * mm, 10 * mm, self.height - 4 * mm
+        self.pmin, self.pmax = (50.0, 125.0) if self.variant == "tpd" else (50.0, 130.0)
+
+    def _uv(self, perf, prog):
+        span = self.pmax - self.pmin
+        pi, gi = (2.6, 2.0) if self.variant == "tpd" else (2.0, 1.5)
+        perf = min(self.pmax - pi, max(self.pmin + pi, perf))
+        prog = min(30 - gi, max(-30 + gi, prog))
+        return (perf - self.pmin) / span, (prog + 30) / 60
+
+    def _xy(self, u, v):
+        w, h = self.right - self.left, self.top - self.bottom
+        if self.variant == "tpd":
+            return self.left + u * w, self.bottom + v * h
+        shrink = 0.16 * v  # le fond du plateau est plus étroit que le bord : la table se lit en perspective
+        return self.left + w * (shrink / 2 + u * (1 - shrink)), self.bottom + v * h
+
+    def pos(self, perf, prog):
+        return self._xy(*self._uv(perf, prog))
+
+    # --- dessin ------------------------------------------------------------
+    def draw(self):
+        c = self.canv
+        self._layout()
+        u0 = (90 - self.pmin) / (self.pmax - self.pmin)
+        v0 = 0.5
+        quads = [("bl", 0, u0, 0, v0), ("br", u0, 1, 0, v0), ("tl", 0, u0, v0, 1), ("tr", u0, 1, v0, 1)]
+        gap = 0.006
+        for key, a, z, b0, b1 in quads:
+            pts = [self._xy(a + gap, b0 + gap), self._xy(z - gap, b0 + gap), self._xy(z - gap, b1 - gap), self._xy(a + gap, b1 - gap)]
+            path = c.beginPath()
+            path.moveTo(*pts[0])
+            for pt in pts[1:]:
+                path.lineTo(*pt)
+            path.close()
+            c.setFillColor(QUAD_TINT[key])
+            c.setStrokeColor(QUAD_EDGE)
+            c.setLineWidth(0.8)
+            c.setDash(1, 1.6)
+            c.drawPath(path, stroke=1, fill=1)
+            c.setDash()
+        if self.variant == "visio":  # tranche du plateau
+            c.setFillColor(colors.HexColor("#E6EBF2"))
+            c.rect(self.left, self.bottom - 3 * mm, self.right - self.left, 3 * mm, stroke=0, fill=1)
+        # axes fléchés se croisant à 90 % et 0 %
+        c.setStrokeColor(QUAD_EDGE)
+        c.setFillColor(QUAD_EDGE)
+        c.setLineWidth(1.6)
+        ax0, ay0 = self._xy(0, v0)
+        ax1, ay1 = self._xy(1, v0)
+        c.line(ax0, ay0, ax1, ay1)
+        bx0, by0 = self._xy(u0, 0)
+        bx1, by1 = self._xy(u0, 1)
+        c.line(bx0, by0, bx1, by1)
+        for (tx, ty, ux, uy) in ((ax1, ay1, 1, 0), (bx1, by1, (bx1 - bx0) / math.hypot(bx1 - bx0, by1 - by0), (by1 - by0) / math.hypot(bx1 - bx0, by1 - by0))):
+            path = c.beginPath()
+            path.moveTo(tx + ux * 2.4 * mm, ty + uy * 2.4 * mm)
+            path.lineTo(tx - uy * 1.3 * mm, ty + ux * 1.3 * mm)
+            path.lineTo(tx + uy * 1.3 * mm, ty - ux * 1.3 * mm)
+            path.close()
+            c.drawPath(path, stroke=0, fill=1)
+        # graduations
+        c.setFont(F_REG, 5.8)
+        c.setFillColor(colors.HexColor("#5b7aa8"))
+        step = 5 if self.variant == "tpd" else 10
+        v = int(self.pmin) + step
+        while v < self.pmax:
+            if v != 90:
+                x, y = self._xy((v - self.pmin) / (self.pmax - self.pmin), v0)
+                c.drawCentredString(x, y - 3 * mm, f"{v} %")
+            v += step
+        for g in range(-30, 31, 5 if self.variant == "tpd" else 10):
+            if g and abs(g) < 30:
+                x, y = self._xy(u0, (g + 30) / 60)
+                c.drawString(x + 1.2 * mm, y - 1, f"{'+' if g > 0 else ''}{g} %")
+        # repère 90 %
+        cx, cy = self._xy(u0, v0)
+        c.setFillColor(GREEN)
+        c.roundRect(cx - 5 * mm, cy - 2.2 * mm, 10 * mm, 4.4 * mm, 1 * mm, stroke=0, fill=1)
+        c.setFillColor(colors.white)
+        c.setFont(F_BOLD, 7)
+        c.drawCentredString(cx, cy - 1.2 * mm, "90 %")
+        # libellés d'axes
+        c.setFont(F_BOLD, 6.6)
+        c.setFillColor(NAVY)
+        c.drawRightString(ax1 - 1 * mm, ay1 + 2.2 * mm, "PERFORMANCE % / OBJECTIFS")
+        c.saveState()
+        c.translate(bx1 - 2.2 * mm, by1 - 2 * mm)
+        c.rotate(90)
+        c.drawRightString(0, 0, self.axis_label)
+        c.restoreState()
+
+        many = len(self.people) > 1
+        r = 4.2 * mm if len(self.people) <= 12 else 3.4 * mm if len(self.people) <= 30 else 2.7 * mm
+        step_r = 1.1 * mm if many else 1.7 * mm
+        # tracés d'abord, sous les photos (la transparence ne doit pas déteindre sur elles)
+        pending, steps_drawn = [], []
+        c.saveState()
+        for user, name, perf, prog, rating, steps in self.people:
+            if len(steps) < 2:
+                continue
+            pts = [self.pos(sp, sg) for _n, sp, sg, _r in steps]
+            for i in range(1, len(pts)):
+                col = RATING_COLOR.get(steps[i][3], GREY)
+                if many:
+                    col = colors.Color(col.red, col.green, col.blue, alpha=0.6)
+                end = r + 0.6 * mm if i == len(pts) - 1 else step_r + 0.5 * mm
+                _arrow(c, *pts[i - 1], *pts[i], col, step_r + 0.5 * mm, end, width=0.8 if many else 1.3, head=1.5 * mm if many else 2.2 * mm)
+            for (x, y), (sname, sperf, _g, srating) in zip(pts[:-1], steps[:-1]):
+                col = RATING_COLOR.get(srating, GREY)
+                c.setFillColor(colors.white)
+                c.setStrokeColor(col)
+                c.setLineWidth(1 if many else 1.6)
+                c.circle(x, y, step_r, stroke=1, fill=1)
+                steps_drawn.append((x, y))
+                if not many:
+                    pending.append((x, y, f"{sname} · {fmt_num(sperf, 0)} %", col))
+        c.restoreState()
+        from reportlab.pdfbase.pdfmetrics import stringWidth
+        taken = []
+
+        def put(text, font, size, cands):
+            """Première position libre parmi les candidates (x gauche, y de base), sinon la première."""
+            w = stringWidth(text, font, size)
+            for x0, y0 in cands:
+                r = (x0, y0 - 0.6, x0 + w, y0 + size)
+                if all(r[2] < o[0] or r[0] > o[2] or r[3] < o[1] or r[1] > o[3] for o in taken):
+                    break
+            else:
+                x0, y0 = cands[0]
+                r = (x0, y0 - 0.6, x0 + w, y0 + size)
+            taken.append(r)
+            return x0, y0
+
+        for user, name, perf, prog, rating, steps in self.people:
+            if prog is not None:
+                x, y = self.pos(perf, prog)
+                taken.append((x - r, y - r, x + r, y + r))
+        for x, y in steps_drawn:
+            taken.append((x - step_r, y - step_r, x + step_r, y + step_r))
+        aw = stringWidth(self.axis_label, F_BOLD, 6.6)  # libellé vertical de l'axe des progressions
+        taken.append((bx1 - 4.6 * mm, by1 - 2 * mm - aw, bx1 - 1 * mm, by1))
+        for x, y, text, col in pending:
+            w = stringWidth(text, F_BOLD, 6.6)
+            g = step_r + 1.3 * mm
+            cands = [(x - w / 2, y + g), (x - w / 2, y - g - 6.6), (x + g, y - 2.2), (x - g - w, y - 2.2)]
+            cands += [(x - w / 2, y - g - 6.6 - k * 3.6 * mm) for k in range(1, 4)] + [(x - w / 2, y + g + k * 3.6 * mm) for k in range(1, 3)]
+            lx, ly = put(text, F_BOLD, 6.6, cands)
+            c.setFont(F_BOLD, 6.6)
+            c.setFillColor(col)
+            c.drawString(lx, ly, text)
+        # photos, du fond vers le bord
+        for user, name, perf, prog, rating, steps in sorted(self.people, key=lambda p: -(p[3] if p[3] is not None else 0)):
+            if prog is None:
+                continue
+            x, y = self.pos(perf, prog)
+            if self.variant == "visio":  # ombre portée sur le plateau
+                c.saveState()
+                c.setFillColor(colors.Color(0, 0, 0, alpha=0.12))
+                c.ellipse(x - r, y - r - 0.9 * mm, x + r, y - r + 0.5 * mm, stroke=0, fill=1)
+                c.restoreState()
+            draw_photo(c, user, x, y, r, ring=RATING_COLOR.get(rating, GREY), ring_width=1.1)
+            col = GREEN if prog > 0 else RED if prog < 0 else GREY
+            size = 6.2 if many else 7.6
+            txt = f"{'+' if prog > 0 else ''}{fmt_num(prog, 1)} %"
+            w = stringWidth(txt, F_BOLD, size)
+            lx, ly = put(txt, F_BOLD, size, [(x + r + 0.8 * mm, y - 1), (x - r - 0.8 * mm - w, y - 1),
+                                              (x - w / 2, y + r + 0.8 * mm), (x - w / 2, y - r - 2.8 * mm), (x + r + 0.8 * mm, y + r * 0.6), (x + r + 0.8 * mm, y - r)])
+            c.setFont(F_BOLD, size)
+            c.setFillColor(col)
+            c.drawString(lx, ly, txt)
+            if self.variant == "visio" or not many:
+                nsize = 5.6 if many else 7
+                label = (name.split()[0] if many else name)[:22]
+                nw = stringWidth(label, F_SEMI, nsize)
+                nx, ny = put(label, F_SEMI, nsize, [(x - nw / 2, y - r - (2.6 * mm if many else 3.4 * mm)), (x - nw / 2, y - r - (5 * mm if many else 6.4 * mm)),
+                                                   (x - nw / 2, y + r + 0.8 * mm), (x + r + 0.8 * mm, y - r - 1 * mm), (x - r - 0.8 * mm - nw, y - r - 1 * mm)])
+                c.setFont(F_SEMI, nsize)
+                c.setFillColor(TEXT)
+                c.drawString(nx, ny, label)
+
+
 def _group_by_department(talents_list):
     out = defaultdict(list)
     for t in talents_list:
@@ -1110,7 +1337,10 @@ def build_ninebox_report(company, campaign, team, prepared_for):
 
 def build_tpd_report(company, campaign, team, prepared_for):
     scope = People.of(company, team)
-    points, history = talents(scope, campaign)
+    since = RF.get("since")
+    # Comme à l'écran : avec « Comparer à », la progression se mesure depuis cette campagne.
+    with RF.applied({**RF.current(), "compare": since}):
+        points, history = talents(scope, campaign)
     if not points:
         raise ReportError(f"Aucune évaluation n'a été enregistrée pour {scope.label} sur la campagne « {campaign.name} » : le tableau de bord n'a rien à présenter.")
     n = len(points)
@@ -1182,6 +1412,27 @@ def build_tpd_report(company, campaign, team, prepared_for):
                    BarList([(name_of(t.user), t.performance, fmt_pct(round(t.performance))) for t in points[:30]], color=TEAL,
                            max_value=max(125, max(t.performance for t in points)), label_width=55 * mm),
                    note="les 30 premiers talents" if n > 30 else None)
+
+    if placed:
+        ref_name = since.name if since is not None else "campagne précédente"
+        plane_people = [(t.user, name_of(t.user), t.performance, t.progression, t.rating,
+                         progression_trail(history, t.user.id, since, campaign) if since is not None else [])
+                        for t in placed]
+        solo = len(placed) == 1
+        who = f" {_de(name_of(placed[0].user))}" if solo else ""
+        trail_note = (f" ; tracé = parcours de campagne en campagne depuis « {since.name} » (jalon = une campagne, flèche colorée selon le palier atteint)"
+                      if since is not None else " ; choisissez une période « Comparer à » pour voir les tracés de progression")
+        b.h1("Le graphe ID-TPD", "Performance × progression" + (f", depuis « {since.name} »" if since is not None else ""))
+        b.figure_block("Talents Performance Dashboard" + who + (f", progression depuis « {since.name} »" if since is not None else ""),
+                       TalentPlane(plane_people, "tpd", f"+/- vs « {ref_name} »" if since is not None else "+/- vs N-1"),
+                       note="abscisse = Altitude (% des objectifs), ordonnée = progression ; axes croisés à 90 % et 0 % ; cercle = couleur du palier"
+                            + trail_note)
+        b.figure_block("TPD-VISIO" + who + f", {campaign.name}",
+                       TalentPlane(plane_people, "visio", f"+/- vs « {ref_name} »" if since is not None else "+/- vs N-1"),
+                       note="la planche TPD-VISIO : chaque talent posé sur le plateau selon sa performance et sa progression" + trail_note)
+        if len(placed) < len(points):
+            b.p(f"<i>{len(points) - len(placed)} personne(s) sans progression calculable "
+                + (f"(non évaluée(s) sur « {escape(since.name)} »)" if since is not None else "(première évaluation)") + " ne figurent pas sur les graphes.</i>", "small_grey")
 
     # Trombinoscope par palier : chaque personne de la sélection en grand,
     # cerclée de la couleur de son palier.
