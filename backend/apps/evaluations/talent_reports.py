@@ -906,11 +906,21 @@ class TrailMatrix(Flowable):
             x, y = pts[-1]
             name, perf, prog, rating = self.steps[-1]
             draw_photo(c, self.user, x, y, photo_r, ring=RATING_COLOR.get(rating, GREY), ring_width=1.4)
-            text = f"{'+' if prog > 0 else ''}{fmt_num(prog, 1)} %  ·  {name} · {fmt_num(perf, 0)} %"
-            cx, by = place(text, F_BOLD, 7, x, y, photo_r + 1.2 * mm)
-            c.setFont(F_BOLD, 7)
+            # Performance au-dessus de la progression, à côté de la vignette (comme sur la plateforme).
+            ptxt = f"{name} · {fmt_num(perf, 0)} %"
+            text = f"{'+' if prog > 0 else ''}{fmt_num(prog, 1)} %"
+            w = max(stringWidth(ptxt, F_BOLD, 7.4), stringWidth(text, F_BOLD, 7.4))
+            g = photo_r + 1.2 * mm
+            for lx, ly in [(x + g, y - 4.5), (x - g - w, y - 4.5), (x - w / 2, y + g), (x - w / 2, y - g - 17)]:
+                rect = (lx, ly - 1, lx + w, ly + 17)
+                if rect[0] >= lo_x and rect[2] <= hi_x and rect[3] <= bottom + 3 * ch and rect[1] >= bottom and free(rect):
+                    break
+            taken.append(rect)
+            c.setFont(F_BOLD, 7.4)
+            c.setFillColor(RATING_COLOR.get(rating, GREY))
+            c.drawString(lx, ly + 8.6, ptxt)
             c.setFillColor(GREEN if prog > 0 else RED if prog < 0 else GREY)
-            c.drawCentredString(cx, by, text)
+            c.drawString(lx, ly, text)
 
 
 class GroupTrailMatrix(Flowable):
@@ -1249,11 +1259,19 @@ class TalentPlane(Flowable):
                 col = GREEN if prog > 0 else RED if prog < 0 else GREY
                 size = 6.2 if many else 7.6
                 txt = f"{'+' if prog > 0 else ''}{fmt_num(prog, 1)} %"
-                w = stringWidth(txt, F_BOLD, size)
-                lx, ly = put(txt, F_BOLD, size, [(x - w / 2, y + fh + 3 * mm), (x + fw / 2 + 0.6 * mm, y + fh * 0.6), (x - fw / 2 - 0.6 * mm - w, y + fh * 0.6)])
+                ptxt = f"{fmt_num(perf, 0)} %"
+                w = max(stringWidth(txt, F_BOLD, size), stringWidth(ptxt, F_BOLD, size))
+                hgt = 2 * size + 1.5
+                for lx, ly in [(x - w / 2, y + fh + 3 * mm), (x + fw / 2 + 0.6 * mm, y + fh * 0.6), (x - fw / 2 - 0.6 * mm - w, y + fh * 0.6)]:
+                    rect = (lx, ly - 0.6, lx + w, ly + hgt)
+                    if all(rect[2] < o[0] or rect[0] > o[2] or rect[3] < o[1] or rect[1] > o[3] for o in taken):
+                        break
+                taken.append(rect)
                 c.setFont(F_BOLD, size)
+                c.setFillColor(RATING_COLOR.get(rating, GREY))
+                c.drawCentredString(lx + w / 2, ly + size + 1.5, ptxt)  # performance au-dessus de la progression
                 c.setFillColor(col)
-                c.drawString(lx, ly, txt)
+                c.drawCentredString(lx + w / 2, ly, txt)
                 nsize = 5.6 if many else 7
                 label = (name.split()[0] if many else name)[:22]
                 nw = stringWidth(label, F_SEMI, nsize)
@@ -1271,8 +1289,8 @@ class TalentPlane(Flowable):
             col = GREEN if prog > 0 else RED if prog < 0 else GREY
             size = 6.2 if many else 7.6
             txt = f"{'+' if prog > 0 else ''}{fmt_num(prog, 1)} %"
-            if self.variant == "tpd":
-                # ID-TPD : la performance au-dessus de la progression, à côté de la vignette (comme sur la plateforme).
+            if True:
+                # Performance au-dessus de la progression, à côté de la vignette (comme sur la plateforme), à côté de la vignette (comme sur la plateforme).
                 ptxt = f"{fmt_num(perf, 0)} %"
                 w = max(stringWidth(txt, F_BOLD, size), stringWidth(ptxt, F_BOLD, size))
                 hgt = 2 * size + 1.5
