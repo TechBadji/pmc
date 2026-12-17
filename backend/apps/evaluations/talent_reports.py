@@ -986,22 +986,25 @@ class GroupTrailMatrix(Flowable):
             _cn, perf, prog, rating = steps[-1]
             x, y = xy(perf, prog)
             draw_photo(c, user, x, y, r, ring=RATING_COLOR.get(rating, GREY), ring_width=1.1)
-            txt = f"{'+' if prog > 0 else ''}{fmt_num(prog, 1)} %"
-            if n <= 15:
-                txt = f"{name.split()[0]} {txt}"
-            w = stringWidth(txt, F_BOLD, size)
-            for lx, ly in [(x + r + 0.8 * mm, y - 1), (x - r - 0.8 * mm - w, y - 1), (x - w / 2, y + r + 0.8 * mm), (x - w / 2, y - r - 2.6 * mm),
-                           (x + r + 0.8 * mm, y + r * 0.7), (x + r + 0.8 * mm, y - r)]:
-                rect = (lx, ly - 0.6, lx + w, ly + size)
+            # Performance au-dessus de la progression, à côté de la vignette (comme sur la plateforme).
+            top = (f"{name.split()[0]} " if n <= 15 else "") + f"{fmt_num(perf, 0)} %"
+            bot = f"{'+' if prog > 0 else ''}{fmt_num(prog, 1)} %"
+            w = max(stringWidth(top, F_BOLD, size), stringWidth(bot, F_BOLD, size))
+            hgt = 2 * size + 1.5
+            for lx, ly in [(x + r + 0.8 * mm, y - size / 2 - 1), (x - r - 0.8 * mm - w, y - size / 2 - 1), (x - w / 2, y + r + 0.8 * mm),
+                           (x - w / 2, y - r - 1 * mm - hgt), (x + r + 0.8 * mm, y + r * 0.5), (x + r + 0.8 * mm, y - r - hgt / 2)]:
+                rect = (lx, ly - 0.6, lx + w, ly + hgt)
                 if all(rect[2] < o[0] or rect[0] > o[2] or rect[3] < o[1] or rect[1] > o[3] for o in taken):
                     break
             else:
-                lx, ly = x + r + 0.8 * mm, y - 1
-                rect = (lx, ly - 0.6, lx + w, ly + size)
+                lx, ly = x + r + 0.8 * mm, y - size / 2 - 1
+                rect = (lx, ly - 0.6, lx + w, ly + hgt)
             taken.append(rect)
             c.setFont(F_BOLD, size)
+            c.setFillColor(RATING_COLOR.get(rating, GREY))
+            c.drawString(lx, ly + size + 1.5, top)
             c.setFillColor(GREEN if prog > 0 else RED if prog < 0 else GREY)
-            c.drawString(lx, ly, txt)
+            c.drawString(lx, ly, bot)
 
 
 def _arrow(c, x1, y1, x2, y2, color, start_gap, end_gap, width=1.2, head=2 * mm):

@@ -279,7 +279,7 @@ function NineBoxFrame({ xAxisMap, yAxisMap }: any) {
  * performance, écart relatif affiché à côté. La vignette grossit au survol,
  * comme sur la matrice ID-3A, pour mettre le visage en avant et faire passer
  * le point au-dessus de ses voisins. */
-function TalentDot({ cx, cy, payload, flip }: any) {
+function TalentDot({ cx, cy, payload, flip, showPerformance = false }: any) {
   const [hovered, setHovered] = useState(false);
   const p: TalentPoint & { x: number } = payload;
   const delta = p.progression as number;
@@ -352,7 +352,7 @@ function TalentDot({ cx, cy, payload, flip }: any) {
       )}
       {/* Performance au-dessus de la vignette au survol : l'infobulle donne le
           détail, mais le chiffre reste lisible sans attendre son ouverture. */}
-      {hovered && (
+      {hovered && !showPerformance && (
         <text
           x={cx}
           y={cy - r - 6}
@@ -367,9 +367,26 @@ function TalentDot({ cx, cy, payload, flip }: any) {
           {p.performance}%
         </text>
       )}
+      {/* 9 Box : la performance à côté de la vignette, au-dessus de la progression. */}
+      {showPerformance && (
+        <text
+          x={labelLeft ? cx - r - 8 : cx + r + 8}
+          y={cy - 4}
+          textAnchor={labelLeft ? "end" : "start"}
+          fontSize={hovered ? 14 : 12}
+          fontWeight={800}
+          fill={color}
+          stroke={CHART_NEUTRALS.halo}
+          strokeWidth={3}
+          paintOrder="stroke"
+          style={{ transition: DOT_TRANSITION }}
+        >
+          {p.performance}%
+        </text>
+      )}
       <text
         x={labelLeft ? cx - r - 8 : cx + r + 8}
-        y={cy + 4}
+        y={showPerformance ? cy + 11 : cy + 4}
         textAnchor={labelLeft ? "end" : "start"}
         fontSize={hovered ? 14 : 12}
         fontWeight={800}
@@ -1426,7 +1443,7 @@ export default function TalentsDashboardPage() {
                   <YAxis type="number" dataKey="y" domain={[0, 3]} ticks={[]} tickLine={false} axisLine={false} tick={false} width={0} />
                   <ZAxis type="number" dataKey="z" range={[160, 160]} />
                   <RechartsTooltip cursor={{ strokeDasharray: "3 3" }} content={<TalentTooltip />} />
-                  <Scatter data={boxData} shape={(props: any) => <TalentDot {...props} />} isAnimationActive={false} />
+                  <Scatter data={boxData} shape={(props: any) => <TalentDot {...props} showPerformance />} isAnimationActive={false} />
                 </ScatterChart>
               </ResponsiveContainer>
               {/* Barre d'abscisse réduite de moitié et centrée sur le repère. */}
