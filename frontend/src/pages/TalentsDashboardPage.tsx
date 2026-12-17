@@ -367,7 +367,7 @@ function TalentDot({ cx, cy, payload, flip, showPerformance = false }: any) {
           {p.performance}%
         </text>
       )}
-      {/* 9 Box : la performance à côté de la vignette, au-dessus de la progression. */}
+      {/* 9 Box et ID-TPD : la performance à côté de la vignette, au-dessus de la progression. */}
       {showPerformance && (
         <text
           x={labelLeft ? cx - r - 8 : cx + r + 8}
@@ -1500,7 +1500,7 @@ export default function TalentsDashboardPage() {
               <Scatter
                 data={scatterData}
                 isAnimationActive={false}
-                shape={(props: any) => <TalentDot {...props} flip={props.payload.x > TRAJECTORY_X[1] - 12} />}
+                shape={(props: any) => <TalentDot {...props} showPerformance flip={props.payload.x > TRAJECTORY_X[1] - 12} />}
               />
             </ScatterChart>
           </ResponsiveContainer>

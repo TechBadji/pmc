@@ -1271,12 +1271,33 @@ class TalentPlane(Flowable):
             col = GREEN if prog > 0 else RED if prog < 0 else GREY
             size = 6.2 if many else 7.6
             txt = f"{'+' if prog > 0 else ''}{fmt_num(prog, 1)} %"
-            w = stringWidth(txt, F_BOLD, size)
-            lx, ly = put(txt, F_BOLD, size, [(x + r + 0.8 * mm, y - 1), (x - r - 0.8 * mm - w, y - 1),
-                                              (x - w / 2, y + r + 0.8 * mm), (x - w / 2, y - r - 2.8 * mm), (x + r + 0.8 * mm, y + r * 0.6), (x + r + 0.8 * mm, y - r)])
-            c.setFont(F_BOLD, size)
-            c.setFillColor(col)
-            c.drawString(lx, ly, txt)
+            if self.variant == "tpd":
+                # ID-TPD : la performance au-dessus de la progression, à côté de la vignette (comme sur la plateforme).
+                ptxt = f"{fmt_num(perf, 0)} %"
+                w = max(stringWidth(txt, F_BOLD, size), stringWidth(ptxt, F_BOLD, size))
+                hgt = 2 * size + 1.5
+                cands = [(x + r + 0.8 * mm, y - size / 2 - 1), (x - r - 0.8 * mm - w, y - size / 2 - 1), (x - w / 2, y + r + 0.8 * mm),
+                         (x - w / 2, y - r - 1 * mm - hgt), (x + r + 0.8 * mm, y + r * 0.5), (x + r + 0.8 * mm, y - r - hgt / 2)]
+                for lx, ly in cands:
+                    rect = (lx, ly - 0.6, lx + w, ly + hgt)
+                    if all(rect[2] < o[0] or rect[0] > o[2] or rect[3] < o[1] or rect[1] > o[3] for o in taken):
+                        break
+                else:
+                    lx, ly = cands[0]
+                    rect = (lx, ly - 0.6, lx + w, ly + hgt)
+                taken.append(rect)
+                c.setFont(F_BOLD, size)
+                c.setFillColor(RATING_COLOR.get(rating, GREY))
+                c.drawString(lx, ly + size + 1.5, ptxt)
+                c.setFillColor(col)
+                c.drawString(lx, ly, txt)
+            else:
+                w = stringWidth(txt, F_BOLD, size)
+                lx, ly = put(txt, F_BOLD, size, [(x + r + 0.8 * mm, y - 1), (x - r - 0.8 * mm - w, y - 1),
+                                                  (x - w / 2, y + r + 0.8 * mm), (x - w / 2, y - r - 2.8 * mm), (x + r + 0.8 * mm, y + r * 0.6), (x + r + 0.8 * mm, y - r)])
+                c.setFont(F_BOLD, size)
+                c.setFillColor(col)
+                c.drawString(lx, ly, txt)
             if self.variant == "visio" or not many:
                 nsize = 5.6 if many else 7
                 label = (name.split()[0] if many else name)[:22]
