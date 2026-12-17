@@ -748,6 +748,166 @@ class TrajectoryChart(Flowable):
             draw_photo(c, user, zx, y, photo, ring=color, ring_width=1.1)
 
 
+def _xpos(perf):
+    raw = max(0.0, perf) / 75 if perf < 75 else 1 + (perf - 75) / 15 if perf < 90 else 2 + min(1.0, (perf - 90) / 35)
+    return min(3 - 0.14, max(0.14, raw))
+
+
+def _ypos(prog):
+    raw = 1 + max(-30.0, prog) / 30 if prog <= 0 else 1 + prog / 6 if prog < 6 else 2 + min(1.0, (prog - 6) / 24)
+    return min(3 - 0.2, max(0.2, raw))
+
+
+def progression_trail(history, user_id, compare, campaign):
+    """Tracé de progression d'une personne, comme à l'écran : ses évaluations
+    après la campagne de comparaison jusqu'à la campagne affichée, chacune
+    mesurée par rapport à l'Altitude de la campagne de comparaison."""
+    lst = history.get(user_id, [])
+    base = next((e for e in lst if e.campaign_id == compare.id), None)
+    if base is None or not float(base.altitude_percentage):
+        return []
+    ref = float(base.altitude_percentage)
+    out = []
+    for e in lst:
+        if e.campaign.start_date <= compare.start_date or e.campaign.start_date > campaign.start_date:
+            continue
+        perf = float(e.altitude_percentage)
+        out.append((e.campaign.name, perf, round((perf - ref) / ref * 1000) / 10, e.performance_rating))
+    return out
+
+
+class TrailMatrix(Flowable):
+    """Matrice 9 Box d'une personne avec son tracé de progression, comme sur la
+    page Talents : un jalon par campagne (nom et Altitude), des flèches en
+    pointillés colorées par le palier atteint, la photo à la position actuelle."""
+
+    def __init__(self, user, steps, axis_label, height=92 * mm):
+        super().__init__()
+        self.user, self.steps, self.axis_label = user, steps, axis_label
+        self.width, self.height = CONTENT_W, height
+
+    def wrap(self, *_args):
+        return self.width, self.height
+
+    def draw(self):
+        c = self.canv
+        left, bottom = 14 * mm, 12 * mm
+        cw, ch = (self.width - left) / 3, (self.height - bottom - 2 * mm) / 3
+        for px in range(3):
+            for py in range(3):
+                key = f"{px}{py}"
+                x, y = left + px * cw, bottom + py * ch
+                color = BOX_COLOR[key]
+                c.setFillColor(colors.Color(color.red, color.green, color.blue, alpha=0.10))
+                c.setStrokeColor(colors.white)
+                c.setLineWidth(1.5)
+                c.rect(x, y, cw, ch, stroke=1, fill=1)
+                c.setFillColor(color)
+                c.rect(x + 1, y + ch - 1.1 * mm, cw - 2, 1.1 * mm, stroke=0, fill=1)
+                c.setFillColor(GREY)
+                c.setFont(F_SEMI, 6.2)
+                c.drawString(x + 2.5 * mm, y + ch - 4.6 * mm, _fit(BOXES[key][0].upper(), F_SEMI, 6.2, cw - 5 * mm))
+        c.setFont(F_SEMI, 6.4)
+        c.setFillColor(NAVY)
+        for i, label in enumerate(PERF_BANDS):
+            c.drawCentredString(left + (i + 0.5) * cw, bottom - 4 * mm, label)
+        c.drawCentredString(left + 1.5 * cw, bottom - 8.5 * mm, "PERFORMANCE — Altitude (% des objectifs)")
+        c.saveState()
+        c.translate(left - 4 * mm, bottom + 1.5 * ch)
+        c.rotate(90)
+        c.drawCentredString(0, 0, self.axis_label)
+        c.restoreState()
+        pts = [(left + _xpos(perf) * cw, bottom + _ypos(prog) * ch) for _n, perf, prog, _r in self.steps]
+        step_r, photo_r = 1.6 * mm, 5 * mm
+        for i in range(1, len(pts)):
+            (x1, y1), (x2, y2) = pts[i - 1], pts[i]
+            col = RATING_COLOR.get(self.steps[i][3], GREY)
+            dx, dy = x2 - x1, y2 - y1
+            dist = math.hypot(dx, dy) or 1
+            ux, uy = dx / dist, dy / dist
+            end_r = (photo_r + 0.8 * mm) if i == len(pts) - 1 else (step_r + 0.6 * mm)
+            if dist <= step_r + end_r + 2 * mm:
+                continue
+            sx, sy = x1 + ux * (step_r + 0.6 * mm), y1 + uy * (step_r + 0.6 * mm)
+            tx, ty = x2 - ux * end_r, y2 - uy * end_r
+            head = 2.2 * mm
+            c.setStrokeColor(col)
+            c.setFillColor(col)
+            c.setLineWidth(1.3)
+            c.setDash(3, 2)
+            c.line(sx, sy, tx - ux * head * 0.8, ty - uy * head * 0.8)
+            c.setDash()
+            path = c.beginPath()
+            path.moveTo(tx, ty)
+            path.lineTo(tx - ux * head - uy * head * 0.5, ty - uy * head + ux * head * 0.5)
+            path.lineTo(tx - ux * head + uy * head * 0.5, ty - uy * head - ux * head * 0.5)
+            path.close()
+            c.drawPath(path, stroke=0, fill=1)
+        from reportlab.pdfbase.pdfmetrics import stringWidth
+        lo_x, hi_x = left + 1 * mm, self.width - 1 * mm
+        taken = []  # rectangles déjà occupés (x0, y0, x1, y1) : les étiquettes ne se chevauchent pas
+
+        def free(r):
+            return all(r[2] < o[0] or r[0] > o[2] or r[3] < o[1] or r[1] > o[3] for o in taken)
+
+        def place(text, font, size, x, y, gap, extra=()):
+            """Étiquette centrée au-dessus du point, sinon dessous, sinon à droite ou à gauche."""
+            w = stringWidth(text, font, size)
+            cands = [(x + gap + w / 2, y - size / 3), (x - gap - w / 2, y - size / 3)]
+            for k in range(6):
+                cands[k * 2:k * 2] = [(x, y + gap + k * (size + 2.5)), (x, y - gap - size - k * (size + 2.5))]
+            best = None
+            for cx, by in cands:
+                cx = min(hi_x - w / 2, max(lo_x + w / 2, cx))
+                r = (cx - w / 2 - 0.5, by - 1, cx + w / 2 + 0.5, by + size)
+                if r[3] <= bottom + 3 * ch - 1.2 * mm and r[1] >= bottom and free(r):
+                    best = (cx, by, r)
+                    break
+            if best is None:
+                cx, by = min(hi_x - w / 2, max(lo_x + w / 2, x)), y + gap
+                best = (cx, by, (cx - w / 2, by - 1, cx + w / 2, by + size))
+            cx, by, r = best
+            taken.append(r)
+            if abs(by - y) > gap + size + 1:  # étiquette éloignée : un trait fin la relie à son point
+                c.setStrokeColor(GREY)
+                c.setLineWidth(0.4)
+                c.line(x, y, cx, by if by > y else by + size)
+            return cx, by
+
+        for px_ in range(3):  # titres des cases : les étiquettes du tracé ne les recouvrent pas
+            for py_ in range(3):
+                tx = left + px_ * cw + 2.5 * mm
+                ty = bottom + py_ * ch + ch - 4.6 * mm
+                taken.append((tx, ty - 1, tx + stringWidth(BOXES[f"{px_}{py_}"][0].upper(), F_SEMI, 6.2), ty + 6.2))
+        if pts:
+            px, py = pts[-1]
+            taken.append((px - photo_r - 1, py - photo_r - 1, px + photo_r + 1, py + photo_r + 1))
+        for (x, y) in pts[:-1]:
+            taken.append((x - step_r, y - step_r, x + step_r, y + step_r))
+        for i, ((x, y), (name, perf, _prog, rating)) in enumerate(zip(pts, self.steps)):
+            if i == len(pts) - 1:
+                continue
+            col = RATING_COLOR.get(rating, GREY)
+            c.setFillColor(colors.white)
+            c.setStrokeColor(col)
+            c.setLineWidth(1.6)
+            c.circle(x, y, step_r, stroke=1, fill=1)
+            text = f"{name} · {fmt_num(perf, 0)} %"
+            cx, by = place(text, F_BOLD, 6.6, x, y, step_r + 1.2 * mm)
+            c.setFont(F_BOLD, 6.6)
+            c.setFillColor(col)
+            c.drawCentredString(cx, by, text)
+        if pts:
+            x, y = pts[-1]
+            name, perf, prog, rating = self.steps[-1]
+            draw_photo(c, self.user, x, y, photo_r, ring=RATING_COLOR.get(rating, GREY), ring_width=1.4)
+            text = f"{'+' if prog > 0 else ''}{fmt_num(prog, 1)} %  ·  {name} · {fmt_num(perf, 0)} %"
+            cx, by = place(text, F_BOLD, 7, x, y, photo_r + 1.2 * mm)
+            c.setFont(F_BOLD, 7)
+            c.setFillColor(GREEN if prog > 0 else RED if prog < 0 else GREY)
+            c.drawCentredString(cx, by, text)
+
+
 def _group_by_department(talents_list):
     out = defaultdict(list)
     for t in talents_list:
@@ -865,14 +1025,26 @@ def build_ninebox_report(company, campaign, team, prepared_for):
                         + (f"« {cmp.name} »" if cmp is not None else "l'évaluation précédente de chacun"))
     # Le tracé de la comparaison : la grille range chacun dans une case, ce graphique montre d'où il vient.
     traj = sorted(placed, key=lambda t: -t.performance)
-    for i in range(0, len(traj), 22):  # 22 personnes par figure : la page suivante prend la suite
-        part = traj[i:i + 22]
-        b.figure_block("Trajectoire de la performance" + (f", de « {cmp.name} » à « {campaign.name} »" if cmp is not None else f", jusqu'à « {campaign.name} »")
-                       + (f" ({i + 1}-{i + len(part)})" if len(traj) > 22 else ""),
-                       TrajectoryChart([(t.user, name_of(t.user), t.previous, t.performance, BOX_COLOR[t.box]) for t in part],
-                                       cmp.name if cmp is not None else "évaluation précédente", campaign.name),
-                       note="point gris = Altitude de référence, flèche et photo = Altitude actuelle ; bandes = paliers de performance du 9 Box "
-                            "(faible < 75 %, moyen 75-89 %, élevé ≥ 90 %), cercle = couleur de la case")
+    if cmp is not None:
+        # Comme sur la page Talents : une matrice par personne, avec son tracé de campagne en campagne.
+        for t in traj:
+            steps = progression_trail(_history, t.user.id, cmp, campaign)
+            if not steps:
+                continue
+            b.figure_block(f"Tracé de progression de {name_of(t.user)}, depuis « {cmp.name} » ({fmt_num(t.previous, 0)} %)",
+                           TrailMatrix(t.user, steps, f"PROGRESSION vs « {cmp.name} »"),
+                           note="jalon = une campagne (nom et Altitude), flèche en pointillés = passage d'une campagne à la suivante, couleur = palier "
+                                "de performance atteint, photo = position actuelle ; progression mesurée par rapport à l'Altitude de « " + cmp.name + " »"
+                                + ("" if len(steps) > 1 else " ; une seule campagne évaluée depuis, d'où l'absence de flèche"))
+    else:
+        for i in range(0, len(traj), 22):  # 22 personnes par figure : la page suivante prend la suite
+            part = traj[i:i + 22]
+            b.figure_block("Trajectoire de la performance" + (f", de « {cmp.name} » à « {campaign.name} »" if cmp is not None else f", jusqu'à « {campaign.name} »")
+                           + (f" ({i + 1}-{i + len(part)})" if len(traj) > 22 else ""),
+                           TrajectoryChart([(t.user, name_of(t.user), t.previous, t.performance, BOX_COLOR[t.box]) for t in part],
+                                           cmp.name if cmp is not None else "évaluation précédente", campaign.name),
+                           note="point gris = Altitude de référence, flèche et photo = Altitude actuelle ; bandes = paliers de performance du 9 Box "
+                                "(faible < 75 %, moyen 75-89 %, élevé ≥ 90 %), cercle = couleur de la case")
     b.table("Effectif et conduite à tenir par case", ["Case", "Effectif", "Part", "Conduite à tenir"],
             [[BOXES[k][0], str(counts.get(k, 0)), fmt_pct(pct(counts.get(k, 0), n)), BOXES[k][1]]
              for k in ("22", "21", "12", "20", "11", "02", "10", "01", "00")],
