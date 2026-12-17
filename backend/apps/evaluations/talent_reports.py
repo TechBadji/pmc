@@ -376,6 +376,16 @@ def build_id3a_report(company, campaign, team, prepared_for):
     ], ["Ce rapport est nominatif. Il est destiné à la Direction Générale, à l'encadrement concerné et à la fonction RH."])
 
     talents_share = pct(by_q["talents"], n)
+    # Les trois ratios d'équipe de la page Matrice ID-3A, toujours repris dans l'analyse.
+    def team_ratios(alts):
+        if not alts:
+            return None
+        return {"TAP": sum(alts) / len(alts), "TPR": 100 * sum(1 for v in alts if v >= 90) / len(alts),
+                "TOPR": 100 * sum(1 for v in alts if v > 100) / len(alts)}
+    # Arrondis au dixième une fois pour toutes : tableau, puces et synthèse donnent les mêmes écarts.
+    ratios = {k: round(v, 1) for k, v in team_ratios([r["alt"] for r in rows]).items()}
+    ratios_prev = {k: round(v, 1) for k, v in team_ratios([v[2] for v in prev.values()]).items()} if prev else None
+    RATIO_LABEL = {"TAP": "TAP — Performance moyenne d'équipe", "TPR": "TPR — Équipe ≥ 90 %", "TOPR": "TOPR — Équipe > 100 %"}
     ratings = Counter(r["rating"] for r in rows)
     gap = avg("hsi") - avg("ssi")
     transitions = Counter()
@@ -391,6 +401,7 @@ def build_id3a_report(company, campaign, team, prepared_for):
                  "Indices de la période", ["Indice", "Valeur"],
                  [["Aptitudes moyennes (HSI)", f"{fmt_num(avg('hsi'), 2)} / 5"], ["Attitudes moyennes (SSI)", f"{fmt_num(avg('ssi'), 2)} / 5"],
                   ["Altitude moyenne", fmt_pct(round(avg('alt')))]]
+                 + [[RATIO_LABEL[k], fmt_pct(round(v))] for k, v in ratios.items()]
                  + [[QUADRANT[k][0], f"{by_q.get(k, 0)} personne(s)"] for k in ("talents", "experts", "relational", "watch")],
                  [110 * mm, 60 * mm])
     ai = strategic_summary("Matrice ID-3A (Aptitudes × Attitudes = Altitude)", scope.label, campaign.name, {
@@ -400,6 +411,13 @@ def build_id3a_report(company, campaign, team, prepared_for):
             "altitude": "moyenne des taux d'atteinte des objectifs business et people ; paliers : très faible < 50 %, faible 50-74 %, moyen 75-89 %, bon 90-100 %, exceptionnel > 100 %",
         },
         "effectif_evalue": n,
+        "ratios_d_equipe_a_analyser_systematiquement": {
+            "definitions": {"TAP": "performance moyenne d'équipe : moyenne des Altitudes", "TPR": "part de l'équipe dont l'Altitude est d'au moins 90 %",
+                            "TOPR": "part de l'équipe qui dépasse 100 % de ses objectifs"},
+            "consigne": "commenter explicitement TAP, TPR et TOPR (niveau, lecture, et évolution s'il y a une campagne de comparaison) dans la synthèse et les recommandations",
+            "valeurs_pct": {k: round(v, 1) for k, v in ratios.items()},
+            "valeurs_campagne_de_comparaison_pct": {k: round(v, 1) for k, v in ratios_prev.items()} if ratios_prev else None,
+        },
         "moyennes": {"HSI": round(avg("hsi"), 2), "SSI": round(avg("ssi"), 2), "altitude_pct": round(avg("alt"), 1), "ecart_HSI_moins_SSI": round(gap, 2)},
         "quadrants": {QUADRANT[k][0]: {"effectif": by_q[k], "part_pct": pct(by_q[k], n),
                                        "altitude_moyenne_pct": round(sum(r["alt"] for r in rows if r["q"] == k) / by_q[k], 1) if by_q[k] else None}
@@ -418,8 +436,9 @@ def build_id3a_report(company, campaign, team, prepared_for):
     b.h1("Synthèse exécutive", ai.headline if ai else ("Un vivier de talents clés à fidéliser" if talents_share >= 50 else
          "Un potentiel réel, mais une part importante des équipes à accompagner"))
     b.kpis([(str(n), "personnes évaluées"), (fmt_num(avg("hsi"), 2), "indice moyen des Aptitudes (HSI)"),
-            (fmt_num(avg("ssi"), 2), "indice moyen des Attitudes (SSI)"), (fmt_pct(round(avg("alt"))), "Altitude moyenne (objectifs)"),
-            (fmt_pct(talents_share), "en quadrant « Talents clés »")])
+            (fmt_num(avg("ssi"), 2), "indice moyen des Attitudes (SSI)"), (fmt_pct(talents_share), "en quadrant « Talents clés »")])
+    b.kpis([(fmt_pct(round(ratios["TAP"])), "TAP — performance moyenne d'équipe"), (fmt_pct(round(ratios["TPR"])), "TPR — équipe ≥ 90 %"),
+            (fmt_pct(round(ratios["TOPR"])), "TOPR — équipe > 100 %")])
     if ai:
         render_executive(b, ai, para, escape)
     else:
@@ -433,6 +452,32 @@ def build_id3a_report(company, campaign, team, prepared_for):
             msgs.append(f"<b>Mouvements.</b> {moved} personne(s) " + (f"changent de quadrant entre « {escape(campaign.name)} » et « {escape(prev_camp.name)} »."
                         if later else f"ont changé de quadrant depuis « {escape(prev_camp.name)} »."))
         b.bullets(msgs)
+
+    # Ratios d'équipe : toujours présentés et commentés, avec leur évolution quand une campagne de comparaison existe.
+    def ratio_reading(k, v):
+        if k == "TAP":
+            return "objectifs atteints en moyenne" if v >= 90 else "en dessous du seuil de 90 % : performance collective à relever" if v >= 75 else "performance collective faible : priorité d'accompagnement"
+        if k == "TPR":
+            return "une majorité atteint ses objectifs" if v >= 50 else "moins de la moitié de l'équipe atteint ses objectifs"
+        return "une part notable dépasse ses objectifs : à reconnaître" if v >= 25 else "peu de dépassements d'objectifs" if v > 0 else "personne ne dépasse ses objectifs"
+    b.h1("Ratios d'équipe", "TAP, TPR et TOPR")
+    head = ["Ratio", escape(campaign.name)] + ([escape(prev_camp.name), "Écart"] if ratios_prev else []) + ["Lecture"]
+    body = []
+    for k, v in ratios.items():
+        row = [RATIO_LABEL[k], fmt_pct(round(v))]
+        if ratios_prev:
+            d = (v - ratios_prev[k]) if not later else (ratios_prev[k] - v)
+            row += [fmt_pct(round(ratios_prev[k])), f"{'+' if d > 0 else ''}{fmt_num(d, 1)} pt"]
+        body.append(row + [ratio_reading(k, v)])
+    b.table("Ratios d'équipe de la matrice ID-3A", head, body,
+            ([52 * mm, 22 * mm, 22 * mm, 18 * mm, 56 * mm] if ratios_prev else [55 * mm, 25 * mm, 90 * mm]),
+            align=(["left", "center", "center", "center", "left"] if ratios_prev else ["left", "center", "left"]),
+            note="TAP = moyenne des Altitudes ; TPR = part de l'équipe à 90 % et plus ; TOPR = part de l'équipe au-delà de 100 %"
+                 + (" ; écart en points, de la campagne la plus ancienne vers la plus récente" if ratios_prev else ""))
+    b.bullets([f"<b>{k}.</b> {fmt_pct(round(v))} : {ratio_reading(k, v)}"
+               + (f" ({'+' if ((v - ratios_prev[k]) if not later else (ratios_prev[k] - v)) > 0 else ''}"
+                  f"{fmt_num((v - ratios_prev[k]) if not later else (ratios_prev[k] - v), 1)} pt par rapport à « {escape(prev_camp.name)} »)." if ratios_prev else ".")
+               for k, v in ratios.items()])
 
     b.h1("Méthodologie", "Deux indices de compétences, un seuil, quatre quadrants")
     b.bullets([

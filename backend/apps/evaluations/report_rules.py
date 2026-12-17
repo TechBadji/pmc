@@ -440,6 +440,19 @@ def _id3a(scope, campaign, f):
                   "inférieure à la moyenne : des compétences élevées ne se traduisent pas encore en résultats, ce qui interroge les objectifs fixés ou les moyens alloués.")
                if talents["effectif"] else "")]),
     ]
+    ratios = f.get("ratios_d_equipe_a_analyser_systematiquement") or {}
+    rv, rp = ratios.get("valeurs_pct") or {}, ratios.get("valeurs_campagne_de_comparaison_pct")
+    if rv:
+        evol = lambda k: (f" ({signed(rv[k] - rp[k])} pt par rapport à « {f.get('campagne_precedente')} »)" if rp and k in rp else "")
+        sections.append(("Les ratios d'équipe : TAP, TPR et TOPR", [
+            f"La performance moyenne d'équipe (TAP) est de {p(rv['TAP'])}{evol('TAP')} : "
+            + ("les objectifs sont atteints en moyenne. " if rv["TAP"] >= 90 else "elle reste sous le seuil de 90 % qui marque l'atteinte des objectifs. ")
+            + f"{p(rv['TPR'])} de l'équipe atteint au moins 90 % (TPR){evol('TPR')}"
+            + (", soit une majorité. " if rv["TPR"] >= 50 else ", soit moins de la moitié : la performance repose sur une minorité. ")
+            + f"Enfin, {p(rv['TOPR'])} dépassent leurs objectifs (TOPR){evol('TOPR')}"
+            + (" : un groupe moteur à reconnaître et à mobiliser comme relais." if rv["TOPR"] >= 25 else
+               " : les dépassements restent rares, les objectifs peuvent être à la fois exigeants et peu valorisés." if rv["TOPR"] > 0 else
+               " : personne ne dépasse ses objectifs, un signal à rapprocher du niveau d'exigence fixé.")]))
     moves = f.get("changements_de_quadrant_depuis_la_campagne_precedente") or {}
     changed = {k: v for k, v in moves.items() if k.split(" -> ")[0] != k.split(" -> ")[1]}
     if changed:
@@ -467,6 +480,10 @@ def _id3a(scope, campaign, f):
         + (f"La zone de vigilance ({enum(vigilance[:5])}{' et d’autres' if len(vigilance) > 5 else ''}) appelle des décisions individuelles, assumées et suivies, "
            "car son maintien durable pèse sur les équipes qui l'entourent." if vigilance else "")]))
     recs = []
+    if rv and rv["TPR"] < 50:
+        recs.append(Recommendation("Porter la majorité de l'équipe au seuil de 90 %",
+                                   f"TPR à {p(rv['TPR'])} : moins de la moitié de l'équipe atteint ses objectifs (TAP {p(rv['TAP'])}).",
+                                   "Managers", "6 mois", "Haute", "TPR ≥ 50 % à la prochaine campagne"))
     if watch["effectif"]:
         recs.append(Recommendation("Mettre en place des plans de développement rapprochés pour la zone de vigilance",
                                    f"{plural(watch['effectif'], 'personne est', 'personnes sont')} sous le niveau moyen sur les deux dimensions.",
@@ -677,8 +694,21 @@ WRITERS = {
 }
 
 
+def _contract(text):
+    """« de le périmètre » → « du périmètre », « de les » → « des », « à le » → « au » : le libellé du périmètre commence par un article."""
+    for old, new in ((" de le ", " du "), (" de les ", " des "), (" à le ", " au "), (" à les ", " aux ")):
+        text = text.replace(old, new)
+    return text
+
+
 def write(report_title, scope_label, campaign_name, facts):
     writer = WRITERS.get(report_title)
     if writer is None:
         return None
-    return writer(scope_label, campaign_name, facts)
+    out = writer(scope_label, campaign_name, facts)
+    if out is not None:
+        out.headline = _contract(out.headline)
+        out.sections = [(_contract(title), [_contract(x) for x in paras]) for title, paras in out.sections]
+        for r in out.recommendations:
+            r.title, r.rationale, r.kpi = _contract(r.title), _contract(r.rationale), _contract(r.kpi)
+    return out
