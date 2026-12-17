@@ -191,6 +191,39 @@ class Portrait(Flowable):
 _full_cache = {}
 
 
+def _clear_white_backdrop(image):
+    """Rend transparent le fond blanc (ou presque) relié aux bords d'un portrait en pied, pour que la silhouette
+    épouse le fond du graphe. Seul le blanc touchant le bord ou le vide part : les blancs du vêtement restent.
+    Renvoie True si une part notable du fond est devenue transparente (le portrait se pose alors sans cadre)."""
+    from PIL import ImageDraw, ImageFilter
+
+    w, h = image.size
+    px = image.load()
+    cand = Image.new("L", (w, h), 0)
+    cp = cand.load()
+    for yy in range(h):
+        for xx in range(w):
+            r, g, b, a = px[xx, yy]
+            if a < 20 or (min(r, g, b) >= 222 and max(r, g, b) - min(r, g, b) <= 24):
+                cp[xx, yy] = 255
+    seeds = [(xx, 0) for xx in range(w)] + [(xx, h - 1) for xx in range(w)] + [(0, yy) for yy in range(h)] + [(w - 1, yy) for yy in range(h)]
+    # Le fond blanc peut aussi border une zone déjà transparente : on part des pixels transparents.
+    seeds += [(xx, yy) for yy in range(0, h, 4) for xx in range(0, w, 4) if px[xx, yy][3] < 20]
+    for seed in seeds:
+        if cp[seed] == 255:
+            ImageDraw.floodfill(cand, seed, 128)
+    bg = cand.point(lambda v: 255 if v == 128 else 0)
+    removed = sum(1 for v in bg.getdata() if v) - sum(1 for v in image.getchannel("A").getdata() if v < 20)
+    if removed < 0.08 * w * h:
+        return False
+    keep = Image.eval(bg, lambda v: 255 - v).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(0.7))
+    alpha = Image.eval(image.getchannel("A"), lambda v: v)
+    from PIL import ImageChops
+
+    image.putalpha(ImageChops.multiply(alpha, keep))
+    return True
+
+
 def full_body_of(user):
     """Portrait en pied de `user` (`User.avatar_full_body`) : (ImageReader, largeur / hauteur, détouré ?), ou None.
     Un portrait détouré (PNG transparent) se pose sur le plateau sans fond ; une photo de studio garde le sien."""
@@ -206,11 +239,15 @@ def full_body_of(user):
             with field.open("rb") as handle:
                 image = ImageOps.exif_transpose(Image.open(handle))
                 alpha = image.mode in ("RGBA", "LA") or (image.mode == "P" and "transparency" in image.info)
-                image = image.convert("RGBA" if alpha else "RGB")
+                image = image.convert("RGBA")
+                image.thumbnail((360, 720), Image.LANCZOS)
+                cleared = _clear_white_backdrop(image)
+                alpha = alpha or cleared
+                if not alpha:
+                    image = image.convert("RGB")
                 bbox = image.getchannel("A").getbbox() if alpha else None
                 if bbox:  # le vide autour de la silhouette fausserait sa taille et la position de ses pieds
                     image = image.crop(bbox)
-                image.thumbnail((360, 720), Image.LANCZOS)
                 buffer = BytesIO()
                 image.save(buffer, "PNG" if alpha else "JPEG", **({} if alpha else {"quality": 85}))
                 buffer.seek(0)
