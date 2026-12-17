@@ -175,6 +175,11 @@ def _page_filters(params, kind, user, campaign, target):
         if other.start_date > campaign.start_date and not (key == "compare" and kind == "id3a"):
             raise ValidationError({key: f"La campagne {label} « {other.name} » doit précéder « {campaign.name} »."})
         filters[key] = other
+    plane = params.get("plane")
+    if plane not in (None, ""):
+        if kind != "tpd" or plane not in ("tpd", "visio"):
+            raise ValidationError({"plane": "Le choix du graphe (« tpd » ou « visio ») ne s'applique qu'au rapport ID-TPD."})
+        filters["plane"] = plane
     board_id = params.get("board")
     if board_id not in (None, ""):
         if kind not in BOARD_KINDS:

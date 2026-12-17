@@ -1422,12 +1422,14 @@ def build_tpd_report(company, campaign, team, prepared_for):
         who = f" {_de(name_of(placed[0].user))}" if solo else ""
         trail_note = (f" ; tracé = parcours de campagne en campagne depuis « {since.name} » (jalon = une campagne, flèche colorée selon le palier atteint)"
                       if since is not None else " ; choisissez une période « Comparer à » pour voir les tracés de progression")
-        b.h1("Le graphe ID-TPD", "Performance × progression" + (f", depuis « {since.name} »" if since is not None else ""))
-        b.figure_block("Talents Performance Dashboard" + who + (f", progression depuis « {since.name} »" if since is not None else ""),
-                       TalentPlane(plane_people, "tpd", f"+/- vs « {ref_name} »" if since is not None else "+/- vs N-1"),
-                       note="abscisse = Altitude (% des objectifs), ordonnée = progression ; axes croisés à 90 % et 0 % ; cercle = couleur du palier"
-                            + trail_note)
-        if not solo:  # une seule personne : un seul graphe, le graphe ID-TPD suffit
+        b.h1("La planche TPD-VISIO" if solo and RF.get("plane") == "visio" else "Le graphe ID-TPD", "Performance × progression" + (f", depuis « {since.name} »" if since is not None else ""))
+        visio_only = solo and RF.get("plane") == "visio"
+        if not visio_only:
+            b.figure_block("Talents Performance Dashboard" + who + (f", progression depuis « {since.name} »" if since is not None else ""),
+                           TalentPlane(plane_people, "tpd", f"+/- vs « {ref_name} »" if since is not None else "+/- vs N-1"),
+                           note="abscisse = Altitude (% des objectifs), ordonnée = progression ; axes croisés à 90 % et 0 % ; cercle = couleur du palier"
+                                + trail_note)
+        if not solo or visio_only:  # une seule personne : un seul graphe, celui de la vue d'où vient la demande
             b.figure_block("TPD-VISIO" + who + f", {campaign.name}",
                            TalentPlane(plane_people, "visio", f"+/- vs « {ref_name} »" if since is not None else "+/- vs N-1"),
                            note="la planche TPD-VISIO : chaque talent posé sur le plateau selon sa performance et sa progression" + trail_note)

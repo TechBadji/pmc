@@ -1104,6 +1104,8 @@ export default function TalentsDashboardPage() {
             defaultSubject={typeof personFilter === "number" ? personFilter : directorFilter}
             defaultGroup={personFilter === DIRECTORS_ONLY && isCompanyAdmin ? "directors" : undefined}
             pageFilters={reportFilters}
+            // Rapport ID-TPD d'une seule personne : le graphe de la vue affichée (ID-TPD ou TPD-VISIO).
+            extraParams={(kind) => (kind === "tpd" ? { plane: view === "visio" ? "visio" : "tpd" } : {})}
             // Paliers : un champ du dialogue, repris de la page et toujours envoyé.
             defaultRatings={ratingFilter}
             // « Comparer à » : départ de la trajectoire (ID-TPD), référence de la progression (9 Box, ID-3A).
