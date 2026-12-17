@@ -1052,7 +1052,7 @@ class TalentPlane(Flowable):
         self.left, self.right, self.bottom, self.top = 8 * mm, self.width - 8 * mm, 10 * mm, self.height - 4 * mm
         self.pmin, self.pmax = (50.0, 125.0) if self.variant == "tpd" else (50.0, 130.0)
         n = len(self.people)
-        self.stand_h = 30 * mm if n <= 3 else 22 * mm if n <= 12 else 15 * mm if n <= 30 else 11 * mm
+        self.stand_h = 40 * mm if n <= 3 else 30 * mm if n <= 12 else 21 * mm if n <= 30 else 15 * mm
         if self.variant == "visio":
             # Place au-dessus du plateau pour ceux qui s'y tiennent debout près du fond, sans plus.
             plate = self.top - self.bottom
@@ -1154,7 +1154,7 @@ class TalentPlane(Flowable):
         c.restoreState()
 
         many = len(self.people) > 1
-        r = 4.2 * mm if len(self.people) <= 12 else 3.4 * mm if len(self.people) <= 30 else 2.7 * mm
+        r = 6 * mm if len(self.people) <= 6 else 4.8 * mm if len(self.people) <= 15 else 3.8 * mm if len(self.people) <= 40 else 3 * mm
         step_r = 1.1 * mm if many else 1.7 * mm
         # tracés d'abord, sous les photos (la transparence ne doit pas déteindre sur elles)
         pending, steps_drawn = [], []
@@ -1576,14 +1576,15 @@ def build_tpd_report(company, campaign, team, prepared_for):
         who = f" {_de(name_of(placed[0].user))}" if solo else ""
         trail_note = (f" ; tracé = parcours de campagne en campagne depuis « {since.name} » (jalon = une campagne, flèche colorée selon le palier atteint)"
                       if since is not None else " ; choisissez une période « Comparer à » pour voir les tracés de progression")
-        b.h1("La planche TPD-VISIO" if solo and RF.get("plane") == "visio" else "Le graphe ID-TPD", "Performance × progression" + (f", depuis « {since.name} »" if since is not None else ""))
-        visio_only = solo and RF.get("plane") == "visio"
+        b.h1("La planche TPD-VISIO" if RF.get("plane") == "visio" else "Le graphe ID-TPD", "Performance × progression" + (f", depuis « {since.name} »" if since is not None else ""))
+        # Un seul graphe, celui de la vue d'où vient la demande (ID-TPD ou TPD-VISIO), comme sur la plateforme.
+        visio_only = RF.get("plane") == "visio"
         if not visio_only:
             b.figure_block("Talents Performance Dashboard" + who + (f", progression depuis « {since.name} »" if since is not None else ""),
                            TalentPlane(plane_people, "tpd", f"+/- vs « {ref_name} »" if since is not None else "+/- vs N-1"),
                            note="abscisse = Altitude (% des objectifs), ordonnée = progression ; axes croisés à 90 % et 0 % ; cercle = couleur du palier"
                                 + trail_note)
-        if not solo or visio_only:  # une seule personne : un seul graphe, celui de la vue d'où vient la demande
+        if visio_only:
             b.figure_block("TPD-VISIO" + who + f", {campaign.name}",
                            TalentPlane(plane_people, "visio", f"+/- vs « {ref_name} »" if since is not None else "+/- vs N-1"),
                            note="la planche TPD-VISIO : chaque talent posé sur le plateau selon sa performance et sa progression" + trail_note)
