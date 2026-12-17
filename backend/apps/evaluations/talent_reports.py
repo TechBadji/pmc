@@ -748,6 +748,11 @@ class TrajectoryChart(Flowable):
             draw_photo(c, user, zx, y, photo, ring=color, ring_width=1.1)
 
 
+def _de(name):
+    """« de Charles », « d'Ibrahima »."""
+    return f"d'{name}" if name[:1].lower() in "aeiouyéèêàâîïôöûü" else f"de {name}"
+
+
 def _xpos(perf):
     raw = max(0.0, perf) / 75 if perf < 75 else 1 + (perf - 75) / 15 if perf < 90 else 2 + min(1.0, (perf - 90) / 35)
     return min(3 - 0.14, max(0.14, raw))
@@ -1020,31 +1025,49 @@ def build_ninebox_report(company, campaign, team, prepared_for):
     ])
 
     b.h1("La matrice 9 Box", "Où se situe chacun, et ce qu'il faut faire")
-    b.figure_block("Matrice 9 Box Performance Trajectory" + (f", progression depuis « {cmp.name} »" if cmp is not None else ""), NineBoxGrid(counts, names, f"PROGRESSION vs « {cmp.name} »" if cmp is not None else "PROGRESSION vs campagne précédente"),
-                   note="vignette = photo de la personne, cercle = couleur de la case ; liste complète au trombinoscope par case ; progression mesurée par rapport à "
-                        + (f"« {cmp.name} »" if cmp is not None else "l'évaluation précédente de chacun"))
-    # Le tracé de la comparaison : la grille range chacun dans une case, ce graphique montre d'où il vient.
-    traj = sorted(placed, key=lambda t: -t.performance)
-    if cmp is not None:
-        # Comme sur la page Talents : une matrice par personne, avec son tracé de campagne en campagne.
-        for t in traj:
-            steps = progression_trail(_history, t.user.id, cmp, campaign)
-            if not steps:
-                continue
-            b.figure_block(f"Tracé de progression de {name_of(t.user)}, depuis « {cmp.name} » ({fmt_num(t.previous, 0)} %)",
-                           TrailMatrix(t.user, steps, f"PROGRESSION vs « {cmp.name} »"),
-                           note="jalon = une campagne (nom et Altitude), flèche en pointillés = passage d'une campagne à la suivante, couleur = palier "
-                                "de performance atteint, photo = position actuelle ; progression mesurée par rapport à l'Altitude de « " + cmp.name + " »"
-                                + ("" if len(steps) > 1 else " ; une seule campagne évaluée depuis, d'où l'absence de flèche"))
+    # Une seule personne : un seul schéma, la matrice 9 Box portant son tracé de progression (comme sur la page Talents).
+    solo_steps = None
+    if len(placed) == 1:
+        one = placed[0]
+        if cmp is not None:
+            solo_ref = cmp
+        else:
+            lst = _history.get(one.user.id, [])
+            idx = next((k for k, e in enumerate(lst) if e.campaign_id == campaign.id), 0)
+            solo_ref = lst[idx - 1].campaign if idx > 0 else None
+        solo_steps = progression_trail(_history, one.user.id, solo_ref, campaign) if solo_ref is not None else None
+    if solo_steps:
+        b.figure_block(f"Matrice 9 Box Performance Trajectory, tracé de progression {_de(name_of(one.user))} depuis « {solo_ref.name} » "
+                       f"({fmt_num(one.previous, 0)} %)",
+                       TrailMatrix(one.user, solo_steps, f"PROGRESSION vs « {solo_ref.name} »", height=150 * mm),
+                       note="jalon = une campagne (nom et Altitude), flèche en pointillés = passage d'une campagne à la suivante, couleur = palier "
+                            f"de performance atteint, photo = position actuelle ; progression mesurée par rapport à l'Altitude de « {solo_ref.name} »")
     else:
-        for i in range(0, len(traj), 22):  # 22 personnes par figure : la page suivante prend la suite
-            part = traj[i:i + 22]
-            b.figure_block("Trajectoire de la performance" + (f", de « {cmp.name} » à « {campaign.name} »" if cmp is not None else f", jusqu'à « {campaign.name} »")
-                           + (f" ({i + 1}-{i + len(part)})" if len(traj) > 22 else ""),
-                           TrajectoryChart([(t.user, name_of(t.user), t.previous, t.performance, BOX_COLOR[t.box]) for t in part],
-                                           cmp.name if cmp is not None else "évaluation précédente", campaign.name),
-                           note="point gris = Altitude de référence, flèche et photo = Altitude actuelle ; bandes = paliers de performance du 9 Box "
-                                "(faible < 75 %, moyen 75-89 %, élevé ≥ 90 %), cercle = couleur de la case")
+        b.figure_block("Matrice 9 Box Performance Trajectory" + (f", progression depuis « {cmp.name} »" if cmp is not None else ""), NineBoxGrid(counts, names, f"PROGRESSION vs « {cmp.name} »" if cmp is not None else "PROGRESSION vs campagne précédente"),
+                       note="vignette = photo de la personne, cercle = couleur de la case ; liste complète au trombinoscope par case ; progression mesurée par rapport à "
+                            + (f"« {cmp.name} »" if cmp is not None else "l'évaluation précédente de chacun"))
+        # Le tracé de la comparaison : la grille range chacun dans une case, ce graphique montre d'où il vient.
+        traj = sorted(placed, key=lambda t: -t.performance)
+        if cmp is not None:
+            # Comme sur la page Talents : une matrice par personne, avec son tracé de campagne en campagne.
+            for t in traj:
+                steps = progression_trail(_history, t.user.id, cmp, campaign)
+                if not steps:
+                    continue
+                b.figure_block(f"Tracé de progression {_de(name_of(t.user))}, depuis « {cmp.name} » ({fmt_num(t.previous, 0)} %)",
+                               TrailMatrix(t.user, steps, f"PROGRESSION vs « {cmp.name} »"),
+                               note="jalon = une campagne (nom et Altitude), flèche en pointillés = passage d'une campagne à la suivante, couleur = palier "
+                                    "de performance atteint, photo = position actuelle ; progression mesurée par rapport à l'Altitude de « " + cmp.name + " »"
+                                    + ("" if len(steps) > 1 else " ; une seule campagne évaluée depuis, d'où l'absence de flèche"))
+        else:
+            for i in range(0, len(traj), 22):  # 22 personnes par figure : la page suivante prend la suite
+                part = traj[i:i + 22]
+                b.figure_block("Trajectoire de la performance" + (f", de « {cmp.name} » à « {campaign.name} »" if cmp is not None else f", jusqu'à « {campaign.name} »")
+                               + (f" ({i + 1}-{i + len(part)})" if len(traj) > 22 else ""),
+                               TrajectoryChart([(t.user, name_of(t.user), t.previous, t.performance, BOX_COLOR[t.box]) for t in part],
+                                               cmp.name if cmp is not None else "évaluation précédente", campaign.name),
+                               note="point gris = Altitude de référence, flèche et photo = Altitude actuelle ; bandes = paliers de performance du 9 Box "
+                                    "(faible < 75 %, moyen 75-89 %, élevé ≥ 90 %), cercle = couleur de la case")
     b.table("Effectif et conduite à tenir par case", ["Case", "Effectif", "Part", "Conduite à tenir"],
             [[BOXES[k][0], str(counts.get(k, 0)), fmt_pct(pct(counts.get(k, 0), n)), BOXES[k][1]]
              for k in ("22", "21", "12", "20", "11", "02", "10", "01", "00")],
