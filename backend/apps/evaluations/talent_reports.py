@@ -234,43 +234,88 @@ def initials(user):
     return (parts[0][0] + parts[-1][0]).upper()
 
 
+def _fit_domain(values, lo_min=1.0, hi_max=6.0, mid=3.0):
+    """Cadrage « ajusté aux données », comme la page Matrice ID-3A : de l'indice le plus faible au plus
+    élevé, avec une marge pour les vignettes, arrondi au 0,5, sans perdre 3 (frontière des quadrants)
+    et sur une étendue d'au moins 2 points."""
+    if not values:
+        return lo_min, hi_max
+    lo = max(lo_min, math.floor((min([mid] + values) - 0.3) * 2) / 2)
+    hi = min(hi_max, math.ceil((max([mid] + values) + 0.3) * 2) / 2)
+    while hi - lo < 2:
+        if lo > lo_min:
+            lo -= 0.5
+        if hi - lo < 2 and hi < hi_max:
+            hi += 0.5
+    return lo, hi
+
+
 class QuadrantChart(Flowable):
-    """Matrice ID-3A : SSI en abscisse, HSI en ordonnée, quadrants au seuil 2,5."""
+    """Matrice ID-3A : SSI en abscisse, HSI en ordonnée ; quadrants au niveau moyen (3) en pointillés,
+    niveau élevé (4) en pointillés aussi ; axes cadrés sur les indices affichés, comme sur la plateforme."""
+
+    HIGH = 4.0
 
     def __init__(self, points, size=118 * mm, axis_max=5.0, photo=3.4 * mm, trails=None):
         super().__init__()
-        self.points, self.size, self.axis_max, self.photo = points, size, axis_max, photo
+        self.points, self.size, self.photo = points, size, photo
         # Trajectoires (comparaison) : (ssi_départ, hsi_départ, ssi_arrivée, hsi_arrivée), dans l'ordre du temps.
         self.trails = trails or []
+        xs = [p[1] for p in points] + [t[0] for t in self.trails] + [t[2] for t in self.trails]
+        ys = [p[2] for p in points] + [t[1] for t in self.trails] + [t[3] for t in self.trails]
+        self.xd, self.yd = _fit_domain(xs), _fit_domain(ys)
         self.width, self.height = CONTENT_W, size + 14 * mm
 
     def wrap(self, *_args):
         return self.width, self.height
 
     def draw(self):
-        c, s, m = self.canv, self.size, self.axis_max
+        c, s = self.canv, self.size
         x0, y0 = (self.width - s) / 2 + 6 * mm, 10 * mm
-        mid = s * ID3A_MID / m
+        (xl, xh), (yl, yh) = self.xd, self.yd
+        X = lambda v: x0 + s * (min(max(v, xl), xh) - xl) / (xh - xl)
+        Y = lambda v: y0 + s * (min(max(v, yl), yh) - yl) / (yh - yl)
+        mx, my = X(ID3A_MID), Y(ID3A_MID)
         tints = {"watch": "#FBECEC", "relational": "#E7F6F4", "experts": "#EAF2FA", "talents": "#E9F4EA"}
-        for key, (qx, qy, w, h) in {"watch": (0, 0, mid, mid), "relational": (mid, 0, s - mid, mid),
-                                   "experts": (0, mid, mid, s - mid), "talents": (mid, mid, s - mid, s - mid)}.items():
-            c.setFillColor(colors.HexColor(tints[key]))
-            c.rect(x0 + qx, y0 + qy, w, h, stroke=0, fill=1)
+        for key, (ax, ay, bx, by) in {"watch": (x0, y0, mx, my), "relational": (mx, y0, x0 + s, my),
+                                      "experts": (x0, my, mx, y0 + s), "talents": (mx, my, x0 + s, y0 + s)}.items():
+            if bx > ax and by > ay:
+                c.setFillColor(colors.HexColor(tints[key]))
+                c.rect(ax, ay, bx - ax, by - ay, stroke=0, fill=1)
         c.setStrokeColor(RULE)
         c.setLineWidth(0.5)
-        for i in range(int(m) + 1):
-            p = s * i / m
-            c.line(x0 + p, y0, x0 + p, y0 + s)
-            c.line(x0, y0 + p, x0 + s, y0 + p)
-            c.setFont(F_REG, 6.5)
-            c.setFillColor(GREY)
-            c.drawCentredString(x0 + p, y0 - 3.5 * mm, str(i))
-            c.drawRightString(x0 - 1.5 * mm, y0 + p - 1, str(i))
+        c.setFont(F_REG, 6.5)
+        c.setFillColor(GREY)
+        v = xl
+        while v <= xh + 1e-9:
+            c.line(X(v), y0, X(v), y0 + s)
+            c.drawCentredString(X(v), y0 - 3.5 * mm, fmt_num(v, 1 if v % 1 else 0))
+            v += 0.5
+        v = yl
+        while v <= yh + 1e-9:
+            c.line(x0, Y(v), x0 + s, Y(v))
+            c.drawRightString(x0 - 1.5 * mm, Y(v) - 1, fmt_num(v, 1 if v % 1 else 0))
+            v += 0.5
+        # Niveau moyen (3) : frontière des quadrants ; niveau élevé (4) : compétences élevées.
         c.setStrokeColor(NAVY)
+        c.setLineWidth(0.9)
         c.setDash(3, 2)
-        c.line(x0 + mid, y0, x0 + mid, y0 + s)
-        c.line(x0, y0 + mid, x0 + s, y0 + mid)
+        c.line(mx, y0, mx, y0 + s)
+        c.line(x0, my, x0 + s, my)
+        c.setStrokeColor(GREEN)
+        c.setDash(2, 2)
+        hx, hy = (X(self.HIGH) if xl < self.HIGH < xh else None), (Y(self.HIGH) if yl < self.HIGH < yh else None)
+        if hx is not None:
+            c.line(hx, y0, hx, y0 + s)
+        if hy is not None:
+            c.line(x0, hy, x0 + s, hy)
         c.setDash()
+        c.setFont(F_SEMI, 6)
+        c.setFillColor(GREEN)
+        if hx is not None:
+            c.drawString(hx + 1 * mm, y0 + 6 * mm, "4 · élevé")
+        if hy is not None:
+            c.drawRightString(x0 + s - 1 * mm, hy + 1 * mm, "4 · élevé")
         c.setFont(F_SEMI, 7)
         c.setFillColor(NAVY)
         for key, (lx, ly, align) in {"experts": (2 * mm, s - 4 * mm, "l"), "talents": (s - 2 * mm, s - 4 * mm, "r"),
@@ -284,7 +329,7 @@ class QuadrantChart(Flowable):
         c.rotate(90)
         c.drawCentredString(0, 0, "APTITUDES — HSI (Hard Skills)")
         c.restoreState()
-        at = lambda ssi, hsi: (x0 + s * min(ssi, m) / m, y0 + s * min(hsi, m) / m)
+        at = lambda ssi, hsi: (X(ssi), Y(hsi))
         for a_ssi, a_hsi, z_ssi, z_hsi in self.trails:
             (ax, ay), (zx, zy) = at(a_ssi, a_hsi), at(z_ssi, z_hsi)
             c.setStrokeColor(GREY)
@@ -305,9 +350,8 @@ class QuadrantChart(Flowable):
         for point in self.points:
             label, ssi, hsi, color = point[:4]
             user = point[4] if len(point) > 4 else None
-            px, py = x0 + s * min(ssi, m) / m, y0 + s * min(hsi, m) / m
             # Vignette : la photo de la personne cerclée de la couleur de son quadrant, sinon ses initiales.
-            draw_photo(c, user, px, py, self.photo, ring=color, ring_width=1.2, label=label)
+            draw_photo(c, user, X(ssi), Y(hsi), self.photo, ring=color, ring_width=1.2, label=label)
 
 
 def filters_page(b, filters, indices_title, header, rows, widths, people=None, people_title=None, portrait=None):
@@ -498,7 +542,9 @@ def build_id3a_report(company, campaign, team, prepared_for):
             p = prev.get(r["user"].id)
             if p:
                 trails.append((r["ssi"], r["hsi"], p[1], p[0]) if later else (p[1], p[0], r["ssi"], r["hsi"]))
-    note = "vignette = photo de la personne (initiales à défaut), cercle = couleur du quadrant ; chacun en grand au trombinoscope ci-dessous"
+    note = ("vignette = photo de la personne (initiales à défaut), cercle = couleur du quadrant ; pointillés bleus = niveau moyen (3), frontière "
+            "des quadrants ; pointillés verts = niveau élevé (4) ; axes cadrés de l'indice le plus faible au plus élevé, comme sur la plateforme ; "
+            "chacun en grand au trombinoscope ci-dessous")
     if trails:
         first, last = (campaign.name, prev_camp.name) if later else (prev_camp.name, campaign.name)
         note += (f" ; point gris et flèche = trajectoire de « {first} » vers « {last} » ({len(trails)} personne(s) évaluée(s) sur les deux campagnes)"
