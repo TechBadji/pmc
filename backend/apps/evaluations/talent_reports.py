@@ -1427,9 +1427,10 @@ def build_tpd_report(company, campaign, team, prepared_for):
                        TalentPlane(plane_people, "tpd", f"+/- vs « {ref_name} »" if since is not None else "+/- vs N-1"),
                        note="abscisse = Altitude (% des objectifs), ordonnée = progression ; axes croisés à 90 % et 0 % ; cercle = couleur du palier"
                             + trail_note)
-        b.figure_block("TPD-VISIO" + who + f", {campaign.name}",
-                       TalentPlane(plane_people, "visio", f"+/- vs « {ref_name} »" if since is not None else "+/- vs N-1"),
-                       note="la planche TPD-VISIO : chaque talent posé sur le plateau selon sa performance et sa progression" + trail_note)
+        if not solo:  # une seule personne : un seul graphe, le graphe ID-TPD suffit
+            b.figure_block("TPD-VISIO" + who + f", {campaign.name}",
+                           TalentPlane(plane_people, "visio", f"+/- vs « {ref_name} »" if since is not None else "+/- vs N-1"),
+                           note="la planche TPD-VISIO : chaque talent posé sur le plateau selon sa performance et sa progression" + trail_note)
         if len(placed) < len(points):
             b.p(f"<i>{len(points) - len(placed)} personne(s) sans progression calculable "
                 + (f"(non évaluée(s) sur « {escape(since.name)} »)" if since is not None else "(première évaluation)") + " ne figurent pas sur les graphes.</i>", "small_grey")
