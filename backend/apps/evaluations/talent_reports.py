@@ -647,20 +647,20 @@ class NineBoxGrid(Flowable):
                 c.setFillColor(color)
                 c.drawRightString(x + cw - 3 * mm, y + 3 * mm, str(self.counts.get(key, 0)))
                 names = self.names.get(key, [])
-                fit = max(0, int((ch - 19 * mm) / (5.6 * mm)))
+                fit = max(0, int((ch - 19 * mm) / (7.6 * mm)))
                 shown = names if len(names) <= fit else names[: max(0, fit - 1)]
                 for i, entry in enumerate(shown):
                     nm, person = entry if isinstance(entry, tuple) else (entry, None)
                     # Photos agrandies (5 mm de diamètre) : chacun se reconnaît d'un coup d'œil.
-                    line_y = y + ch - 16 * mm - i * 5.6 * mm
-                    draw_photo(c, person, x + 5.6 * mm, line_y + 1 * mm, 2.5 * mm, ring=color, ring_width=0.7)
+                    line_y = y + ch - 17 * mm - i * 7.6 * mm
+                    draw_photo(c, person, x + 6.6 * mm, line_y + 1 * mm, 3.5 * mm, ring=color, ring_width=0.8)
                     c.setFillColor(TEXT)
                     c.setFont(F_REG, 7.2)
-                    c.drawString(x + 9.6 * mm, line_y, _fit(nm, F_REG, 7.2, cw - 21 * mm))
+                    c.drawString(x + 11.6 * mm, line_y, _fit(nm, F_REG, 7.2, cw - 23 * mm))
                 if len(names) > len(shown):
                     c.setFillColor(GREY)
                     c.setFont(F_REG, 6.8)
-                    c.drawString(x + 3.4 * mm, y + ch - 16 * mm - len(shown) * 5.6 * mm, f"+ {len(names) - len(shown)} autre(s)")
+                    c.drawString(x + 3.4 * mm, y + ch - 17 * mm - len(shown) * 7.6 * mm, f"+ {len(names) - len(shown)} autre(s)")
         c.setFont(F_SEMI, 6.8)
         c.setFillColor(NAVY)
         for i, label in enumerate(PERF_BANDS):
@@ -765,16 +765,16 @@ def _ypos(prog):
 
 def progression_trail(history, user_id, compare, campaign):
     """Tracé de progression d'une personne, comme à l'écran : ses évaluations
-    après la campagne de comparaison jusqu'à la campagne affichée, chacune
+    de la campagne de comparaison jusqu'à la campagne affichée, chacune
     mesurée par rapport à l'Altitude de la campagne de comparaison."""
     lst = history.get(user_id, [])
     base = next((e for e in lst if e.campaign_id == compare.id), None)
     if base is None or not float(base.altitude_percentage):
         return []
     ref = float(base.altitude_percentage)
-    out = []
+    out = []  # le tracé part de la campagne de comparaison elle-même (progression nulle) : même entre deux campagnes voisines, la flèche se voit
     for e in lst:
-        if e.campaign.start_date <= compare.start_date or e.campaign.start_date > campaign.start_date:
+        if e.campaign.start_date < compare.start_date or e.campaign.start_date > campaign.start_date:
             continue
         perf = float(e.altitude_percentage)
         out.append((e.campaign.name, perf, round((perf - ref) / ref * 1000) / 10, e.performance_rating))
@@ -823,7 +823,7 @@ class TrailMatrix(Flowable):
         c.drawCentredString(0, 0, self.axis_label)
         c.restoreState()
         pts = [(left + _xpos(perf) * cw, bottom + _ypos(prog) * ch) for _n, perf, prog, _r in self.steps]
-        step_r, photo_r = 1.6 * mm, 5 * mm
+        step_r, photo_r = 1.6 * mm, 7 * mm
         for i in range(1, len(pts)):
             (x1, y1), (x2, y2) = pts[i - 1], pts[i]
             col = RATING_COLOR.get(self.steps[i][3], GREY)
@@ -911,6 +911,97 @@ class TrailMatrix(Flowable):
             c.setFont(F_BOLD, 7)
             c.setFillColor(GREEN if prog > 0 else RED if prog < 0 else GREY)
             c.drawCentredString(cx, by, text)
+
+
+class GroupTrailMatrix(Flowable):
+    """Matrice 9 Box d'un groupe, comme la page Talents quand tout le monde est
+    affiché : chacun posé à sa position avec sa photo, et son tracé de
+    progression depuis la campagne de comparaison (flèches allégées)."""
+
+    def __init__(self, people, axis_label, height=170 * mm):
+        super().__init__()
+        # people : (user, nom, étapes du tracé [(campagne, perf, prog, palier)], la dernière = position actuelle)
+        self.people, self.axis_label = [p for p in people if p[2]], axis_label
+        self.width, self.height = CONTENT_W, height
+
+    def wrap(self, *_args):
+        return self.width, self.height
+
+    def draw(self):
+        from reportlab.pdfbase.pdfmetrics import stringWidth
+        c = self.canv
+        left, bottom = 14 * mm, 12 * mm
+        cw, ch = (self.width - left) / 3, (self.height - bottom - 2 * mm) / 3
+        for px in range(3):
+            for py in range(3):
+                key = f"{px}{py}"
+                x, y = left + px * cw, bottom + py * ch
+                color = BOX_COLOR[key]
+                c.setFillColor(colors.Color(color.red, color.green, color.blue, alpha=0.10))
+                c.setStrokeColor(colors.white)
+                c.setLineWidth(1.5)
+                c.rect(x, y, cw, ch, stroke=1, fill=1)
+                c.setFillColor(color)
+                c.rect(x + 1, y + ch - 1.1 * mm, cw - 2, 1.1 * mm, stroke=0, fill=1)
+                c.setFillColor(GREY)
+                c.setFont(F_SEMI, 6.2)
+                c.drawString(x + 2.5 * mm, y + ch - 4.6 * mm, _fit(BOXES[key][0].upper(), F_SEMI, 6.2, cw - 5 * mm))
+        c.setFont(F_SEMI, 6.4)
+        c.setFillColor(NAVY)
+        for i, label in enumerate(PERF_BANDS):
+            c.drawCentredString(left + (i + 0.5) * cw, bottom - 4 * mm, label)
+        c.drawCentredString(left + 1.5 * cw, bottom - 8.5 * mm, "PERFORMANCE — Altitude (% des objectifs)")
+        c.saveState()
+        c.translate(left - 4 * mm, bottom + 1.5 * ch)
+        c.rotate(90)
+        c.drawCentredString(0, 0, self.axis_label)
+        c.restoreState()
+        n = len(self.people)
+        r = 6 * mm if n <= 6 else 4.8 * mm if n <= 15 else 3.8 * mm if n <= 40 else 3 * mm
+        step_r = 1.2 * mm
+        xy = lambda perf, prog: (left + _xpos(perf) * cw, bottom + _ypos(prog) * ch)
+        c.saveState()  # tracés semi-transparents, sous les photos
+        for _user, _name, steps in self.people:
+            pts = [xy(sp, sg) for _n, sp, sg, _r in steps]
+            for i in range(1, len(pts)):
+                col = RATING_COLOR.get(steps[i][3], GREY)
+                _arrow(c, *pts[i - 1], *pts[i], colors.Color(col.red, col.green, col.blue, alpha=0.65), step_r + 0.4 * mm,
+                       (r + 0.5 * mm) if i == len(pts) - 1 else step_r + 0.4 * mm, width=0.9, head=1.8 * mm)
+            for (x, y), (_sn, _sp, _sg, srating) in zip(pts[:-1], steps[:-1]):
+                c.setFillColor(colors.white)
+                c.setStrokeColor(RATING_COLOR.get(srating, GREY))
+                c.setLineWidth(1)
+                c.circle(x, y, step_r, stroke=1, fill=1)
+        c.restoreState()
+        taken = []
+        for _u, _n, steps in self.people:
+            x, y = xy(steps[-1][1], steps[-1][2])
+            taken.append((x - r, y - r, x + r, y + r))
+        for px_ in range(3):
+            for py_ in range(3):
+                tx, ty = left + px_ * cw + 2.5 * mm, bottom + py_ * ch + ch - 4.6 * mm
+                taken.append((tx, ty - 1, tx + stringWidth(BOXES[f"{px_}{py_}"][0].upper(), F_SEMI, 6.2), ty + 6.2))
+        size = 6.6 if n <= 15 else 5.8
+        for user, name, steps in sorted(self.people, key=lambda p: -p[2][-1][2]):
+            _cn, perf, prog, rating = steps[-1]
+            x, y = xy(perf, prog)
+            draw_photo(c, user, x, y, r, ring=RATING_COLOR.get(rating, GREY), ring_width=1.1)
+            txt = f"{'+' if prog > 0 else ''}{fmt_num(prog, 1)} %"
+            if n <= 15:
+                txt = f"{name.split()[0]} {txt}"
+            w = stringWidth(txt, F_BOLD, size)
+            for lx, ly in [(x + r + 0.8 * mm, y - 1), (x - r - 0.8 * mm - w, y - 1), (x - w / 2, y + r + 0.8 * mm), (x - w / 2, y - r - 2.6 * mm),
+                           (x + r + 0.8 * mm, y + r * 0.7), (x + r + 0.8 * mm, y - r)]:
+                rect = (lx, ly - 0.6, lx + w, ly + size)
+                if all(rect[2] < o[0] or rect[0] > o[2] or rect[3] < o[1] or rect[1] > o[3] for o in taken):
+                    break
+            else:
+                lx, ly = x + r + 0.8 * mm, y - 1
+                rect = (lx, ly - 0.6, lx + w, ly + size)
+            taken.append(rect)
+            c.setFont(F_BOLD, size)
+            c.setFillColor(GREEN if prog > 0 else RED if prog < 0 else GREY)
+            c.drawString(lx, ly, txt)
 
 
 def _arrow(c, x1, y1, x2, y2, color, start_gap, end_gap, width=1.2, head=2 * mm):
@@ -1317,7 +1408,16 @@ def build_ninebox_report(company, campaign, team, prepared_for):
             idx = next((k for k, e in enumerate(lst) if e.campaign_id == campaign.id), 0)
             solo_ref = lst[idx - 1].campaign if idx > 0 else None
         solo_steps = progression_trail(_history, one.user.id, solo_ref, campaign) if solo_ref is not None else None
-    if solo_steps:
+    group_rows = None
+    if cmp is not None and len(placed) > 1:
+        group_rows = [(t.user, name_of(t.user), progression_trail(_history, t.user.id, cmp, campaign)) for t in placed]
+    if group_rows:
+        b.figure_block(f"Matrice 9 Box Performance Trajectory, tracés de progression depuis « {cmp.name} »",
+                       GroupTrailMatrix(group_rows, f"PROGRESSION vs « {cmp.name} »"),
+                       note="photo = position actuelle de chacun, cerclée de la couleur de son palier ; jalons et flèches en pointillés = son parcours de campagne "
+                            f"en campagne depuis « {cmp.name} » ; progression mesurée par rapport à l'Altitude de « {cmp.name} » ; "
+                            "liste complète au trombinoscope par case")
+    elif solo_steps:
         b.figure_block(f"Matrice 9 Box Performance Trajectory, tracé de progression {_de(name_of(one.user))} depuis « {solo_ref.name} » "
                        f"({fmt_num(one.previous, 0)} %)",
                        TrailMatrix(one.user, solo_steps, f"PROGRESSION vs « {solo_ref.name} »", height=150 * mm),

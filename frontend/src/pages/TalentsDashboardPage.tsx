@@ -980,7 +980,9 @@ export default function TalentsDashboardPage() {
     if (baseline === null || baseline === 0) return [];
     const result: TalentPoint[] = [];
     own.forEach((e) => {
-      if (e.campaign_start_date <= from.start_date || e.campaign_start_date > to.start_date) return;
+      // Le tracé part de la période de comparaison elle-même (progression nulle) : entre deux
+      // périodes voisines (N et N-1), la flèche de progression se voit aussi.
+      if (e.campaign_start_date < from.start_date || e.campaign_start_date > to.start_date) return;
       const previous = baseline;
       const performance = Number(e.altitude_percentage);
       result.push({
