@@ -186,3 +186,38 @@ class Portrait(Flowable):
         for line in self.lines:
             y -= 5 * mm
             c.drawCentredString(cx, y, line)
+
+
+_full_cache = {}
+
+
+def full_body_of(user):
+    """Portrait en pied de `user` (`User.avatar_full_body`) : (ImageReader, largeur / hauteur, détouré ?), ou None.
+    Un portrait détouré (PNG transparent) se pose sur le plateau sans fond ; une photo de studio garde le sien."""
+    if user is None:
+        return None
+    field = getattr(user, "avatar_full_body", None)
+    key = (user.pk, getattr(field, "name", "") or "")
+    if key in _full_cache:
+        return _full_cache[key]
+    out = None
+    try:
+        if field and field.name:
+            with field.open("rb") as handle:
+                image = ImageOps.exif_transpose(Image.open(handle))
+                alpha = image.mode in ("RGBA", "LA") or (image.mode == "P" and "transparency" in image.info)
+                image = image.convert("RGBA" if alpha else "RGB")
+                bbox = image.getchannel("A").getbbox() if alpha else None
+                if bbox:  # le vide autour de la silhouette fausserait sa taille et la position de ses pieds
+                    image = image.crop(bbox)
+                image.thumbnail((360, 720), Image.LANCZOS)
+                buffer = BytesIO()
+                image.save(buffer, "PNG" if alpha else "JPEG", **({} if alpha else {"quality": 85}))
+                buffer.seek(0)
+                out = (ImageReader(buffer), image.width / image.height, alpha)
+    except Exception:  # noqa: BLE001 — fichier absent ou illisible : la vignette ronde prend le relais
+        out = None
+    if len(_full_cache) > 500:
+        _full_cache.clear()
+    _full_cache[key] = out
+    return out

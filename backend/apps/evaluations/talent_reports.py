@@ -56,7 +56,7 @@ from .models import Evaluation, EvaluationCampaign, SkillNote
 from .report_ai import render_executive, render_recommendations, strategic_summary
 from . import report_filters as RF
 from .skill_scale import legend as skill_legend, score_label
-from .report_photos import PeopleStrip, Portrait, draw_photo
+from .report_photos import PeopleStrip, Portrait, draw_photo, full_body_of
 
 GREEN = colors.HexColor("#4A9A52")
 RATINGS = [("VERY_LOW", "Très faible", "< 50 %", RED), ("LOW", "Faible", "50-74 %", ORANGE), ("AVERAGE", "Moyen", "75-89 %", colors.HexColor("#D9B42C")),
@@ -960,6 +960,18 @@ class TalentPlane(Flowable):
     def _layout(self):
         self.left, self.right, self.bottom, self.top = 8 * mm, self.width - 8 * mm, 10 * mm, self.height - 4 * mm
         self.pmin, self.pmax = (50.0, 125.0) if self.variant == "tpd" else (50.0, 130.0)
+        n = len(self.people)
+        self.stand_h = 30 * mm if n <= 3 else 22 * mm if n <= 12 else 15 * mm if n <= 30 else 11 * mm
+        if self.variant == "visio":
+            # Place au-dessus du plateau pour ceux qui s'y tiennent debout près du fond, sans plus.
+            plate = self.top - self.bottom
+            need = 0.0
+            for p in self.people:
+                if p[3] is not None and full_body_of(p[0]) is not None:
+                    _u, v = self._uv(p[2], p[3])
+                    need = max(need, v * plate + self.stand_h * (1 - 0.3 * v) + 7 * mm - plate)
+            if need > 0:
+                self.top -= need
 
     def _uv(self, perf, prog):
         span = self.pmax - self.pmin
@@ -1093,7 +1105,7 @@ class TalentPlane(Flowable):
             return x0, y0
 
         for user, name, perf, prog, rating, steps in self.people:
-            if prog is not None:
+            if prog is not None and not (self.variant == "visio" and full_body_of(user) is not None):
                 x, y = self.pos(perf, prog)
                 taken.append((x - r, y - r, x + r, y + r))
         for x, y in steps_drawn:
@@ -1114,6 +1126,48 @@ class TalentPlane(Flowable):
             if prog is None:
                 continue
             x, y = self.pos(perf, prog)
+            body = full_body_of(user) if self.variant == "visio" else None
+            if body is not None:
+                # Debout sur le plateau : les pieds à la position, la silhouette plus petite au fond (perspective).
+                reader, ratio, cut_out = body
+                _u, v = self._uv(perf, prog)
+                fh = (self.stand_h) * (1 - 0.3 * v)
+                fw = fh * ratio
+                c.saveState()
+                c.setFillColor(colors.Color(0, 0, 0, alpha=0.16))
+                c.ellipse(x - fw * 0.45, y - 0.9 * mm, x + fw * 0.45, y + 0.9 * mm, stroke=0, fill=1)
+                c.restoreState()
+                if cut_out:
+                    c.drawImage(reader, x - fw / 2, y, width=fw, height=fh, mask="auto")
+                else:  # photo de studio : posée dans un cadre arrondi à la couleur du palier
+                    c.saveState()
+                    frame = c.beginPath()
+                    frame.roundRect(x - fw / 2, y, fw, fh, 1.4 * mm)
+                    c.clipPath(frame, stroke=0, fill=0)
+                    c.drawImage(reader, x - fw / 2, y, width=fw, height=fh)
+                    c.restoreState()
+                    c.setStrokeColor(RATING_COLOR.get(rating, GREY))
+                    c.setLineWidth(1.1)
+                    c.roundRect(x - fw / 2, y, fw, fh, 1.4 * mm, stroke=1, fill=0)
+                c.setFillColor(RATING_COLOR.get(rating, GREY))
+                c.circle(x, y + fh + 1.4 * mm, 0.9 * mm, stroke=0, fill=1)  # pastille du palier au-dessus de la tête
+                taken.append((x - fw / 2, y, x + fw / 2, y + fh + 2.4 * mm))
+                col = GREEN if prog > 0 else RED if prog < 0 else GREY
+                size = 6.2 if many else 7.6
+                txt = f"{'+' if prog > 0 else ''}{fmt_num(prog, 1)} %"
+                w = stringWidth(txt, F_BOLD, size)
+                lx, ly = put(txt, F_BOLD, size, [(x - w / 2, y + fh + 3 * mm), (x + fw / 2 + 0.6 * mm, y + fh * 0.6), (x - fw / 2 - 0.6 * mm - w, y + fh * 0.6)])
+                c.setFont(F_BOLD, size)
+                c.setFillColor(col)
+                c.drawString(lx, ly, txt)
+                nsize = 5.6 if many else 7
+                label = (name.split()[0] if many else name)[:22]
+                nw = stringWidth(label, F_SEMI, nsize)
+                nx, ny = put(label, F_SEMI, nsize, [(x - nw / 2, y - 2.8 * mm), (x - nw / 2, y - 5.2 * mm), (x + fw / 2 + 0.6 * mm, y + 1 * mm)])
+                c.setFont(F_SEMI, nsize)
+                c.setFillColor(TEXT)
+                c.drawString(nx, ny, label)
+                continue
             if self.variant == "visio":  # ombre portée sur le plateau
                 c.saveState()
                 c.setFillColor(colors.Color(0, 0, 0, alpha=0.12))
