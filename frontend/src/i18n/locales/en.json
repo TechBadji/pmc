@@ -876,6 +876,7 @@
     "directorsOnly": "All directors",
     "serviceHeadsOnly": "All service heads",
     "trailHint": "{{name}}'s progression trail: each point is a period, the colour shows the level reached.",
+    "trailHintAll": "Progress trail for every employee: each dot is a period, its colour gives the level reached, the arrow leads to the current position. Hover a dot for details, or pick one person to see their trail alone.",
     "errorComparePeriod": "The comparison period must come before “{{period}}”. Pick an earlier period, or go back to “Choose a period” to compare nothing.",
     "errorCompareNoPerson": "The progression trail is shown for one person at a time: pick someone in the “All people” list.",
     "errorPersonNoPoint": "{{name}} has no position for “{{period}}”: either there is no evaluation for that period, or it is their first one and progression cannot be computed. Pick another period.",

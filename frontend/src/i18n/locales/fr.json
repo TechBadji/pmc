@@ -876,6 +876,7 @@
     "directorsOnly": "Tous les directeurs",
     "serviceHeadsOnly": "Tous les responsables de services",
     "trailHint": "Tracé de progression de {{name}} : chaque point est une période, la couleur donne le palier atteint.",
+    "trailHintAll": "Tracé de progression de chaque collaborateur : chaque point est une période, la couleur donne le palier atteint, la flèche mène à la position actuelle. Survolez un point pour son détail, ou choisissez une personne pour voir son tracé seul.",
     "errorComparePeriod": "La période de comparaison doit être antérieure à « {{period}} ». Choisissez une période plus ancienne, ou revenez à « Choisir une période » pour ne rien comparer.",
     "errorCompareNoPerson": "Le tracé de progression s'affiche pour un collaborateur à la fois : choisissez-en un dans la liste « Tous les collaborateurs ».",
     "errorPersonNoPoint": "{{name}} n'a pas de position sur « {{period}} » : soit il n'y a pas d'évaluation pour cette période, soit c'est sa première évaluation et la progression n'est pas calculable. Choisissez une autre période.",

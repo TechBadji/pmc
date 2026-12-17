@@ -2,7 +2,7 @@ import { Paper, Stack, Typography } from "@mui/material";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { PerformanceRating } from "@/api/types";
-import { QUADRANT_EDGE, QUADRANT_TINTS } from "@/theme";
+import { QUADRANT_EDGE, QUADRANT_TINTS, performanceColors } from "@/theme";
 
 /* ---------------------------------------------------------------------------
  * TPD-VISIO — le plateau ID-TPD.
@@ -37,6 +37,15 @@ import { QUADRANT_EDGE, QUADRANT_TINTS } from "@/theme";
  * Toute la géométrie passe par `plan(u, v)` : l'emprise du plateau, et le cas
  * échéant son inclinaison, se règlent en un seul endroit.
  * ------------------------------------------------------------------------- */
+
+/** Une étape du tracé de progression : une campagne, sa performance et son écart. */
+export interface VisioTrailStep {
+  userId: number;
+  campaignName?: string;
+  performance: number;
+  progression: number | null;
+  rating: PerformanceRating;
+}
 
 export interface VisioPerson {
   userId: number;
@@ -356,7 +365,16 @@ function spread(people: VisioPerson[], ratios: Record<number, number>) {
   return placed;
 }
 
-export default function TpdVisioBoard({ people, periodLabel }: { people: VisioPerson[]; periodLabel: string }) {
+export default function TpdVisioBoard({
+  people,
+  periodLabel,
+  trails = [],
+}: {
+  people: VisioPerson[];
+  periodLabel: string;
+  /** Tracés de progression, un par personne : étapes dans l'ordre, la dernière étant la position actuelle. */
+  trails?: VisioTrailStep[][];
+}) {
   const { t } = useTranslation();
   // Du fond vers le bord : c'est l'ordre du peintre. Sans lui, une silhouette
   // lointaine pourrait recouvrir une silhouette proche, et la table
@@ -566,6 +584,85 @@ export default function TpdVisioBoard({ people, periodLabel }: { people: VisioPe
         </g>
 
         {/* ---- Collaborateurs, chacun dans son compartiment ---------------- */}
+        {/* ---- Tracés de progression, posés au sol sous les silhouettes ---- */}
+        <g id="trails">
+          {trails.map((steps) => {
+            const owner = positioned.find((p) => p.person.userId === steps[steps.length - 1]?.userId);
+            if (!owner || steps.length < 2) return null;
+            const floor = steps.map((step, i) =>
+              i === steps.length - 1
+                ? { x: owner.x, y: owner.y }
+                : seat(step.performance, step.progression ?? 0, false, PHOTO_RATIO)
+            );
+            const focused = trails.length === 1;
+            const dim = hoveredId !== null && hoveredId !== owner.person.userId;
+            return (
+              <g key={`trail-${owner.person.userId}`} opacity={dim ? 0.25 : 0.9}>
+                {floor.slice(1).map((pt, i) => {
+                  const from = floor[i];
+                  const color = performanceColors[steps[i + 1].rating];
+                  const dx = pt.x - from.x;
+                  const dy = pt.y - from.y;
+                  const dist = Math.hypot(dx, dy) || 1;
+                  const ux = dx / dist;
+                  const uy = dy / dist;
+                  const startGap = 16;
+                  const endGap = i === floor.length - 2 ? 34 : 16;
+                  if (dist < startGap + endGap + 10) return null;
+                  const tx = pt.x - ux * endGap;
+                  const ty = pt.y - uy * endGap;
+                  const head = focused ? 26 : 20;
+                  return (
+                    <g key={i}>
+                      <line
+                        x1={from.x + ux * startGap}
+                        y1={from.y + uy * startGap}
+                        x2={tx - ux * head * 0.8}
+                        y2={ty - uy * head * 0.8}
+                        stroke={color}
+                        strokeWidth={focused ? 7 : 5}
+                        strokeDasharray="18 12"
+                        strokeLinecap="round"
+                      />
+                      <path
+                        d={`M${tx},${ty} L${tx - ux * head - uy * head * 0.55},${ty - uy * head + ux * head * 0.55} L${tx - ux * head + uy * head * 0.55},${ty - uy * head - ux * head * 0.55} Z`}
+                        fill={color}
+                      />
+                    </g>
+                  );
+                })}
+                {floor.slice(0, -1).map((pt, i) => {
+                  const step = steps[i];
+                  const color = performanceColors[step.rating];
+                  return (
+                    <g key={`s-${i}`}>
+                      <title>{`${owner.person.name} — ${step.campaignName ?? ""} · ${step.performance}%${
+                        step.progression !== null ? ` (${step.progression > 0 ? "+" : ""}${step.progression}%)` : ""
+                      }`}</title>
+                      <circle cx={pt.x} cy={pt.y} r={focused ? 16 : 12} fill="#fff" stroke={color} strokeWidth={focused ? 7 : 5} />
+                      {(focused || hoveredId === owner.person.userId) && (
+                        <text
+                          x={pt.x}
+                          y={pt.y - 28}
+                          textAnchor="middle"
+                          fontSize={30}
+                          fontWeight={700}
+                          fill={color}
+                          stroke="#fff"
+                          strokeWidth={8}
+                          paintOrder="stroke"
+                        >
+                          {step.campaignName} · {step.performance}%
+                        </text>
+                      )}
+                    </g>
+                  );
+                })}
+              </g>
+            );
+          })}
+        </g>
+
         <g id="people">
           {positioned.map(({ person, x: rawX, y, scale }) => {
             const hasPhoto = Boolean(person.photo);

@@ -16,7 +16,7 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Customized,
@@ -578,7 +578,7 @@ function shrinkLine(x1: number, y1: number, x2: number, y2: number, startR: numb
 const TRAIL_STEP_RADIUS = 11;
 const TRAIL_CURRENT_RADIUS = 26;
 
-function TrailLayer({ xAxisMap, yAxisMap, trail, toX, toY }: any) {
+function TrailLayer({ xAxisMap, yAxisMap, trail, toX, toY, compact = false, idPrefix = "trail" }: any) {
   const { t } = useTranslation();
   const [hovered, setHovered] = useState<number | null>(null);
   const xAxis = xAxisMap?.[0];
@@ -588,15 +588,16 @@ function TrailLayer({ xAxisMap, yAxisMap, trail, toX, toY }: any) {
   const Y = (p: TalentPoint) => yAxis.scale(toY(p));
 
   return (
-    <g>
+    <g opacity={compact ? 0.6 : 1}>
       <defs>
         {trail.slice(1).map((p: TalentPoint, i: number) => (
           <marker
             key={`m-${i}`}
-            id={`trail-arrow-${i}`}
+            id={`${idPrefix}-arrow-${i}`}
             markerUnits="userSpaceOnUse"
-            markerWidth="11"
-            markerHeight="11"
+            markerWidth={compact ? 8 : 11}
+            markerHeight={compact ? 8 : 11}
+            viewBox="0 0 11 11"
             refX="10"
             refY="5.5"
             orient="auto"
@@ -615,8 +616,8 @@ function TrailLayer({ xAxisMap, yAxisMap, trail, toX, toY }: any) {
           Y(from),
           X(p),
           Y(p),
-          TRAIL_STEP_RADIUS,
-          isLast ? TRAIL_CURRENT_RADIUS : TRAIL_STEP_RADIUS
+          compact ? 7 : TRAIL_STEP_RADIUS,
+          isLast ? TRAIL_CURRENT_RADIUS : compact ? 7 : TRAIL_STEP_RADIUS
         );
         return (
           <line
@@ -626,9 +627,9 @@ function TrailLayer({ xAxisMap, yAxisMap, trail, toX, toY }: any) {
             x2={segment.x2}
             y2={segment.y2}
             stroke={performanceColors[p.rating]}
-            strokeWidth={2.5}
-            strokeDasharray="6 4"
-            markerEnd={`url(#trail-arrow-${i})`}
+            strokeWidth={compact ? 1.6 : 2.5}
+            strokeDasharray={compact ? "4 3" : "6 4"}
+            markerEnd={`url(#${idPrefix}-arrow-${i})`}
             opacity={0.85}
           />
         );
@@ -654,12 +655,13 @@ function TrailLayer({ xAxisMap, yAxisMap, trail, toX, toY }: any) {
             <circle
               cx={X(p)}
               cy={Y(p)}
-              r={isHovered ? 10 : 7}
+              r={isHovered ? 10 : compact ? 4.5 : 7}
               fill="#fff"
               stroke={color}
-              strokeWidth={3}
+              strokeWidth={compact ? 2 : 3}
               style={{ transition: "r 0.12s ease" }}
             />
+            {(!compact || isHovered) && (
             <text
               x={X(p)}
               y={Y(p) - 14}
@@ -673,6 +675,7 @@ function TrailLayer({ xAxisMap, yAxisMap, trail, toX, toY }: any) {
             >
               {p.campaignName} · {p.performance}%
             </text>
+            )}
 
             {/* Au survol : le détail chiffré de l'étape, écart en points ET en
                 pourcentage relatif, recalculés depuis la période précédente. */}
@@ -699,6 +702,21 @@ function TrailLayer({ xAxisMap, yAxisMap, trail, toX, toY }: any) {
           </g>
         );
       })}
+    </g>
+  );
+}
+
+/** Tous les tracés : celui de chaque personne affichée (compact, détail au
+ * survol des jalons) ou, si une personne est choisie, le sien en grand.
+ * Recharts ne transmet les axes qu'au composant donné à `Customized` : on les
+ * relaie à chaque tracé. */
+function TrailsLayer({ trails, trail, ...rest }: any) {
+  return (
+    <g>
+      {trails.map((tr: TalentPoint[]) => (
+        <TrailLayer key={tr[0].userId} {...rest} compact idPrefix={`trail-${tr[0].userId}`} trail={tr} />
+      ))}
+      <TrailLayer {...rest} trail={trail} />
     </g>
   );
 }
@@ -946,13 +964,13 @@ export default function TalentsDashboardPage() {
    * période de départ et la période affichée, dans l'ordre chronologique. Une
    * période sans progression calculable (première évaluation) est ignorée :
    * elle n'a pas d'ordonnée. */
-  const trail = useMemo<TalentPoint[]>(() => {
-    if (focusedPersonId === "" || campaignId === "" || fromCampaignId === "") return [];
+  const buildTrail = useCallback((personId: number): TalentPoint[] => {
+    if (campaignId === "" || fromCampaignId === "") return [];
     const from = campaigns.find((c) => c.id === fromCampaignId);
     const to = campaigns.find((c) => c.id === campaignId);
     if (!from || !to) return [];
     const own = evaluations
-      .filter((e) => e.user === focusedPersonId)
+      .filter((e) => e.user === personId)
       .sort((a, b) => a.campaign_start_date.localeCompare(b.campaign_start_date));
     // Référence unique : la performance de l'année de départ. Chaque étape du
     // tracé exprime donc la marge cumulée depuis cette année, cohérente avec
@@ -981,9 +999,15 @@ export default function TalentsDashboardPage() {
       });
     });
     return result;
-  }, [evaluations, campaigns, focusedPersonId, campaignId, fromCampaignId]);
+  }, [evaluations, campaigns, campaignId, fromCampaignId]);
 
   const placed = points.filter((p) => p.progression !== null);
+  const trail = useMemo(() => (focusedPersonId === "" ? [] : buildTrail(focusedPersonId)), [buildTrail, focusedPersonId]);
+  /** Tracé de chaque personne affichée : sans personne choisie, tout le monde a le sien. */
+  const trails = useMemo(
+    () => (focusedPersonId !== "" ? [] : placed.map((p) => buildTrail(p.userId)).filter((tr) => tr.length > 0)),
+    [buildTrail, focusedPersonId, placed]
+  );
   const unrated = points.filter((p) => p.progression === null);
 
   const kpis = useMemo(() => {
@@ -1008,9 +1032,6 @@ export default function TalentsDashboardPage() {
 
     if (from && current && from.start_date >= current.start_date) {
       return { severity: "warning", text: t("talents.errorComparePeriod", { period: current.name }) };
-    }
-    if (from && focusedPersonId === "") {
-      return { severity: "info", text: t("talents.errorCompareNoPerson") };
     }
     if (focusedPersonId !== "" && placed.length === 0) {
       return { severity: "warning", text: t("talents.errorPersonNoPoint", { name: personName, period: current?.name ?? "" }) };
@@ -1338,6 +1359,7 @@ export default function TalentsDashboardPage() {
       ) : view === "visio" ? (
         <TpdVisioBoard
           people={visioPeople}
+          trails={focusedPersonId !== "" ? (trail.length ? [trail] : []) : trails}
           periodLabel={campaigns.find((c) => c.id === campaignId)?.name ?? ""}
         />
       ) : view === "boxes" ? (
@@ -1388,7 +1410,7 @@ export default function TalentsDashboardPage() {
                   <Customized component={<NineBoxFrame />} />
                   <Customized
                     component={
-                      <TrailLayer trail={trail} toX={(p: TalentPoint) => xPos(p.performance)} toY={(p: TalentPoint) => yPos(p.progression as number)} />
+                      <TrailsLayer trails={trails} trail={trail} toX={(p: TalentPoint) => xPos(p.performance)} toY={(p: TalentPoint) => yPos(p.progression as number)} />
                     }
                   />
                   {/* width/height à 0 : sans graduations, Recharts réserve
@@ -1424,7 +1446,8 @@ export default function TalentsDashboardPage() {
               <Customized component={<TrajectoryFrame />} />
               <Customized
                 component={
-                  <TrailLayer
+                  <TrailsLayer
+                    trails={trails}
                     trail={trail}
                     toX={(p: TalentPoint) => Math.min(TRAJECTORY_X[1] - TRAJECTORY_X_INSET, Math.max(TRAJECTORY_X[0] + TRAJECTORY_X_INSET, p.performance))}
                     toY={(p: TalentPoint) => Math.min(TRAJECTORY_Y[1] - TRAJECTORY_Y_INSET, Math.max(TRAJECTORY_Y[0] + TRAJECTORY_Y_INSET, p.progression as number))}
@@ -1466,6 +1489,11 @@ export default function TalentsDashboardPage() {
       {trail.length > 1 && (
         <Alert severity="info" icon={false}>
           {t("talents.trailHint", { name: trail[0].name })}
+        </Alert>
+      )}
+      {trails.some((tr) => tr.length > 1) && (
+        <Alert severity="info" icon={false}>
+          {t("talents.trailHintAll")}
         </Alert>
       )}
 
