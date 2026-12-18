@@ -88,7 +88,7 @@ class CompanySerializer(serializers.ModelSerializer):
             "is_active", "is_compliant", "admin_first_name", "admin_last_name", "admin_user",
             "admin_email", "admin_login", "admin_is_active", "admin_must_change_password",
             "user_count", "department_count", "created_at", "updated_at", "display_scope",
-            "two_factor_enabled", "cohesion_criteria", "logo", "branding",
+            "two_factor_enabled", "cohesion_criteria", "logo", "branding", "feedback360_framework",
         ]
         read_only_fields = ["id", "slug", "admin_user", "created_at", "updated_at", "two_factor_enabled", "logo"]
 

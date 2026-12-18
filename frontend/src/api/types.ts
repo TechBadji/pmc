@@ -82,6 +82,7 @@ export interface Company {
   created_at: string;
   /** Double authentification par e-mail exigée pour les comptes de l'entreprise. */
   two_factor_enabled?: boolean;
+  feedback360_framework?: "standard" | "sunu";
 }
 
 export interface Department {
@@ -661,6 +662,10 @@ export interface FeedbackGroup {
 
 /** Référentiel du 360° Feedback (backend/apps/evaluations/feedback360_framework.py). */
 export interface FeedbackFramework {
+  key: "standard" | "sunu";
+  label: string;
+  intro: string;
+  count: number;
   scale: { value: number; label: string; hint: string }[];
   picks: number;
   overall: { key: string; label: string; question: string };

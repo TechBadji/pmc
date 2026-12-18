@@ -1,5 +1,5 @@
 """
-Référentiel du 360° Feedback : 7 familles de compétences, 42 comportements
+Référentiels du 360° Feedback. Le référentiel général : 7 familles de compétences, 42 comportements
 observables, une question de performance générale, le choix de trois atouts et
 de trois axes d'amélioration, et trois questions ouvertes.
 
@@ -130,68 +130,179 @@ QUESTIONS = {
     "text_c": ("Autres commentaires", "Tout ce que vous souhaitez ajouter."),
 }
 
-ITEMS = {key: (group["key"], label, question) for group in GROUPS for key, label, question in group["items"]}
-ITEM_KEYS = list(ITEMS)
-GROUP_BY_KEY = {group["key"]: group for group in GROUPS}
-
-
-def label_of(item_key):
-    return ITEMS[item_key][1] if item_key in ITEMS else item_key
-
-
-def as_json():
-    """Le référentiel tel que l'API le sert au formulaire."""
-    return {
-        "scale": [{"value": v, "label": l, "hint": h} for v, l, h in SCALE],
-        "picks": PICKS,
-        "overall": OVERALL,
-        "groups": [
-            {
-                "key": g["key"],
-                "label": g["label"],
-                "description": g["description"],
-                "items": [{"key": k, "label": l, "question": q} for k, l, q in g["items"]],
-            }
-            for g in GROUPS
+# Référentiel SUNU : la « maison SUNU » du Groupe. Les trois principes CAP
+# (Collaboration, Autonomie, Performance), mode opératoire qui fait vivre les
+# valeurs, repris mot pour mot du support « SUNU Attitude », et les cinq
+# valeurs, formulées en conduites observables. La note globale alimente la
+# note SUNU Attitude de la note de pratique NP 707 (gestion des talents).
+SUNU_GROUPS = [
+    {
+        "key": "collaboration",
+        "label": "Collaboration",
+        "letter": "C",
+        "principle": True,
+        "description": "Nous avançons plus loin ensemble.",
+        "proverb": ("Une main seule ne peut attacher un paquet.", "proverbe camerounais"),
+        "items": [
+            ("common_interest", "Intérêt commun", "Privilégie l'intérêt commun à celui de son équipe ou au sien, et le montre dans ses arbitrages."),
+            ("info_sharing", "Partage de l'information", "Partage l'information utile et de qualité avec ceux qui en ont besoin."),
+            ("mutual_support", "Soutien collectif", "Soutient ses collègues et répond présent quand l'exigence monte."),
+            ("mutual_learning", "Apprentissages mutuels", "Partage ce qu'il ou elle a appris et capitalise sur l'expérience des autres."),
         ],
-        "questions": [{"key": k, "label": l, "hint": h} for k, (l, h) in QUESTIONS.items()],
-    }
+    },
+    {
+        "key": "autonomy",
+        "label": "Autonomie",
+        "letter": "A",
+        "principle": True,
+        "description": "Nous ouvrons des voies et avançons avec discernement.",
+        "proverb": ("Celui qui traverse la rivière doit accepter d'être mouillé.", "proverbe ivoirien"),
+        "items": [
+            ("accountability", "Responsabilité", "Prend ses responsabilités et assume les résultats de ses actions."),
+            ("daring", "Oser et apprendre", "Ose, et progresse à partir de ses réussites comme de ses erreurs."),
+            ("skills_growth", "Développement des compétences", "Développe et renforce régulièrement ses compétences."),
+            ("fact_based", "Décisions fondées sur les faits", "Prend ses décisions sur la base de faits et ajuste ses actions."),
+        ],
+    },
+    {
+        "key": "performance",
+        "label": "Performance",
+        "letter": "P",
+        "principle": True,
+        "description": "Chaque pas doit compter pour ceux que nous servons.",
+        "proverb": ("C'est le fruit qui montre la valeur de l'arbre.", "proverbe ghanéen"),
+        "items": [
+            ("stakeholders", "Écoute des parties prenantes", "Écoute clients, partenaires et collègues pour garantir leur satisfaction."),
+            ("strategic_alignment", "Alignement stratégique", "S'assure que chacune de ses actions contribue aux priorités stratégiques."),
+            ("impact", "Mesure de l'impact", "Mesure l'impact de ses actions et en tire les conséquences."),
+        ],
+    },
+    {
+        "key": "values",
+        "label": "Les cinq valeurs",
+        "letter": "V",
+        "principle": False,
+        "description": "Ce en quoi nous croyons : les convictions qui guident chacun de nos actes.",
+        "items": [
+            ("client_centric", "Client au centre", "Place le client au centre de ses décisions et de son travail."),
+            ("respect", "Respect et valorisation", "Traite chacun avec respect et valorise la contribution des femmes et des hommes du Groupe."),
+            ("agility", "Agilité et innovation", "Ose changer ses façons de faire et propose des solutions nouvelles."),
+            ("results", "Performance et résultat", "Atteint ses objectifs et crée durablement de la valeur."),
+            ("ethics", "Éthique et intégrité", "Agit avec honnêteté et respecte les règles, y compris sous pression."),
+        ],
+    },
+]
 
 
-def validate_answers(answers):
-    """Rend (réponses nettoyées, erreur ou None). Format attendu :
-    {"ratings": {item: 0..5}, "overall": 0..5, "strengths": [items], "improvements": [items]}"""
-    if not isinstance(answers, dict):
-        return None, "Les réponses n'ont pas pu être lues : rechargez la page puis réessayez."
-    ratings = answers.get("ratings")
-    if not isinstance(ratings, dict):
-        return None, "Notez chaque comportement (ou indiquez « non observé »)."
-    def ok(v):
-        return isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= 5
-    unknown = set(ratings) - set(ITEM_KEYS)
-    if unknown:
-        return None, "Le questionnaire a changé : rechargez la page puis réessayez."
-    missing = [k for k in ITEM_KEYS if k not in ratings]
-    if missing:
-        return None, f"Il reste {len(missing)} comportement(s) sans réponse : notez-les ou choisissez « non observé »."
-    if not all(ok(v) for v in ratings.values()):
-        return None, "Chaque note doit être un entier de 1 à 5, ou « non observé »."
-    if all(v == NOT_OBSERVED for v in ratings.values()):
-        return None, "Tous les comportements sont « non observés » : notez au moins ceux que vous avez pu constater."
-    overall = answers.get("overall")
-    if not ok(overall):
-        return None, "Indiquez votre appréciation de la performance générale."
-    picked = {}
-    for field, name in (("strengths", "atouts"), ("improvements", "axes d'amélioration")):
-        values = answers.get(field)
-        if not isinstance(values, list) or any(v not in ITEMS for v in values) or len(set(values)) != len(values):
-            return None, f"La liste des {name} n'a pas pu être lue : choisissez-les à nouveau."
-        if len(values) != PICKS:
-            return None, f"Choisissez exactement {PICKS} {name} ({len(values)} pour l'instant)."
-        picked[field] = values
-    if set(picked["strengths"]) & set(picked["improvements"]):
-        return None, "Un même comportement ne peut pas être à la fois un atout et un axe d'amélioration."
-    return {"ratings": {k: ratings[k] for k in ITEM_KEYS}, "overall": overall, **picked}, None
+class Framework:
+    """Un référentiel de 360° Feedback : familles, comportements, et les
+    règles qui en découlent (validation, agrégation, forme servie à l'API)."""
+
+    def __init__(self, key, label, groups, intro):
+        self.key = key
+        self.label = label
+        self.groups = groups
+        self.intro = intro
+        self.items = {k: (g["key"], label, q) for g in groups for k, label, q in g["items"]}
+        self.item_keys = list(self.items)
+        self.group_by_key = {g["key"]: g for g in groups}
+
+    def label_of(self, item_key):
+        return self.items[item_key][1] if item_key in self.items else item_key
+
+    def as_json(self):
+        """Le référentiel tel que l'API le sert au formulaire."""
+        return {
+            "key": self.key,
+            "label": self.label,
+            "intro": self.intro,
+            "count": len(self.item_keys),
+            "scale": [{"value": v, "label": l, "hint": h} for v, l, h in SCALE],
+            "picks": PICKS,
+            "overall": OVERALL,
+            "groups": [
+                {
+                    "key": g["key"],
+                    "label": g["label"],
+                    "description": g["description"],
+                    "items": [{"key": k, "label": l, "question": q} for k, l, q in g["items"]],
+                }
+                for g in self.groups
+            ],
+            "questions": [{"key": k, "label": l, "hint": h} for k, (l, h) in QUESTIONS.items()],
+        }
+
+    def validate_answers(self, answers):
+        """Rend (réponses nettoyées, erreur ou None). Format attendu :
+        {"ratings": {item: 0..5}, "overall": 0..5, "strengths": [items], "improvements": [items]}"""
+        if not isinstance(answers, dict):
+            return None, "Les réponses n'ont pas pu être lues : rechargez la page puis réessayez."
+        ratings = answers.get("ratings")
+        if not isinstance(ratings, dict):
+            return None, "Notez chaque comportement (ou indiquez « non observé »)."
+
+        def ok(v):
+            return isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= 5
+
+        if set(ratings) - set(self.item_keys):
+            return None, "Le questionnaire a changé : rechargez la page puis réessayez."
+        missing = [k for k in self.item_keys if k not in ratings]
+        if missing:
+            return None, f"Il reste {len(missing)} comportement(s) sans réponse : notez-les ou choisissez « non observé »."
+        if not all(ok(v) for v in ratings.values()):
+            return None, "Chaque note doit être un entier de 1 à 5, ou « non observé »."
+        if all(v == NOT_OBSERVED for v in ratings.values()):
+            return None, "Tous les comportements sont « non observés » : notez au moins ceux que vous avez pu constater."
+        overall = answers.get("overall")
+        if not ok(overall):
+            return None, "Indiquez votre appréciation de la performance générale."
+        picked = {}
+        for field, name in (("strengths", "atouts"), ("improvements", "axes d'amélioration")):
+            values = answers.get(field)
+            if not isinstance(values, list) or any(v not in self.items for v in values) or len(set(values)) != len(values):
+                return None, f"La liste des {name} n'a pas pu être lue : choisissez-les à nouveau."
+            if len(values) != PICKS:
+                return None, f"Choisissez exactement {PICKS} {name} ({len(values)} pour l'instant)."
+            picked[field] = values
+        if set(picked["strengths"]) & set(picked["improvements"]):
+            return None, "Un même comportement ne peut pas être à la fois un atout et un axe d'amélioration."
+        cleaned = {"ratings": {k: ratings[k] for k in self.item_keys}, "overall": overall, **picked}
+        if self.key != STANDARD_KEY:
+            cleaned["framework"] = self.key
+        return cleaned, None
+
+    def aggregate(self, rows):
+        """Agrège des avis (même relation) : moyenne par comportement (sans les
+        « non observé » ; None si personne ne l'a observé), par famille, la
+        performance générale, la répartition des notes, et le nombre de fois où
+        chaque comportement est cité comme atout ou axe d'amélioration."""
+        items = {k: _mean([r.answers["ratings"].get(k) for r in rows]) for k in self.item_keys}
+        groups = {g["key"]: _mean([items[k] for k, _l, _q in g["items"] if items[k] is not None]) for g in self.groups}
+        distribution = [0] * 6
+        for r in rows:
+            for v in r.answers["ratings"].values():
+                distribution[v] += 1
+
+        def count(field):
+            out = {}
+            for r in rows:
+                for k in r.answers.get(field, []):
+                    out[k] = out.get(k, 0) + 1
+            return out
+
+        return {
+            "items": items,
+            "groups": groups,
+            "overall": _mean([r.answers.get("overall") for r in rows]),
+            "distribution": distribution,
+            "strengths": count("strengths"),
+            "improvements": count("improvements"),
+        }
+
+    def owns(self, feedback):
+        """Avis saisi avec ce référentiel (les avis à 6 notes d'avant, et ceux
+        d'un autre référentiel, restent en base sans être agrégés)."""
+        return is_current(feedback) and feedback.answers.get("framework", STANDARD_KEY) == self.key
 
 
 def _mean(values):
@@ -199,33 +310,36 @@ def _mean(values):
     return round(sum(vals) / len(vals), 2) if vals else None
 
 
-def aggregate(rows):
-    """Agrège des avis (même relation) : moyenne par comportement (sans les
-    « non observé » ; None si personne ne l'a observé), par famille, la
-    performance générale, la répartition des notes, et le nombre de fois où
-    chaque comportement est cité comme atout ou axe d'amélioration."""
-    items = {k: _mean([r.answers["ratings"].get(k) for r in rows]) for k in ITEM_KEYS}
-    groups = {g["key"]: _mean([items[k] for k, _l, _q in g["items"] if items[k] is not None]) for g in GROUPS}
-    distribution = [0] * 6
-    for r in rows:
-        for v in r.answers["ratings"].values():
-            distribution[v] += 1
-    def count(field):
-        out = {}
-        for r in rows:
-            for k in r.answers.get(field, []):
-                out[k] = out.get(k, 0) + 1
-        return out
-    return {
-        "items": items,
-        "groups": groups,
-        "overall": _mean([r.answers.get("overall") for r in rows]),
-        "distribution": distribution,
-        "strengths": count("strengths"),
-        "improvements": count("improvements"),
-    }
-
-
 def is_current(feedback):
-    """Avis saisi avec ce référentiel (les avis à 6 notes d'avant restent en base, non affichés)."""
+    """Avis saisi avec un référentiel actuel (les avis à 6 notes d'avant restent en base, non affichés)."""
     return isinstance(feedback.answers, dict) and isinstance(feedback.answers.get("ratings"), dict)
+
+
+STANDARD_KEY = "standard"
+SUNU_KEY = "sunu"
+STANDARD = Framework(
+    STANDARD_KEY, "Référentiel général (42 comportements)", GROUPS,
+    "Bilan des six derniers mois sur 42 comportements regroupés en 7 familles.",
+)
+SUNU = Framework(
+    SUNU_KEY, "Maison SUNU : principes CAP et cinq valeurs", SUNU_GROUPS,
+    "Bilan des six derniers mois sur les principes CAP (Collaboration, Autonomie, Performance) "
+    "et les cinq valeurs du Groupe SUNU.",
+)
+FRAMEWORKS = {STANDARD_KEY: STANDARD, SUNU_KEY: SUNU}
+CHOICES = [(f.key, f.label) for f in FRAMEWORKS.values()]
+
+
+def for_company(company):
+    """Le référentiel choisi pour l'entreprise (général par défaut)."""
+    return FRAMEWORKS.get(getattr(company, "feedback360_framework", None) or STANDARD_KEY, STANDARD)
+
+
+# Raccourcis du référentiel général, lus par le rapport standard et la commande de démonstration.
+ITEMS = STANDARD.items
+ITEM_KEYS = STANDARD.item_keys
+GROUP_BY_KEY = STANDARD.group_by_key
+label_of = STANDARD.label_of
+as_json = STANDARD.as_json
+validate_answers = STANDARD.validate_answers
+aggregate = STANDARD.aggregate

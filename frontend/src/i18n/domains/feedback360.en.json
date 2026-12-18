@@ -2,7 +2,7 @@
   "feedback360": {
     "feedbackTitle": "360° Feedback",
     "forwardTitle": "360° Feedforward",
-    "feedbackSubtitle": "A review of the last six months: after your self-assessment, your manager, peers and reports describe what they have observed in your work, across 42 behaviours. Feedback from your peers and reports is anonymous.",
+    "feedbackSubtitle": "A review of the last six months: after your self-assessment, your manager, peers and reports describe what they have observed in your work, across {{count}} behaviours. Feedback from your peers and reports is anonymous.",
     "forwardSubtitle": "Looking ahead: what you are advised to start, stop and continue. Answers stay anonymous.",
     "campaign": "Campaign",
     "tabReceived": "Feedback received",
@@ -53,6 +53,20 @@
     "reportBusy": "Generating…",
     "reportFailed": "The report could not be generated. Please try again.",
     "noComment": "No comment.",
-    "selfHint": "Self-assessment: answer candidly. The gap between your view and others' is one of the report's most useful insights."
+    "selfHint": "Self-assessment: answer candidly. The gap between your view and others' is one of the report's most useful insights.",
+    "sunuSubtitle": "A review of the last six months on the SUNU house: after your self-assessment, your manager, peers and reports describe what they have observed of the CAP principles (Collaboration, Autonomy, Performance) and the Group's five values, {{count}} behaviours in all. Feedback from your peers and reports is anonymous.",
+    "admin": {
+      "tooltip": "360° Feedback framework",
+      "title": "360° Feedback framework — {{company}}",
+      "intro": "The questionnaire employees fill in and the PDF report built from it.",
+      "standard": "General framework",
+      "standardHint": "42 behaviours in 7 families; “cross perspectives” report.",
+      "sunu": "SUNU house",
+      "sunuHint": "CAP principles (Collaboration, Autonomy, Performance) and five values, 16 behaviours; SUNU Attitude report with the NP 707 percentage score.",
+      "warning": "Feedback already given with the other framework stays stored but is no longer shown until that framework is restored.",
+      "save": "Save",
+      "cancel": "Cancel",
+      "saved": "360° Feedback framework for {{company}}: {{label}}."
+    }
   }
 }

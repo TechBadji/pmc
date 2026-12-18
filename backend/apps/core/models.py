@@ -51,6 +51,15 @@ class Company(models.Model):
     # est envoyé à l'adresse e-mail du compte. Réglée par le super admin ;
     # ne s'applique jamais au super admin lui-même (sans entreprise).
     two_factor_enabled = models.BooleanField("Double authentification par e-mail", default=False)
+    # Référentiel du 360° Feedback (voir `evaluations/feedback360_framework.py`) :
+    # général (42 comportements) ou maison SUNU (principes CAP et cinq valeurs).
+    # Réglé par le super admin.
+    feedback360_framework = models.CharField(
+        "Référentiel du 360° Feedback",
+        max_length=20,
+        default="standard",
+        choices=[("standard", "Référentiel général (42 comportements)"), ("sunu", "Maison SUNU : principes CAP et cinq valeurs")],
+    )
     # Sessions web ouvertes en même temps par un même compte. Vide : valeur
     # de la plateforme (SESSION_MAX_CONCURRENT) ; 0 : sans limite (comptes
     # de démonstration partagés par plusieurs personnes).

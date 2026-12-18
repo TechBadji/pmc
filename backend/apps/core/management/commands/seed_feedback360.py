@@ -23,7 +23,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from apps.core.models import Company, User
-from apps.evaluations import feedback360_framework as fw
+from apps.evaluations import feedback360_framework as fwm
 from apps.evaluations.models import EvaluationCampaign, Feedback360
 from apps.evaluations.views import Feedback360ViewSet
 
@@ -45,6 +45,19 @@ IMPROVE = {
     "engagement": ["Se fixer des objectifs plus ambitieux.", "Se rendre plus disponible pour l'équipe.", "Prendre plus d'initiatives."],
     "communication": ["S'affirmer davantage en réunion.", "Écouter jusqu'au bout avant de répondre.", "Être plus synthétique dans ses présentations."],
 }
+# Référentiel SUNU (principes CAP et cinq valeurs).
+POSITIVE.update({
+    "collaboration": ["Pense toujours à l'intérêt collectif avant celui de son service.", "Partage l'information sans qu'on ait à la demander.", "Répond présent quand l'équipe est sous pression."],
+    "autonomy": ["Assume ses décisions, y compris quand elles ne réussissent pas.", "Ose proposer et tester de nouvelles approches.", "Décide sur la base des chiffres, pas des impressions."],
+    "performance": ["Très à l'écoute des clients et des partenaires.", "Chaque action est reliée aux priorités de l'entreprise.", "Suit de près l'impact de ses actions."],
+    "values": ["Le client est toujours au centre de ses décisions.", "Respectueux(se) de chacun, valorise le travail des autres.", "D'une intégrité irréprochable."],
+})
+IMPROVE.update({
+    "collaboration": ["Partager davantage l'information avec les autres directions.", "Mieux soutenir les collègues dans les périodes chargées.", "Capitaliser davantage sur l'expérience des autres."],
+    "autonomy": ["Prendre davantage de décisions sans attendre la validation.", "Oser davantage, quitte à se tromper.", "Mieux s'appuyer sur les faits avant de décider."],
+    "performance": ["Mesurer plus systématiquement l'impact de ses actions.", "Relier davantage ses actions aux priorités stratégiques.", "Être plus à l'écoute des attentes des clients."],
+    "values": ["Oser davantage innover dans ses façons de faire.", "Valoriser plus souvent la contribution de l'équipe.", "Placer encore plus le client au centre."],
+})
 OTHER = ["RAS", "Bonne continuation.", "Une personne sur qui l'on peut compter.", "Un bel état d'esprit, à encourager.", ""]
 
 
@@ -70,7 +83,9 @@ class Command(BaseCommand):
         if len(people) < 3:
             raise CommandError("Pas assez de personnes dans cette entreprise.")
         rnd = random.Random(opts["seed"])
-        group_keys = [g["key"] for g in fw.GROUPS]
+        fw = fwm.for_company(company)
+        self.stdout.write(f"Référentiel : {fw.label}")
+        group_keys = [g["key"] for g in fw.groups]
         profiles = {}
         for p in people:
             strong, weak = rnd.sample(group_keys, 2)
@@ -79,7 +94,7 @@ class Command(BaseCommand):
                 "strong": strong,
                 "weak": weak,
                 "self_bias": rnd.choice([-0.6, -0.3, 0, 0.3, 0.6]),
-                "items": {k: rnd.uniform(-0.4, 0.4) for k in fw.ITEM_KEYS},
+                "items": {k: rnd.uniform(-0.4, 0.4) for k in fw.item_keys},
             }
         by_id = {p.id: p for p in people}
 
@@ -118,24 +133,25 @@ class Command(BaseCommand):
                 observers += [(r, rnd.uniform(-0.1, 0.5)) for r in people if r.manager_id == subject.id][:5]
                 for author, severity in observers:
                     ratings = {}
-                    for g in fw.GROUPS:
+                    for g in fw.groups:
                         shift = 0.6 if g["key"] == prof["strong"] else -0.7 if g["key"] == prof["weak"] else 0
                         for key, _l, _q in g["items"]:
                             v = prof["base"] + progress + shift + prof["items"][key] + severity + rnd.gauss(0, 0.45)
                             ratings[key] = clamp(v)
                     if author.id != subject.id:
-                        for key in rnd.sample(fw.ITEM_KEYS, rnd.choice([0, 1, 2, 3])):
-                            ratings[key] = fw.NOT_OBSERVED
-                    ranked = sorted(fw.ITEM_KEYS, key=lambda k: ratings[k] + rnd.random() * 0.9)
-                    rated = [k for k in ranked if ratings[k] != fw.NOT_OBSERVED]
+                        for key in rnd.sample(fw.item_keys, rnd.choice([0, 1, 2, 3])):
+                            ratings[key] = fwm.NOT_OBSERVED
+                    ranked = sorted(fw.item_keys, key=lambda k: ratings[k] + rnd.random() * 0.9)
+                    rated = [k for k in ranked if ratings[k] != fwm.NOT_OBSERVED]
                     improvements, strengths = rated[:3], rated[-3:]
                     overall = clamp(prof["base"] + progress + severity + rnd.gauss(0, 0.3))
-                    pos = POSITIVE[prof["strong"]] + POSITIVE[fw.ITEMS[strengths[-1]][0]]
-                    neg = IMPROVE[prof["weak"]] + IMPROVE[fw.ITEMS[improvements[0]][0]]
+                    pos = POSITIVE[prof["strong"]] + POSITIVE[fw.items[strengths[-1]][0]]
+                    neg = IMPROVE[prof["weak"]] + IMPROVE[fw.items[improvements[0]][0]]
                     Feedback360.objects.create(
                         company=company, campaign=campaign, subject=subject, author=author, kind=Feedback360.Kind.FEEDBACK,
                         relation=Feedback360ViewSet._relation(author, subject),
-                        answers={"ratings": ratings, "overall": overall, "strengths": strengths, "improvements": improvements},
+                        answers={"ratings": ratings, "overall": overall, "strengths": strengths, "improvements": improvements,
+                                 **({"framework": fw.key} if fw.key != fwm.STANDARD_KEY else {})},
                         text_a=rnd.choice(pos) if rnd.random() < 0.8 else "",
                         text_b=rnd.choice(neg) if rnd.random() < 0.75 else "",
                         text_c=rnd.choice(OTHER) if rnd.random() < 0.3 else "",

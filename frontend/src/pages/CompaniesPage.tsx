@@ -5,6 +5,7 @@ import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import ManageAccountsOutlinedIcon from "@mui/icons-material/ManageAccountsOutlined";
 import ShieldOutlinedIcon from "@mui/icons-material/ShieldOutlined";
+import ThreeSixtyOutlinedIcon from "@mui/icons-material/ThreeSixtyOutlined";
 import FactCheckOutlinedIcon from "@mui/icons-material/FactCheckOutlined";
 import ImageOutlinedIcon from "@mui/icons-material/ImageOutlined";
 import UpgradeOutlinedIcon from "@mui/icons-material/UpgradeOutlined";
@@ -39,6 +40,7 @@ import { apiClient } from "@/api/client";
 import type { Company, Paginated, Plan } from "@/api/types";
 import CompanyAccountsDialog from "@/components/CompanyAccountsDialog";
 import CompanyTwoFactorDialog from "@/components/CompanyTwoFactorDialog";
+import CompanyFeedbackFrameworkDialog from "@/components/CompanyFeedbackFrameworkDialog";
 import InlineApiError from "@/components/feedback/InlineApiError";
 import ValidationSummary from "@/components/feedback/ValidationSummary";
 import { describeApiError, type ApiErrorInfo } from "@/utils/apiError";
@@ -81,6 +83,7 @@ export default function CompaniesPage() {
   const [deleting, setDeleting] = useState(false);
   const [accountsCompany, setAccountsCompany] = useState<Company | null>(null);
   const [twoFactorCompany, setTwoFactorCompany] = useState<Company | null>(null);
+  const [frameworkCompany, setFrameworkCompany] = useState<Company | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [creating, setCreating] = useState(false);
   // Logo choisi à la création (facultatif) : envoyé juste après la création.
@@ -348,6 +351,15 @@ export default function CompaniesPage() {
                           <ShieldOutlinedIcon fontSize="small" />
                         </IconButton>
                       </Tooltip>
+                      <Tooltip title={t("feedback360.admin.tooltip")}>
+                        <IconButton
+                          size="small"
+                          color={c.feedback360_framework === "sunu" ? "primary" : "default"}
+                          onClick={() => setFrameworkCompany(c)}
+                        >
+                          <ThreeSixtyOutlinedIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
                       <Tooltip title={t("displayScope.tooltip")}>
                         <IconButton size="small" onClick={() => navigate(`/companies/${c.id}/display`)}>
                           <VisibilityOutlinedIcon fontSize="small" />
@@ -586,6 +598,16 @@ export default function CompaniesPage() {
         onClose={() => setAccountsCompany(null)}
         onDone={(message) => {
           setAccountsCompany(null);
+          setActionMessage(message);
+          load();
+        }}
+      />
+
+      <CompanyFeedbackFrameworkDialog
+        company={frameworkCompany}
+        onClose={() => setFrameworkCompany(null)}
+        onDone={(message) => {
+          setFrameworkCompany(null);
           setActionMessage(message);
           load();
         }}

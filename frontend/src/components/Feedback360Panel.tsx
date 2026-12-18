@@ -53,7 +53,7 @@ function ScoreChip({ value }: { value: number | null | undefined }) {
   );
 }
 
-/** 360° Feedback : questionnaire en 42 comportements (référentiel servi par
+/** 360° Feedback : questionnaire du référentiel de l'entreprise (servi par
  * l'API), avis reçus agrégés par catégorie d'observateurs et rapport PDF. */
 export default function Feedback360Panel() {
   const { t } = useTranslation();
@@ -287,7 +287,7 @@ export default function Feedback360Panel() {
   return (
     <Stack spacing={2.5}>
       <Typography variant="body2" color="text.secondary">
-        {t("feedback360.feedbackSubtitle")}
+        {t(framework?.key === "sunu" ? "feedback360.sunuSubtitle" : "feedback360.feedbackSubtitle", { count: framework?.count ?? 42 })}
       </Typography>
       {loadError && <Alert severity="error">{t("feedback360.loadFailed")}</Alert>}
       <TextField select size="small" label={t("feedback360.campaign")} value={campaignId} onChange={(e) => setCampaignId(Number(e.target.value))} sx={{ width: 280 }}>

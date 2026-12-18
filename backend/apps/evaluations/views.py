@@ -25,6 +25,7 @@ from apps.core.scoping import managed_department_ids, readable_department_ids, v
 
 from . import feedback360_framework
 from .feedback360_report import build_feedback_report, feedback_report_filename
+from .feedback360_sunu_report import build_sunu_report
 from .feedforward_report import ReportError, build_global_report, build_individual_report, generate_archive, report_filename
 from .models import (
     Feedback360,
@@ -604,7 +605,9 @@ class Feedback360ViewSet(viewsets.ModelViewSet):
                 ],
                 "round2": own.answers if own else None,
             })
-        return Response({"subject": subject.id, "subject_name": subject.get_full_name(), "groups": feedback_groups(rows, self.MIN_GROUP)})
+        framework = feedback360_framework.for_company(user.company)
+        return Response({"subject": subject.id, "subject_name": subject.get_full_name(), "framework": framework.key,
+                         "groups": feedback_groups(rows, self.MIN_GROUP, framework)})
 
     def _readable_subject(self, request):
         """La personne dont on lit les avis reçus : soi, ou pour le dirigeant
@@ -626,7 +629,7 @@ class Feedback360ViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=["get"], url_path="framework")
     def framework(self, request):
         """Le questionnaire du 360° Feedback : familles, comportements, échelle, questions ouvertes."""
-        return Response(feedback360_framework.as_json())
+        return Response(feedback360_framework.for_company(request.user.company).as_json())
 
     @action(detail=False, methods=["get"], url_path="feedback-report")
     def feedback_report(self, request):
@@ -638,6 +641,7 @@ class Feedback360ViewSet(viewsets.ModelViewSet):
             raise ValidationError({"campaign": "Choisissez une campagne de votre entreprise."})
         subject = self._readable_subject(request)
         rows = list(Feedback360.objects.filter(subject=subject, campaign=campaign, kind=Feedback360.Kind.FEEDBACK))
+        framework = feedback360_framework.for_company(user.company)
         try:
             # Campagnes précédentes de l'entreprise (les quatre dernières), pour la page « Évolution ».
             history = []
@@ -645,8 +649,11 @@ class Feedback360ViewSet(viewsets.ModelViewSet):
             for past in reversed(list(previous)):
                 past_rows = list(Feedback360.objects.filter(subject=subject, campaign=past, kind=Feedback360.Kind.FEEDBACK))
                 if past_rows:
-                    history.append((past.name, feedback_groups(past_rows, self.MIN_GROUP)))
-            pdf = build_feedback_report(user.company, campaign, subject, feedback_groups(rows, self.MIN_GROUP), history)
+                    past_groups = feedback_groups(past_rows, self.MIN_GROUP, framework)
+                    if past_groups:
+                        history.append((past.name, past_groups))
+            build = build_sunu_report if framework.key == feedback360_framework.SUNU_KEY else build_feedback_report
+            pdf = build(user.company, campaign, subject, feedback_groups(rows, self.MIN_GROUP, framework), history)
         except ReportError as error:
             raise ValidationError({"detail": str(error)})
         filename = feedback_report_filename(user.company, campaign, subject)
@@ -660,11 +667,12 @@ class Feedback360ViewSet(viewsets.ModelViewSet):
 RELATION_ORDER = [Feedback360.Relation.SELF, Feedback360.Relation.REPORT, Feedback360.Relation.PEER, Feedback360.Relation.MANAGER]
 
 
-def feedback_groups(rows, min_group):
+def feedback_groups(rows, min_group, framework=feedback360_framework.STANDARD):
     """Avis 360° Feedback agrégés par relation. Pairs et collaborateurs directs
     ne sont publiés qu'à partir de `min_group` avis : en dessous, seul leur
-    effectif est dit. Les avis d'avant le référentiel actuel sont ignorés."""
-    rows = [r for r in rows if feedback360_framework.is_current(r)]
+    effectif est dit. Seuls les avis saisis avec `framework` (le référentiel
+    de l'entreprise) sont pris en compte."""
+    rows = [r for r in rows if framework.owns(r)]
     groups = []
     for rel in RELATION_ORDER:
         rs = [r for r in rows if r.relation == rel]
@@ -673,7 +681,7 @@ def feedback_groups(rows, min_group):
         published = rel in (Feedback360.Relation.SELF, Feedback360.Relation.MANAGER) or len(rs) >= min_group
         group = {"relation": rel, "count": len(rs), "published": published}
         if published:
-            group.update(feedback360_framework.aggregate(rs))
+            group.update(framework.aggregate(rs))
             group["comments"] = [
                 {"text_a": r.text_a, "text_b": r.text_b, "text_c": r.text_c}
                 for r in sorted(rs, key=lambda r: r.updated_at)

@@ -640,9 +640,9 @@ class Feedback360Serializer(serializers.ModelSerializer):
         texts = [attrs.get(k, getattr(self.instance, k, "")) or "" for k in ("text_a", "text_b", "text_c")]
         errors = {}
         if kind == Feedback360.Kind.FEEDBACK:
-            # Référentiel en 42 comportements (feedback360_framework) : les
-            # notes sont dans `answers`, `scores` n'est plus utilisé.
-            cleaned, error = feedback360_framework.validate_answers(attrs.get("answers", getattr(self.instance, "answers", {})))
+            # Référentiel de l'entreprise (feedback360_framework) : les notes
+            # sont dans `answers`, `scores` n'est plus utilisé.
+            cleaned, error = feedback360_framework.for_company(user.company).validate_answers(attrs.get("answers", getattr(self.instance, "answers", {})))
             if error:
                 errors["answers"] = error
             else:

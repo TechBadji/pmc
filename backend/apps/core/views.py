@@ -363,7 +363,15 @@ class CompanyViewSet(viewsets.ModelViewSet):
         previous_scope = serializer.instance.display_scope
         previous_criteria = serializer.instance.cohesion_criteria
         previous_branding = serializer.instance.branding
+        previous_framework = serializer.instance.feedback360_framework
         company = serializer.save()
+        if company.feedback360_framework != previous_framework:
+            log_event(
+                self.request.user,
+                "company.feedback360_framework_changed",
+                f"a choisi le référentiel « {company.get_feedback360_framework_display()} » pour le 360° Feedback de « {company.name} ».",
+                company=company,
+            )
         if company.branding != previous_branding:
             log_event(self.request.user, "company.branding_changed", f"a modifié l'affichage du logo de « {company.name} ».", company=company)
         if company.cohesion_criteria != previous_criteria:
