@@ -423,75 +423,148 @@ def draw_image_in_box(c, image, x, y, box_w, box_h, align="left"):
     return dh
 
 
+def _wrap(c, text, font, size, width):
+    """Coupe `text` en lignes tenant dans `width`."""
+    lines, cur = [], ""
+    for word in text.split():
+        trial = (cur + " " + word).strip()
+        if cur and c.stringWidth(trial, font, size) > width:
+            lines.append(cur)
+            cur = word
+        else:
+            cur = trial
+    if cur:
+        lines.append(cur)
+    return lines
+
+
+def _motif(c, x, y, w, h, monogram):
+    """Motif géométrique du panneau, à la manière des couvertures des grands cabinets :
+    facettes translucides aux couleurs du logo, fines lignes de construction et
+    monogramme de la rubrique en filigrane, à droite du panneau."""
+    c.saveState()
+    path = c.beginPath()
+    path.rect(x, y, w, h)
+    c.clipPath(path, stroke=0, fill=0)
+    ox = x + w * 0.52
+    # Facettes nettes, sans chevauchement terne : une grande facette sarcelle, une bande bleue, un fil magenta, une pointe orange.
+    facets = [
+        ([(ox + w * 0.16, y), (x + w, y), (x + w, y + h * 0.58)], TEAL, 0.9),
+        ([(ox + w * 0.06, y + h), (ox + w * 0.24, y + h), (x + w, y + h * 0.12), (x + w, y + h * 0.30)], BLUE, 0.55),
+        ([(ox + w * 0.30, y + h), (ox + w * 0.33, y + h), (x + w, y + h * 0.40), (x + w, y + h * 0.44)], MAGENTA, 0.9),
+        ([(x + w - w * 0.10, y + h), (x + w, y + h), (x + w, y + h * 0.84)], ORANGE, 0.9),
+    ]
+    for pts, col, a in facets:
+        _polygon(c, pts, col, a)
+    # Lignes de construction : un faisceau fin qui part du coin bas droit.
+    c.setStrokeColor(WHITE)
+    c.setStrokeAlpha(0.14)
+    c.setLineWidth(0.5)
+    for k in range(14):
+        t = k / 13
+        c.line(x + w, y, ox - w * 0.05 + t * w * 0.5, y + h)
+    c.setStrokeAlpha(1)
+    if monogram:
+        c.setFont("OpenSans-Bold", 120)
+        c.setStrokeColor(WHITE)
+        c.setStrokeAlpha(0.35)
+        c.setLineWidth(0.8)
+        tx = c.beginText()
+        tx.setTextRenderMode(1)  # contour seul : filigrane
+        tx.setFont("OpenSans-Bold", 120 if len(monogram) <= 4 else 80)
+        tw = c.stringWidth(monogram, "OpenSans-Bold", 120 if len(monogram) <= 4 else 80)
+        tx.setTextOrigin(x + w - tw - 10 * mm, y + h - 48 * mm)
+        tx.textOut(monogram)
+        c.drawText(tx)
+    c.restoreState()
+
+
 def draw_cover(c, page_w, page_h, info):
-    """Page de garde complète : logo, sur-titre, illustration, titre, sous-titre,
-    informations du document, pied de page. `info` : label, kicker, title,
-    subtitle, emphasis (facultatif), meta [(libellé, valeur)], classification."""
+    """Page de garde, à la manière des grands cabinets d'audit et de conseil : bandeau blanc
+    des logos, grand panneau bleu nuit à motif géométrique portant le titre, puis les
+    informations du document en colonnes à filets fins. `info` : label, kicker, eyebrow,
+    title, subtitle, emphasis (facultatif), meta [(libellé, valeur)], classification, screen."""
     margin = 20 * mm
     c.saveState()
-    # en-tête : logo à gauche, sur-titre à droite
-    logo_w = 54 * mm
-    draw_logo(c, margin - 1.5 * mm, page_h - 15 * mm - logo_size(logo_w), logo_w)
-    # Logo de l'entreprise en haut à droite : le libellé et le sur-titre
-    # descendent alors sous lui, toujours au-dessus de l'illustration.
-    shift = 0
+    # Bandeau des logos
+    logo_w = 46 * mm
+    draw_logo(c, margin - 1.5 * mm, page_h - 12 * mm - logo_size(logo_w), logo_w)
     if info.get("company_logo") is not None:
-        draw_image_in_box(c, info["company_logo"], page_w - margin - 52 * mm, page_h - 23 * mm, 52 * mm, 14 * mm, align="right")
-        shift = 8 * mm
-    _spaced(c, page_w - margin, page_h - 24 * mm - shift, info["label"], "OpenSans-SemiBold", 8, BLUE, 1.1, align="right")
-    _spaced(c, page_w - margin, page_h - 29 * mm - shift, info["kicker"], "OpenSans", 7.2, GREY, 0.9, align="right")
+        draw_image_in_box(c, info["company_logo"], page_w - margin - 50 * mm, page_h - 26 * mm, 50 * mm, 14 * mm, align="right")
+    else:
+        _spaced(c, page_w - margin, page_h - 20 * mm, info["label"], "OpenSans-SemiBold", 8, NAVY, 1.1, align="right")
 
-    # illustration
-    card_x, card_w, card_h = 14 * mm, page_w - 28 * mm, 122 * mm
-    card_y = page_h - 47 * mm - card_h
-    office_scene(c, card_x, card_y, card_w, card_h, info.get("screen", "360°"))
+    # Panneau principal, à fond perdu
+    top = page_h - 36 * mm
+    bottom_p = 92 * mm
+    ph = top - bottom_p
+    _fill(c, NAVY)
+    c.rect(0, bottom_p, page_w, ph, stroke=0, fill=1)
+    _motif(c, 0, bottom_p, page_w, ph, info.get("screen", ""))
+    # Liseré de couleur en pied de panneau (les quatre couleurs du logo)
+    seg = page_w / 4
+    for k, col in enumerate((ORANGE, BLUE, MAGENTA, TEAL)):
+        _fill(c, col)
+        c.rect(k * seg, bottom_p - 1.6 * mm, seg, 1.6 * mm, stroke=0, fill=1)
 
-    # bloc de titre, centré dans l'espace entre l'illustration et le pied de page
-    col_w = (page_w - 2 * margin) / 2
-    rows = (len(info["meta"]) + 1) // 2
-    block = (rows - 1) * 11.5 * mm + 4.6 * mm + 11 * mm + 7.5 * mm + (8.5 * mm if info.get("emphasis") else 0) + 11.5 * mm + 14 * mm + 3 * mm
-    bottom = 22 * mm
-    base = bottom + max(0, (card_y - bottom - block) * 0.5)
-    y = base + 4.6 * mm + (rows - 1) * 11.5 * mm  # première ligne d'informations
+    # Titre dans le panneau, ancré en bas à gauche
+    text_w = page_w * 0.58
+    y = bottom_p + 16 * mm
+    c.setFillColor(colors.HexColor("#C9D4E5"))
+    sub = _wrap(c, info["subtitle"], "OpenSans", 11, text_w)
+    for line in reversed(sub[:3]):
+        c.setFont("OpenSans", 11)
+        c.drawString(margin, y, line)
+        y += 5.6 * mm
+    if info.get("emphasis"):
+        y += 1.5 * mm
+        size = _fit(c, info["emphasis"], "OpenSans-SemiBold", 16, text_w)
+        c.setFont("OpenSans-SemiBold", size)
+        c.setFillColor(colors.HexColor("#8EC5EA"))
+        c.drawString(margin, y, info["emphasis"])
+        y += 8 * mm
+    y += 3 * mm
+    size = 32
+    lines = _wrap(c, info["title"], "OpenSans-Bold", size, text_w)
+    while len(lines) > 3 and size > 20:
+        size -= 2
+        lines = _wrap(c, info["title"], "OpenSans-Bold", size, text_w)
+    c.setFillColor(WHITE)
+    for line in reversed(lines):
+        c.setFont("OpenSans-Bold", size)
+        c.drawString(margin, y, line)
+        y += size * 1.12
+    y += 2 * mm
+    c.setStrokeColor(ORANGE)
+    c.setLineWidth(2.2)
+    c.line(margin, y, margin + 18 * mm, y)
+    y += 6 * mm
+    _spaced(c, margin, y, info["eyebrow"], "OpenSans-SemiBold", 8.5, colors.HexColor("#E6B98C"), 1.2)
+    _spaced(c, margin, top - 12 * mm, info["kicker"], "OpenSans", 7.2, colors.HexColor("#9FB0C8"), 0.9)
+
+    # Informations du document : deux colonnes, filet fin au-dessus de chaque ligne
+    col_w = (page_w - 2 * margin - 10 * mm) / 2
+    y = bottom_p - 14 * mm
     for i, (label, value) in enumerate(info["meta"]):
-        cx = margin + (i % 2) * col_w
-        cy = y - (i // 2) * 11.5 * mm
-        _spaced(c, cx, cy, label.upper(), "OpenSans-SemiBold", 6.6, GREY, 0.6)
-        c.setFont("OpenSans", 9.2)
-        c.setFillColor(INK)
+        cx = margin + (i % 2) * (col_w + 10 * mm)
+        cy = y - (i // 2) * 14 * mm
+        c.setStrokeColor(colors.HexColor("#D5DBE4"))
+        c.setLineWidth(0.5)
+        c.line(cx, cy + 4 * mm, cx + col_w, cy + 4 * mm)
+        _spaced(c, cx, cy, label.upper(), "OpenSans-SemiBold", 6.4, GREY, 0.6)
+        c.setFont("OpenSans-SemiBold", 9.6)
+        c.setFillColor(NAVY)
         text = value
-        while c.stringWidth(text, "OpenSans", 9.2) > col_w - 6 * mm and len(text) > 4:
+        while c.stringWidth(text, "OpenSans-SemiBold", 9.6) > col_w - 2 * mm and len(text) > 4:
             text = text[:-2]
         if text != value:
             text = text.rstrip() + "…"
-        c.drawString(cx, cy - 4.6 * mm, text)
-    y += 11 * mm
-    c.setStrokeColor(MAGENTA)
-    c.setLineWidth(1.8)
-    c.line(margin, y, margin + 30 * mm, y)
-    y += 7.5 * mm
-    c.setFont("OpenSans", 12)
-    c.setFillColor(INK)
-    c.drawString(margin, y, info["subtitle"])
-    if info.get("emphasis"):
-        y += 8.5 * mm
-        size = _fit(c, info["emphasis"], "OpenSans-SemiBold", 18, page_w - 2 * margin)
-        c.setFont("OpenSans-SemiBold", size)
-        c.setFillColor(BLUE)
-        c.drawString(margin, y, info["emphasis"])
-    y += 11.5 * mm
-    size = _fit(c, info["title"], "OpenSans-Bold", 34, page_w - 2 * margin)
-    c.setFont("OpenSans-Bold", size)
-    c.setFillColor(NAVY)
-    c.drawString(margin, y, info["title"])
-    y += 14 * mm
-    _spaced(c, margin, y, info["eyebrow"], "OpenSans-SemiBold", 8.5, MAGENTA, 1.2)
+        c.drawString(cx, cy - 5 * mm, text)
 
-    # pied de page
-    c.setStrokeColor(colors.HexColor("#D9DEE5"))
-    c.setLineWidth(0.6)
+    # Pied de page
+    c.setStrokeColor(NAVY)
+    c.setLineWidth(0.8)
     c.line(margin, 18 * mm, page_w - margin, 18 * mm)
-    _spaced(c, margin, 12.5 * mm, "RECONNAISSANCE · DÉVELOPPEMENT · ENGAGEMENT · COHÉSION", "OpenSans-SemiBold", 6.6, GREY, 0.7)
+    _spaced(c, margin, 12.5 * mm, "RECONNAISSANCE · DÉVELOPPEMENT · ENGAGEMENT · COHÉSION", "OpenSans-SemiBold", 6.4, GREY, 0.7)
     _spaced(c, page_w - margin, 12.5 * mm, info["classification"], "OpenSans-Bold", 6.8, colors.HexColor("#B23F3F"), 0.8, align="right")
     c.restoreState()
-
