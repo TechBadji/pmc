@@ -349,6 +349,43 @@ function PhotoDot({ cx, cy, payload, dimmed, onSelect }: any) {
   );
 }
 
+/** Point de départ d'une trajectoire (campagne la plus ancienne) : un simple
+ * point à la couleur du palier, avec la performance au-dessus et les deux
+ * indices (Aptitudes · Attitudes) en dessous ; la vignette photo est gardée
+ * pour le point d'arrivée. */
+function StartDot({ cx, cy, payload, onSelect }: any) {
+  const { t } = useTranslation();
+  const p: Point = payload;
+  const color = performanceColors[p.rating];
+  const fmt = (v: number) => v.toFixed(1).replace(".", ",");
+  return (
+    <g
+      style={{ cursor: "pointer" }}
+      onClick={() => onSelect?.(p)}
+      tabIndex={0}
+      role="button"
+      aria-label={`${p.name} — ${p.campaignName} — ${t("dashboard.manager.altitude")} ${p.altitude}% — HSI ${fmt(p.hsi)} · SSI ${fmt(p.ssi)}`}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onSelect?.(p);
+        }
+      }}
+    >
+      <circle cx={cx} cy={cy} r={START_R + 1.5} fill={CHART_NEUTRALS.halo} />
+      <circle cx={cx} cy={cy} r={START_R} fill={color} />
+      <text x={cx} y={cy - START_R - 5} textAnchor="middle" fontSize={10} fontWeight={700} fill={color}
+        stroke={CHART_NEUTRALS.halo} strokeWidth={3} paintOrder="stroke">
+        {p.altitude}%
+      </text>
+      <text x={cx} y={cy + START_R + 11} textAnchor="middle" fontSize={9} fontWeight={600} fill={CHART_NEUTRALS.axisTitle}
+        stroke={CHART_NEUTRALS.halo} strokeWidth={3} paintOrder="stroke">
+        HSI {fmt(p.hsi)} · SSI {fmt(p.ssi)}
+      </text>
+    </g>
+  );
+}
+
 /** Recule chaque extrémité d'un segment le long de sa direction, du rayon du
  * point qu'elle touche — sans ça, la pointe de la flèche (dessinée au centre
  * exact du point d'arrivée) se retrouve entièrement cachée sous le cercle
@@ -367,7 +404,9 @@ function shrinkLine(x1: number, y1: number, x2: number, y2: number, startR: numb
   };
 }
 
-const DOT_RADIUS = { full: 19, dimmed: 15 };
+const START_R = 6;
+// Rayons réels des extrémités : vignette photo d'arrivée (PhotoDot, 28) et point de départ (StartDot).
+const DOT_RADIUS = { full: 28, dimmed: START_R };
 // Écart entre la pointe d'une flèche et la vignette qu'elle vise. À 3 px, la
 // pointe affleurait le halo (rayon + 1,5) et paraissait toucher la photo ; 8 px
 // laissent la flèche s'arrêter visiblement avant, comme sur le tracé du
@@ -401,8 +440,9 @@ function MatrixConnectors({ xAxisMap, yAxisMap, currentPoints, comparePoints }: 
         const prevIsOlder = prev.campaignStartDate <= cp.campaignStartDate;
         const older = prevIsOlder ? prev : cp;
         const newer = prevIsOlder ? cp : prev;
-        const olderR = prevIsOlder ? DOT_RADIUS.dimmed : DOT_RADIUS.full;
-        const newerR = prevIsOlder ? DOT_RADIUS.full : DOT_RADIUS.dimmed;
+        // Départ (le plus ancien) en simple point, arrivée en vignette photo.
+        const olderR = DOT_RADIUS.dimmed;
+        const newerR = DOT_RADIUS.full;
         if (xAxis.scale(older.x) === xAxis.scale(newer.x) && yAxis.scale(older.y) === yAxis.scale(newer.y)) return null;
         const { x1, y1, x2, y2 } = shrinkLine(
           xAxis.scale(older.x),
@@ -914,6 +954,12 @@ export default function ID3AMatrixPage() {
   // L'écartement anti-chevauchement ne s'applique qu'à la vue "période
   // simple, tout le monde" : dès qu'une comparaison ou une trajectoire est
   // affichée, les flèches doivent pointer vers la vraie position des points.
+  // Comparaison postérieure à la période affichée : le départ est la période affichée, l'arrivée la comparaison.
+  const compareIsLater = useMemo(() => {
+    const sel = campaignOptions.find((c) => c.id === selectedCampaignId);
+    const cmp = campaignOptions.find((c) => c.id === compareCampaignId);
+    return !!(sel && cmp && cmp.start_date > sel.start_date);
+  }, [campaignOptions, selectedCampaignId, compareCampaignId]);
   const showsArrows = comparePoints.length > 0 || personTrail.length > 1;
   const declutteredCurrentPoints = useMemo(
     () => (showsArrows ? currentPoints : declutterPoints(currentPoints)),
@@ -1273,7 +1319,7 @@ export default function ID3AMatrixPage() {
                   <Customized component={<MatrixTrail trail={personTrail} />} />
                   <Scatter
                     data={personTrail.slice(0, -1)}
-                    shape={<PhotoDot dimmed onSelect={handlePointClick} />}
+                    shape={<StartDot onSelect={handlePointClick} />}
                     isAnimationActive={false}
                     onClick={handlePointClick}
                   />
@@ -1293,14 +1339,14 @@ export default function ID3AMatrixPage() {
                   )}
                   {comparePoints.length > 0 && (
                     <Scatter
-                      data={comparePoints}
-                      shape={<PhotoDot dimmed onSelect={handlePointClick} />}
+                      data={compareIsLater ? currentPoints : comparePoints}
+                      shape={<StartDot onSelect={handlePointClick} />}
                       isAnimationActive={false}
                       onClick={handlePointClick}
                     />
                   )}
                   <Scatter
-                    data={comparePoints.length > 0 ? currentPoints : declutteredCurrentPoints}
+                    data={comparePoints.length === 0 ? declutteredCurrentPoints : compareIsLater ? comparePoints : currentPoints}
                     shape={<PhotoDot onSelect={handlePointClick} />}
                     isAnimationActive={false}
                     onClick={handlePointClick}

@@ -330,16 +330,16 @@ class QuadrantChart(Flowable):
         c.drawCentredString(0, 0, "APTITUDES — HSI (Hard Skills)")
         c.restoreState()
         at = lambda ssi, hsi: (X(ssi), Y(hsi))
-        R, r_old = self.photo, self.photo * 0.78
+        R, r_old = self.photo, 1.6 * mm
         # Positions de comparaison (estompées) sous les flèches, comme sur la plateforme.
         olds = [t[4] for t in self.trails if len(t) > 4]
-        for o_ssi, o_hsi, _alt, col, user in olds:
+        # Point de départ : un simple point à la couleur du palier (la vignette photo reste à l'arrivée).
+        for o_ssi, o_hsi, _alt, col, _user in olds:
             ox, oy = at(o_ssi, o_hsi)
-            draw_photo(c, user, ox, oy, r_old, ring=col, ring_width=1.0, label=initials(user))
-            c.saveState()
-            c.setFillColor(colors.Color(1, 1, 1, alpha=0.5))
-            c.circle(ox, oy, r_old + 0.6, stroke=0, fill=1)
-            c.restoreState()
+            c.setFillColor(colors.white)
+            c.circle(ox, oy, r_old + 0.5, stroke=0, fill=1)
+            c.setFillColor(col)
+            c.circle(ox, oy, r_old, stroke=0, fill=1)
         for t in self.trails:
             a_ssi, a_hsi, z_ssi, z_hsi = t[:4]
             (ax, ay), (zx, zy) = at(a_ssi, a_hsi), at(z_ssi, z_hsi)
@@ -383,13 +383,17 @@ class QuadrantChart(Flowable):
         for o_ssi, o_hsi, alt, col, _user in olds:
             ox, oy = at(o_ssi, o_hsi)
             taken.append((ox - r_old, oy - r_old, ox + r_old, oy + r_old))
-            labels.append((ox, oy, r_old, f"{fmt_num(alt, 1)} %", col, 0.55))
+            labels.append((ox, oy, r_old, f"{fmt_num(alt, 1)} %", col, 0.99))
+            labels.append((ox, oy, r_old, f"HSI {fmt_num(o_hsi, 1)} · SSI {fmt_num(o_ssi, 1)}", GREY, 0.98))
         # Pourcentage au-dessus de la vignette (en dessous, ou à côté, s'il chevauche autre chose).
         for x, y, rad, txt, col, alpha in labels:
-            size = 7 if alpha == 1.0 else 6.2
+            size = 7 if alpha == 1.0 else 6.4 if alpha == 0.99 else 5.6
             from reportlab.pdfbase.pdfmetrics import stringWidth
             w = stringWidth(txt, F_BOLD, size)
-            for lx, ly in [(x - w / 2, y + rad + 0.8 * mm), (x - w / 2, y - rad - 0.8 * mm - size), (x + rad + 0.8 * mm, y - size / 2), (x - rad - 0.8 * mm - w, y - size / 2)]:
+            spots = [(x - w / 2, y + rad + 0.8 * mm), (x - w / 2, y - rad - 0.8 * mm - size), (x + rad + 0.8 * mm, y - size / 2), (x - rad - 0.8 * mm - w, y - size / 2)]
+            if alpha == 0.98:
+                spots = [spots[1], spots[2], spots[3], spots[0]]
+            for lx, ly in spots:
                 rect = (lx, ly - 0.5, lx + w, ly + size)
                 if all(rect[2] < o[0] or rect[0] > o[2] or rect[3] < o[1] or rect[1] > o[3] for o in taken):
                     break
@@ -399,7 +403,7 @@ class QuadrantChart(Flowable):
             taken.append(rect)
             c.saveState()
             c.setFont(F_BOLD, size)
-            c.setFillColor(colors.Color(col.red, col.green, col.blue, alpha=alpha))
+            c.setFillColor(col)
             c.drawString(lx, ly, txt)
             c.restoreState()
 
@@ -591,16 +595,20 @@ def build_id3a_report(company, campaign, team, prepared_for):
             p = prev.get(r["user"].id)
             if p:
                 # (ssi, hsi) de départ et d'arrivée, puis la position de comparaison : (ssi, hsi, %, couleur, personne).
-                trails.append(((r["ssi"], r["hsi"], p[1], p[0]) if later else (p[1], p[0], r["ssi"], r["hsi"]))
-                              + ((p[1], p[0], p[2], RATING_COLOR.get(p[3], GREY), r["user"]),))
+                if later:  # comparaison postérieure : départ = campagne affichée (point), arrivée = comparaison (vignette)
+                    trails.append((r["ssi"], r["hsi"], p[1], p[0], (r["ssi"], r["hsi"], r["alt"], RATING_COLOR.get(r["rating"], GREY), r["user"])))
+                    points = [pt for pt in points if pt[4] is not r["user"]]
+                    points.append((initials(r["user"]), p[1], p[0], RATING_COLOR.get(p[3], GREY), r["user"], p[2]))
+                else:
+                    trails.append((p[1], p[0], r["ssi"], r["hsi"], (p[1], p[0], p[2], RATING_COLOR.get(p[3], GREY), r["user"])))
     note = ("vignette = photo de la personne (initiales à défaut), cercle et pourcentage = performance et son palier ; "
-            "vignette estompée = position de la campagne de comparaison, avec sa performance ; pointillés bleus = niveau moyen (3), frontière "
+            "point = position de départ (campagne la plus ancienne), avec sa performance au-dessus et ses indices HSI · SSI ; pointillés bleus = niveau moyen (3), frontière "
             "des quadrants ; pointillés verts = niveau élevé (4) ; axes cadrés de l'indice le plus faible au plus élevé, comme sur la plateforme ; "
             "chacun en grand au trombinoscope ci-dessous")
     if trails:
         first, last = (campaign.name, prev_camp.name) if later else (prev_camp.name, campaign.name)
         note += (f" ; flèche pointillée = trajectoire de « {first} » vers « {last} » ({len(trails)} personne(s) évaluée(s) sur les deux campagnes)"
-                 + (" — la vignette marque « " + campaign.name + " », la campagne du rapport" if later else ""))
+                 + (" — le point marque « " + campaign.name + " », la campagne du rapport, la vignette « " + prev_camp.name + " »" if later else ""))
     b.figure_block("Matrice ID-3A — Aptitudes × Attitudes" + (f", comparée à « {prev_camp.name} »" if trails else ""),
                    QuadrantChart(points, size=158 * mm, photo=6.4 * mm, trails=trails), note=note)
     b.h1("Trombinoscope par quadrant", "Chaque personne de la sélection : ses indices HSI et SSI, puis son Altitude")
