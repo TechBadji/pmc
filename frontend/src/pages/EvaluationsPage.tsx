@@ -433,7 +433,7 @@ export default function EvaluationsPage() {
 
       {view === "managerial" && <ManagerialSelfAssessmentPanel />}
       {view === "monkey" && <MonkeyManagementPanel />}
-      {view === "feedback" && <Feedback360Panel kind="FEEDBACK" />}
+      {view === "feedback" && <Feedback360Panel />}
       {view === "forward" && <FeedforwardPanel />}
 
       {view === "id3a" && loadError && (

@@ -2,7 +2,7 @@
   "feedback360": {
     "feedbackTitle": "360° Feedback",
     "forwardTitle": "360° Feedforward",
-    "feedbackSubtitle": "Looking back: your manager, direct reports and peers rate your skills for the campaign. Answers stay anonymous.",
+    "feedbackSubtitle": "A look back at the last six months: you assess yourself, then your manager, peers and reports describe what they observe across 42 behaviours. Peer and report feedback stays anonymous.",
     "forwardSubtitle": "Looking ahead: what you are advised to start, stop and continue. Answers stay anonymous.",
     "campaign": "Campaign",
     "tabReceived": "Feedback received",
@@ -12,7 +12,7 @@
     "relation": {
       "SELF": "Self-assessment",
       "MANAGER": "Manager",
-      "REPORT": "Direct reports",
+      "REPORT": "Reports",
       "PEER": "Peers"
     },
     "count": "{{n}} answer(s)",
@@ -20,33 +20,39 @@
     "noneReceived": "No feedback received for this campaign.",
     "comments": "Comments",
     "competency": "Skill",
-    "competencies": [
-      "Communication",
-      "Collaboration and team spirit",
-      "Reliability and quality of work",
-      "Initiative and autonomy",
-      "Leadership and influence",
-      "Results orientation"
-    ],
-    "strengths": "Strengths",
-    "improvements": "Areas to improve",
+    "strengths": "Main strengths cited",
+    "improvements": "Areas for improvement cited",
     "start": "Start",
     "stop": "Stop",
     "continue": "Continue",
     "pickPerson": "Choose the person you are giving feedback on.",
-    "rate": "Rate each skill from 1 to 5",
     "save": "Save my feedback",
     "update": "Update my feedback",
-    "saved": "Your feedback is saved. It stays anonymous for the person concerned.",
-    "incomplete": "{{count}} skill(s) still have no rating: rate all 6 before saving.",
+    "saved": "Your feedback is saved. If it concerns a peer or your manager, it stays anonymous.",
     "closed": "This campaign is closed: feedback is read-only.",
     "loadFailed": "Feedback could not be loaded: reload the page.",
     "saveFailed": "The feedback could not be saved. Try again shortly.",
     "existing": "You already gave feedback to this person: it is open for editing.",
     "viewHint": "Anonymous input from your manager, direct reports and peers.",
-    "progress": "{{done}}/6 rated",
+    "progress": "{{done}}/{{total}} behaviours rated",
     "statusGiven": "Feedback already given",
     "statusNew": "New feedback",
-    "scale": "1 = Insufficient · 3 = Satisfactory · 5 = Excellent"
+    "incompleteStep": "Step “{{step}}” is not complete: finish it before saving.",
+    "stepOverall": "Overall performance",
+    "stepPicks": "Strengths & areas",
+    "stepComments": "Comments",
+    "notObserved": "N/O",
+    "pick": {
+      "strengths": "Pick their {{n}} main strengths",
+      "improvements": "Pick their {{n}} main areas for improvement"
+    },
+    "pickCount": "{{done}}/{{n}} picked · a behaviour cannot be both a strength and an area for improvement",
+    "previous": "Previous",
+    "next": "Next",
+    "report": "PDF report",
+    "reportBusy": "Generating…",
+    "reportFailed": "The report could not be generated. Please try again.",
+    "noComment": "No comment.",
+    "selfHint": "Self-assessment: answer candidly. The gap between your view and others' is one of the report's most useful insights."
   }
 }

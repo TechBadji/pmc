@@ -23,6 +23,8 @@ from apps.core.validators import require_same_company
 
 from apps.core.scoping import managed_department_ids, readable_department_ids, viewing_peer
 
+from . import feedback360_framework
+from .feedback360_report import build_feedback_report, feedback_report_filename
 from .feedforward_report import ReportError, build_global_report, build_individual_report, generate_archive, report_filename
 from .models import (
     Feedback360,
@@ -578,17 +580,7 @@ class Feedback360ViewSet(viewsets.ModelViewSet):
         kind = request.query_params.get("kind")
         if kind not in Feedback360.Kind.values:
             raise ValidationError({"kind": "Type d'avis inconnu."})
-        subject_id = request.query_params.get("subject") or user.id
-        subject = User.objects.filter(pk=subject_id, company_id=user.company_id).select_related("department").first()
-        if subject is None:
-            raise ValidationError({"subject": "Personne introuvable."})
-        if subject.id != user.id:
-            allowed = user.role == user.Role.COMPANY_ADMIN or (
-                user.role == user.Role.MANAGER
-                and (subject.manager_id == user.id or subject.department_id in managed_department_ids(user))
-            )
-            if not allowed:
-                raise PermissionDenied("Vous ne pouvez consulter que vos propres avis reçus.")
+        subject = self._readable_subject(request)
         rows = list(Feedback360.objects.filter(subject=subject, campaign=campaign, kind=kind).select_related("author"))
         if kind == Feedback360.Kind.FORWARD:
             # Seuls les avis saisis d'après le guide sont rendus : ceux d'avant
@@ -612,24 +604,76 @@ class Feedback360ViewSet(viewsets.ModelViewSet):
                 ],
                 "round2": own.answers if own else None,
             })
-        groups = []
-        for rel in Feedback360.Relation.values:
-            rs = [r for r in rows if r.relation == rel]
-            if not rs:
-                continue
-            published = rel in (Feedback360.Relation.SELF, Feedback360.Relation.MANAGER) or len(rs) >= self.MIN_GROUP
-            group = {"relation": rel, "count": len(rs), "published": published}
-            if published:
-                if kind == Feedback360.Kind.FEEDBACK:
-                    n = len(rs[0].scores) or 6
-                    group["averages"] = [round(sum(r.scores[i] for r in rs) / len(rs), 2) for i in range(n)]
-                group["comments"] = [
-                    {"text_a": r.text_a, "text_b": r.text_b, "text_c": r.text_c}
-                    for r in rs
-                    if r.text_a or r.text_b or r.text_c
-                ]
-            groups.append(group)
-        return Response({"subject": subject.id, "subject_name": subject.get_full_name(), "groups": groups})
+        return Response({"subject": subject.id, "subject_name": subject.get_full_name(), "groups": feedback_groups(rows, self.MIN_GROUP)})
+
+    def _readable_subject(self, request):
+        """La personne dont on lit les avis reçus : soi, ou pour le dirigeant
+        toute personne de l'entreprise, pour un manager les membres de ses équipes."""
+        user = request.user
+        subject_id = request.query_params.get("subject") or user.id
+        subject = User.objects.filter(pk=subject_id, company_id=user.company_id).select_related("department").first()
+        if subject is None:
+            raise ValidationError({"subject": "Personne introuvable."})
+        if subject.id != user.id:
+            allowed = user.role == user.Role.COMPANY_ADMIN or (
+                user.role == user.Role.MANAGER
+                and (subject.manager_id == user.id or subject.department_id in managed_department_ids(user))
+            )
+            if not allowed:
+                raise PermissionDenied("Vous ne pouvez consulter que vos propres avis reçus.")
+        return subject
+
+    @action(detail=False, methods=["get"], url_path="framework")
+    def framework(self, request):
+        """Le questionnaire du 360° Feedback : familles, comportements, échelle, questions ouvertes."""
+        return Response(feedback360_framework.as_json())
+
+    @action(detail=False, methods=["get"], url_path="feedback-report")
+    def feedback_report(self, request):
+        """Rapport PDF individuel du 360° Feedback : lisible par la personne
+        elle-même, son manager et le dirigeant (mêmes droits que `received`)."""
+        user = request.user
+        campaign = EvaluationCampaign.objects.filter(pk=request.query_params.get("campaign"), company_id=user.company_id).first()
+        if campaign is None:
+            raise ValidationError({"campaign": "Choisissez une campagne de votre entreprise."})
+        subject = self._readable_subject(request)
+        rows = list(Feedback360.objects.filter(subject=subject, campaign=campaign, kind=Feedback360.Kind.FEEDBACK))
+        try:
+            pdf = build_feedback_report(user.company, campaign, subject, feedback_groups(rows, self.MIN_GROUP))
+        except ReportError as error:
+            raise ValidationError({"detail": str(error)})
+        filename = feedback_report_filename(user.company, campaign, subject)
+        log_event(user, "feedback360.report", f"a généré le rapport 360° Feedback de {subject.get_full_name()} ({campaign.name}).", company=user.company)
+        response = HttpResponse(pdf, content_type="application/pdf")
+        response["Content-Disposition"] = f"attachment; filename=\"{filename}\"; filename*=UTF-8''{quote(filename)}"
+        response["Access-Control-Expose-Headers"] = "Content-Disposition"
+        return response
+
+
+RELATION_ORDER = [Feedback360.Relation.SELF, Feedback360.Relation.REPORT, Feedback360.Relation.PEER, Feedback360.Relation.MANAGER]
+
+
+def feedback_groups(rows, min_group):
+    """Avis 360° Feedback agrégés par relation. Pairs et collaborateurs directs
+    ne sont publiés qu'à partir de `min_group` avis : en dessous, seul leur
+    effectif est dit. Les avis d'avant le référentiel actuel sont ignorés."""
+    rows = [r for r in rows if feedback360_framework.is_current(r)]
+    groups = []
+    for rel in RELATION_ORDER:
+        rs = [r for r in rows if r.relation == rel]
+        if not rs:
+            continue
+        published = rel in (Feedback360.Relation.SELF, Feedback360.Relation.MANAGER) or len(rs) >= min_group
+        group = {"relation": rel, "count": len(rs), "published": published}
+        if published:
+            group.update(feedback360_framework.aggregate(rs))
+            group["comments"] = [
+                {"text_a": r.text_a, "text_b": r.text_b, "text_c": r.text_c}
+                for r in sorted(rs, key=lambda r: r.updated_at)
+                if r.text_a or r.text_b or r.text_c
+            ]
+        groups.append(group)
+    return groups
 
 
 class ReportArchiveViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.DestroyModelMixin, viewsets.GenericViewSet):

@@ -624,7 +624,7 @@ export interface Feedback360 {
   text_b: string;
   text_c: string;
   /** Réponses au guide ID-PMC Feedforward (kind FORWARD), par rubrique. */
-  answers: Record<string, string>;
+  answers: Record<string, any>;
   updated_at: string;
 }
 
@@ -649,8 +649,23 @@ export interface FeedbackGroup {
   relation: FeedbackRelation;
   count: number;
   published: boolean;
-  averages?: number[];
+  /** Moyennes (sans les « non observé ») ; null si toute la catégorie a répondu « non observé ». */
+  items?: Record<string, number | null>;
+  groups?: Record<string, number | null>;
+  overall?: number | null;
+  distribution?: number[];
+  strengths?: Record<string, number>;
+  improvements?: Record<string, number>;
   comments?: { text_a: string; text_b: string; text_c: string }[];
+}
+
+/** Référentiel du 360° Feedback (backend/apps/evaluations/feedback360_framework.py). */
+export interface FeedbackFramework {
+  scale: { value: number; label: string; hint: string }[];
+  picks: number;
+  overall: { key: string; label: string; question: string };
+  groups: { key: string; label: string; description: string; items: { key: string; label: string; question: string }[] }[];
+  questions: { key: string; label: string; hint: string }[];
 }
 
 /** Où le logo de l'entreprise apparaît (voir `backend/apps/core/branding.py`). */

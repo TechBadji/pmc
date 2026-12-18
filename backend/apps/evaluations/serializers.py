@@ -7,6 +7,7 @@ from apps.skills.models import SkillItem
 
 from apps.core.scoping import manages_user
 
+from . import feedback360_framework
 from .models import (
     ReportArchive,
     Feedback360,
@@ -593,7 +594,6 @@ class PerformanceObjectiveSerializer(DecimalCommaMixin, serializers.ModelSeriali
             recompute_evaluation_scores(line.evaluation)
 
 
-FEEDBACK_COMPETENCIES = 6
 FEEDBACK_TEXT_MAX = 1000
 # Guide ID-PMC Feedforward. Round 1 : ce qu'un collègue dit à la personne ;
 # Round 2 : ce que la personne retient et décide (elle en est l'auteur).
@@ -637,17 +637,17 @@ class Feedback360Serializer(serializers.ModelSerializer):
     def validate(self, attrs):
         user = self.context["request"].user
         kind = attrs.get("kind", getattr(self.instance, "kind", None))
-        scores = attrs.get("scores", getattr(self.instance, "scores", []))
         texts = [attrs.get(k, getattr(self.instance, k, "")) or "" for k in ("text_a", "text_b", "text_c")]
         errors = {}
         if kind == Feedback360.Kind.FEEDBACK:
-            if (
-                not isinstance(scores, list)
-                or len(scores) != FEEDBACK_COMPETENCIES
-                or not all(isinstance(v, int) and not isinstance(v, bool) and 1 <= v <= 5 for v in scores)
-            ):
-                errors["scores"] = f"Notez les {FEEDBACK_COMPETENCIES} compétences, chacune avec une note entière de 1 à 5."
-            attrs["answers"] = {}
+            # Référentiel en 42 comportements (feedback360_framework) : les
+            # notes sont dans `answers`, `scores` n'est plus utilisé.
+            cleaned, error = feedback360_framework.validate_answers(attrs.get("answers", getattr(self.instance, "answers", {})))
+            if error:
+                errors["answers"] = error
+            else:
+                attrs["answers"] = cleaned
+            attrs["scores"] = []
         else:
             attrs["scores"] = []
             subject = attrs.get("subject", getattr(self.instance, "subject", None))
