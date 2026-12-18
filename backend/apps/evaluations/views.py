@@ -639,7 +639,14 @@ class Feedback360ViewSet(viewsets.ModelViewSet):
         subject = self._readable_subject(request)
         rows = list(Feedback360.objects.filter(subject=subject, campaign=campaign, kind=Feedback360.Kind.FEEDBACK))
         try:
-            pdf = build_feedback_report(user.company, campaign, subject, feedback_groups(rows, self.MIN_GROUP))
+            # Campagnes précédentes de l'entreprise (les quatre dernières), pour la page « Évolution ».
+            history = []
+            previous = EvaluationCampaign.objects.filter(company_id=user.company_id, start_date__lt=campaign.start_date).order_by("-start_date")[:4]
+            for past in reversed(list(previous)):
+                past_rows = list(Feedback360.objects.filter(subject=subject, campaign=past, kind=Feedback360.Kind.FEEDBACK))
+                if past_rows:
+                    history.append((past.name, feedback_groups(past_rows, self.MIN_GROUP)))
+            pdf = build_feedback_report(user.company, campaign, subject, feedback_groups(rows, self.MIN_GROUP), history)
         except ReportError as error:
             raise ValidationError({"detail": str(error)})
         filename = feedback_report_filename(user.company, campaign, subject)
