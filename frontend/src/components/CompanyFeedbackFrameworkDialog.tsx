@@ -18,7 +18,7 @@ import type { Company } from "@/api/types";
 import InlineApiError from "@/components/feedback/InlineApiError";
 import { describeApiError, type ApiErrorInfo } from "@/utils/apiError";
 
-type FrameworkKey = "standard" | "sunu";
+type FrameworkKey = "v2" | "standard" | "sunu";
 
 interface Props {
   company: Company | null;
@@ -30,13 +30,13 @@ interface Props {
  *  (général, ou maison SUNU avec le rapport SUNU Attitude). */
 export default function CompanyFeedbackFrameworkDialog({ company, onClose, onDone }: Props) {
   const { t } = useTranslation();
-  const current: FrameworkKey = company?.feedback360_framework ?? "standard";
+  const current: FrameworkKey = company?.feedback360_framework ?? "v2";
   const [value, setValue] = useState<FrameworkKey>(current);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiErrorInfo | null>(null);
 
   useEffect(() => {
-    setValue(company?.feedback360_framework ?? "standard");
+    setValue(company?.feedback360_framework ?? "v2");
     setError(null);
   }, [company?.id, company?.feedback360_framework]);
 
@@ -67,7 +67,7 @@ export default function CompanyFeedbackFrameworkDialog({ company, onClose, onDon
             {t("feedback360.admin.intro")}
           </Typography>
           <RadioGroup value={value} onChange={(e) => setValue(e.target.value as FrameworkKey)}>
-            {(["standard", "sunu"] as const).map((key) => (
+            {(["v2", "standard", "sunu"] as const).map((key) => (
               <FormControlLabel
                 key={key}
                 value={key}

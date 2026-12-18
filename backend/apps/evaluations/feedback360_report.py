@@ -83,6 +83,31 @@ DEVELOPMENT = {
     "communication": ("Présenter régulièrement l'avancement de ses dossiers devant un public élargi.",
                       "Débriefing après chaque prise de parole importante avec un pair.",
                       "Formation à la prise de parole et à la communication assertive."),
+    # Référentiel général v2
+    "results": ("Prendre un objectif chiffré et le suivre chaque semaine avec ses clients internes.",
+                "Revue mensuelle des priorités et des engagements avec son manager.",
+                "Formation au pilotage par les résultats et à la relation client."),
+    "thinking": ("Instruire une décision importante avec données, options et risques, puis la présenter.",
+                 "Faire challenger ses analyses par un pair d'une autre direction.",
+                 "Formation à la prise de décision et à l'analyse de données."),
+    "adapt": ("Piloter l'adoption d'un nouvel outil (numérique, données ou IA) dans son équipe.",
+              "Demander après chaque dossier important un retour à deux interlocuteurs.",
+              "Parcours de formation au numérique et à l'IA ; atelier de gestion du stress."),
+    "collaborate": ("Conduire un chantier commun avec une autre direction, en binôme.",
+                    "Médiation ou co-développement sur un désaccord réel.",
+                    "Formation à la coopération, à l'inclusion et au travail hybride."),
+    "communicate": ("Présenter régulièrement l'avancement de ses dossiers et oser y dire ce qui coince.",
+                    "Débriefing après chaque prise de parole importante avec un pair.",
+                    "Formation au feedback et à la communication assertive."),
+    "integrity_v2": ("Tenir un registre de ses engagements et en rendre compte à l'équipe.",
+                     "Solliciter des retours réguliers sur sa posture et ses arbitrages.",
+                     "Module éthique professionnelle et prévention des biais."),
+    "manager": ("Mettre en place des entretiens individuels réguliers centrés sur le développement de chacun.",
+                "Coaching managérial ; co-développement entre managers.",
+                "Programme de développement managérial (délégation, feedback, sécurité psychologique)."),
+    "leader": ("Porter personnellement une transformation de bout en bout et en rendre compte.",
+               "Mentorat par un dirigeant expérimenté ; coaching de dirigeant.",
+               "Programme de leadership stratégique et de conduite du changement."),
 }
 
 
@@ -287,9 +312,10 @@ class StackedBars(Flowable):
 
     ROW = 9 * mm
 
-    def __init__(self, rows, label_w=36 * mm, width=CONTENT_W):
+    def __init__(self, rows, label_w=36 * mm, width=CONTENT_W, scale=None):
         super().__init__()
         self.rows, self.label_w, self.width = rows, label_w, width
+        self.scale = scale or fw.SCALE
         self.height = len(rows) * self.ROW + 11 * mm
 
     def wrap(self, *_a):
@@ -329,7 +355,7 @@ class StackedBars(Flowable):
             c.setFillColor(INK2)
             c.setFont(F_REG, 6.2)
             c.drawRightString(self.width, y - 1.6 * mm, "bien ou excellent")
-        _legend(c, self.label_w, 0.5 * mm, [(fw.SCALE[l][1], LEVEL_COLOR[l], "square") for l in (1, 2, 3, 4, 5, 0)], size=6.8)
+        _legend(c, self.label_w, 0.5 * mm, [(self.scale[l][1], LEVEL_COLOR[l], "square") for l in (1, 2, 3, 4, 5, 0)], size=6.8)
 
 
 class Quadrant(Flowable):
@@ -563,6 +589,48 @@ class Trend(Flowable):
             c.drawString(x + 3.5 * mm, y - 1 * mm, text)
 
 
+class DirectionBars(Flowable):
+    """Feedforward : pour chaque rubrique, part des observateurs qui demandent
+    d'en faire plus, de continuer ainsi ou d'en faire moins."""
+
+    ROW = 8 * mm
+    COLORS = {"more": colors.HexColor("#1757AC"), "keep": colors.HexColor("#9DB8D9"), "less": colors.HexColor("#C0392B")}
+    LABELS = {"more": "En faire plus", "keep": "Continuer ainsi", "less": "En faire moins"}
+
+    def __init__(self, rows, label_w=48 * mm, width=CONTENT_W):
+        super().__init__()
+        self.rows, self.label_w, self.width = rows, label_w, width
+        self.height = len(rows) * self.ROW + 11 * mm
+
+    def wrap(self, *_a):
+        return self.width, self.height
+
+    def draw(self):
+        c = self.canv
+        track = self.width - self.label_w - 4 * mm
+        for i, (label, counts) in enumerate(self.rows):
+            y = self.height - (i + 1) * self.ROW
+            c.setFillColor(INK)
+            c.setFont(F_REG, 7.6)
+            c.drawString(0, y + 2.6 * mm, _shorten(label, F_REG, 7.6, self.label_w - 2 * mm))
+            total = sum(counts.values())
+            x = self.label_w
+            if not total:
+                continue
+            for key in ("more", "keep", "less"):
+                w = track * counts.get(key, 0) / total
+                if w <= 0:
+                    continue
+                c.setFillColor(self.COLORS[key])
+                c.rect(x, y + 1 * mm, max(w - 0.6, 0.1), 5 * mm, stroke=0, fill=1)
+                if w > 9 * mm:
+                    c.setFillColor(colors.white if key != "keep" else INK)
+                    c.setFont(F_BOLD, 6.8)
+                    c.drawCentredString(x + w / 2, y + 2.7 * mm, f"{round(100 * counts.get(key, 0) / total)} %")
+                x += w
+        _legend(c, self.label_w, 0.5 * mm, [(self.LABELS[k], self.COLORS[k], "square") for k in ("more", "keep", "less")], size=6.8)
+
+
 class Radar(Flowable):
     """Radar d'une famille : un axe par comportement, un polygone par catégorie."""
 
@@ -652,7 +720,8 @@ def _make_builder(source, company):
         return Builder(source)
 
 
-def build_feedback_report(company, campaign, subject, groups, history=None):
+def build_feedback_report(company, campaign, subject, groups, history=None, framework=None):
+    F = framework or fw.STANDARD
     shown = [g for g in groups if g["published"]]
     others = [g for g in shown if g["relation"] != "SELF"]
     if not shown:
@@ -669,13 +738,13 @@ def build_feedback_report(company, campaign, subject, groups, history=None):
     s = b.s
     team = subject.department.name if subject.department_id else ""
     role = " · ".join(p for p in (subject.position, team) if p)
-    lab = lambda k: fw.GROUP_BY_KEY[k]["label"]
+    lab = lambda k: F.group_by_key[k]["label"]
 
     # --- Mesures ---
-    fam_others = {g["key"]: weighted(shown, lambda x, k=g["key"]: x["groups"][k]) for g in fw.GROUPS}
-    fam_self = {g["key"]: (self_g["groups"][g["key"]] if self_g else None) for g in fw.GROUPS}
-    item_others = {k: weighted(shown, lambda x, k=k: x["items"][k]) for k in fw.ITEM_KEYS}
-    item_self = {k: (self_g["items"][k] if self_g else None) for k in fw.ITEM_KEYS}
+    fam_others = {g["key"]: weighted(shown, lambda x, k=g["key"]: x["groups"][k]) for g in F.groups}
+    fam_self = {g["key"]: (self_g["groups"][g["key"]] if self_g else None) for g in F.groups}
+    item_others = {k: weighted(shown, lambda x, k=k: x["items"][k]) for k in F.item_keys}
+    item_self = {k: (self_g["items"][k] if self_g else None) for k in F.item_keys}
     overall_others = weighted(shown, lambda x: x["overall"])
     overall_self = self_g["overall"] if self_g else None
     index_others = weighted(shown, _family_index)
@@ -692,10 +761,10 @@ def build_feedback_report(company, campaign, subject, groups, history=None):
     score = {k: (5 - v) + 0.35 * cited_minus.get(k, 0) for k, v in rated}
     priorities, used = [], set()
     for k in sorted(score, key=lambda k: -score[k]):
-        if fw.ITEMS[k][0] in used:
+        if F.items[k][0] in used:
             continue
         priorities.append(k)
-        used.add(fw.ITEMS[k][0])
+        used.add(F.items[k][0])
         if len(priorities) == 3:
             break
     valued = [k for k in fam_others if fam_others[k] is not None]
@@ -710,7 +779,7 @@ def build_feedback_report(company, campaign, subject, groups, history=None):
         meta=[
             ("Observateurs", f"{n_obs} avis" + (" et une auto-évaluation" if self_g else "")),
             ("Période couverte", f"Du {fr_date(campaign.start_date)} au {fr_date(campaign.end_date)}"),
-            ("Référentiel", f"{len(fw.GROUPS)} familles, {len(fw.ITEM_KEYS)} comportements"),
+            ("Référentiel", f"{len(F.groups)} familles, {len(F.item_keys)} comportements"),
             ("Date d'édition", fr_date(today)),
         ],
         classification="CONFIDENTIEL · USAGE PERSONNEL ET MANAGÉRIAL", screen="360°",
@@ -720,8 +789,8 @@ def build_feedback_report(company, campaign, subject, groups, history=None):
     # --- À propos ---
     b.h1_plain("À propos de ce rapport")
     b.p(f"Ce rapport restitue le 360° Feedback de <b>{person}</b>. {first} s'est évalué(e), et son entourage professionnel — manager, pairs, "
-        f"collaborateurs — a décrit ce qu'il observe au quotidien sur <b>{len(fw.ITEM_KEYS)} comportements</b> regroupés en "
-        f"<b>{len(fw.GROUPS)} familles</b>. C'est un support d'échange et de développement, pas une évaluation de la performance.")
+        f"collaborateurs — a décrit ce qu'il observe au quotidien sur <b>{len(F.item_keys)} comportements</b> regroupés en "
+        f"<b>{len(F.groups)} familles</b>. C'est un support d'échange et de développement, pas une évaluation de la performance.")
     rows = []
     for r in ("SELF", "MANAGER", "PEER", "REPORT"):
         g = next((x for x in groups if x["relation"] == r), None)
@@ -750,15 +819,15 @@ def build_feedback_report(company, campaign, subject, groups, history=None):
     tiles.append((str(n_obs), "Observateurs, hors auto-évaluation"))
     b.kpis(tiles, color=OTHERS_C)
     pair = [("o", "Entourage", OTHERS_C, "dot")] + ([("s", "Auto-évaluation", SELF_C, "ring")] if self_g else [])
-    prof_rows = [(fw.OVERALL["label"], {"o": overall_others, "s": overall_self})]
-    prof_rows += [(g["label"], {"o": fam_others[g["key"]], "s": fam_self[g["key"]]}) for g in fw.GROUPS]
-    b.figure_block("Profil de compétences — entourage et auto-évaluation", DotPlot(prof_rows, pair, value_key="o", bold_rows=[fw.OVERALL["label"]]),
+    prof_rows = [(F.overall["label"], {"o": overall_others, "s": overall_self})]
+    prof_rows += [(g["label"], {"o": fam_others[g["key"]], "s": fam_self[g["key"]]}) for g in F.groups]
+    b.figure_block("Profil de compétences — entourage et auto-évaluation", DotPlot(prof_rows, pair, value_key="o", bold_rows=[F.overall["label"]]),
                    "moyennes hors « non observé » ; l'entourage regroupe manager, pairs et collaborateurs, pondérés par leur nombre d'avis")
     left = [para("FORCES À CAPITALISER", ParagraphStyle("t1", parent=s["box_title"], textColor=POS))] + [
-        para(f"<b>{safe(fw.label_of(k))}</b> — {fmt(v)}/5" + (f" · cité {cited_plus[k]} fois comme atout" if cited_plus.get(k) else ""), s["box_body"])
+        para(f"<b>{safe(F.label_of(k))}</b> — {fmt(v)}/5" + (f" · cité {cited_plus[k]} fois comme atout" if cited_plus.get(k) else ""), s["box_body"])
         for k, v in top_items]
     right = [para("PRIORITÉS DE DÉVELOPPEMENT", ParagraphStyle("t2", parent=s["box_title"], textColor=NEG))] + [
-        para(f"<b>{safe(fw.label_of(k))}</b> — {fmt(item_others[k])}/5" + (f" · cité {cited_minus[k]} fois comme axe" if cited_minus.get(k) else ""), s["box_body"])
+        para(f"<b>{safe(F.label_of(k))}</b> — {fmt(item_others[k])}/5" + (f" · cité {cited_minus[k]} fois comme axe" if cited_minus.get(k) else ""), s["box_body"])
         for k in priorities]
     duo = Table([[left, right]], colWidths=[CONTENT_W / 2 - 2 * mm, CONTENT_W / 2 - 2 * mm])
     duo.setStyle(TableStyle([
@@ -769,17 +838,20 @@ def build_feedback_report(company, campaign, subject, groups, history=None):
     ]))
     b.add(KeepTogether([duo]), Spacer(1, 8))
 
+    if F.v2:
+        _v2_section(b, F, shown, others, self_g, first)
+
     # --- 1. Profil ---
     b.h1("Profil de compétences",
          "Plus une case est bleue, plus le comportement est reconnu ; plus elle est rouge, plus il est à développer.")
     columns = [(RELATION_LABEL[g["relation"]], f"{g['count']} avis") for g in shown] + ([("Entourage", "moyenne")] if others else [])
-    heat_rows = [(fw.OVERALL["label"], [g["overall"] for g in shown] + ([overall_others] if others else []))]
-    heat_rows += [(g["label"], [x["groups"][g["key"]] for x in shown] + ([fam_others[g["key"]]] if others else [])) for g in fw.GROUPS]
+    heat_rows = [(F.overall["label"], [g["overall"] for g in shown] + ([overall_others] if others else []))]
+    heat_rows += [(g["label"], [x["groups"][g["key"]] for x in shown] + ([fam_others[g["key"]]] if others else [])) for g in F.groups]
     b.figure_block("Carte de chaleur — familles de compétences par catégorie d'observateurs", HeatGrid(heat_rows, columns))
     b.add(HeatScale(), Spacer(1, 8))
     b.figure_block("Répartition des notes par catégorie d'observateurs",
-                   StackedBars([(RELATION_LABEL[g["relation"]], g["count"], g["distribution"]) for g in shown]),
-                   "part de chaque niveau de l'échelle sur l'ensemble des comportements ; à droite, part des notes « bien » ou « excellent »")
+                   StackedBars([(RELATION_LABEL[g["relation"]], g["count"], g["distribution"]) for g in shown], scale=F.scale),
+                   "part de chaque niveau de l'échelle sur l'ensemble des comportements ; à droite, part des deux niveaux les plus élevés")
     if len(others) > 1:
         warm = max(others, key=lambda g: _family_index(g) or 0)
         b.p(f"Les <b>{RELATION_LABEL[warm['relation']].lower()}</b> portent le regard le plus favorable. Une différence marquée entre "
@@ -787,8 +859,8 @@ def build_feedback_report(company, campaign, subject, groups, history=None):
 
     # --- 2. Regards croisés ---
     if self_g and others:
-        pts = [(fw.label_of(k), item_self[k], item_others[k]) for k in fw.ITEM_KEYS if None not in (item_self[k], item_others[k])]
-        gaps = sorted([(k, item_self[k], item_others[k]) for k in fw.ITEM_KEYS
+        pts = [(F.label_of(k), item_self[k], item_others[k]) for k in F.item_keys if None not in (item_self[k], item_others[k])]
+        gaps = sorted([(k, item_self[k], item_others[k]) for k in F.item_keys
                        if None not in (item_self[k], item_others[k]) and abs(item_self[k] - item_others[k]) >= GAP],
                       key=lambda g: -abs(g[1] - g[2]))
         over = sum(1 for g in gaps if g[1] > g[2])
@@ -801,7 +873,7 @@ def build_feedback_report(company, campaign, subject, groups, history=None):
             b.figure_block("Matrice des perceptions — les comportements situés par l'auto-évaluation et l'entourage", Quadrant(pts),
                            "chaque point est un comportement ; les axes se croisent sur les moyennes de la personne ; les plus éloignés du centre sont nommés")
         if gaps:
-            rows = [(fw.label_of(k), {"o": o, "s": m}) for k, m, o in gaps[:12]]
+            rows = [(F.label_of(k), {"o": o, "s": m}) for k, m, o in gaps[:12]]
             b.figure_block("Écarts d'au moins un point entre l'auto-évaluation et l'entourage", DotPlot(rows, pair, value_key="o"),
                            "le trait gris mesure l'écart ; anneau à droite du point : possible surestimation ; à gauche : force sous-estimée")
 
@@ -818,7 +890,7 @@ def build_feedback_report(company, campaign, subject, groups, history=None):
         b.h1("Évolution", msg)
         b.figure_block("Indice global d'une campagne à l'autre", Trend(labels, series_o, series_s),
                        "moyenne des familles ; trait plein : entourage ; tirets : auto-évaluation")
-        fam_hist = [(g["label"], [weighted(gs, lambda x, k=g["key"]: x["groups"][k]) for _n, gs in hist] + [fam_others[g["key"]]]) for g in fw.GROUPS]
+        fam_hist = [(g["label"], [weighted(gs, lambda x, k=g["key"]: x["groups"][k]) for _n, gs in hist] + [fam_others[g["key"]]]) for g in F.groups]
         b.figure_block("Familles de compétences d'une campagne à l'autre — regard de l'entourage",
                        HeatGrid(fam_hist, [(l, "") for l in labels], bold_first=False))
         b.add(HeatScale())
@@ -826,12 +898,12 @@ def build_feedback_report(company, campaign, subject, groups, history=None):
     # --- 4. Analyse détaillée ---
     b.h1("Analyse détaillée par famille", f"Chaque famille, comportement par comportement : les appuis de {first} et ses marges de progrès.")
     rel_series = [(g["relation"], RELATION_LABEL[g["relation"]], RELATION_COLOR[g["relation"]], "ring" if g["relation"] == "SELF" else "dot") for g in shown]
-    for grp in fw.GROUPS:
+    for grp in F.groups:
         keys = [k for k, _l, _q in grp["items"]]
         b.h2(f"{grp['label']} — {fmt(fam_others[grp['key']])}/5", room=170 * mm)
         b.p(f"<i>{safe(grp['description'])}</i>")
-        b.add(Radar([fw.label_of(k) for k in keys], [(g["relation"], [g["items"][k] for k in keys]) for g in shown]), Spacer(1, 2))
-        rows = [(fw.label_of(k), {**{g["relation"]: g["items"][k] for g in shown}, "avg": item_others[k]}) for k in keys]
+        b.add(Radar([F.label_of(k) for k in keys], [(g["relation"], [g["items"][k] for k in keys]) for g in shown]), Spacer(1, 2))
+        rows = [(F.label_of(k), {**{g["relation"]: g["items"][k] for g in shown}, "avg": item_others[k]}) for k in keys]
         b.figure_block(f"{grp['label']} — notes par comportement et par catégorie d'observateurs", DotPlot(rows, rel_series, value_key="avg"))
 
     # --- 5. Atouts et axes ---
@@ -839,22 +911,22 @@ def build_feedback_report(company, campaign, subject, groups, history=None):
         tp = max(cited_plus.items(), key=lambda kv: kv[1], default=(None, 0))
         tm = max(cited_minus.items(), key=lambda kv: kv[1], default=(None, 0))
         msg = " ; ".join(x for x in (
-            f"atout le plus cité : <b>{safe(fw.label_of(tp[0]))}</b> ({tp[1]} fois)" if tp[0] else "",
-            f"axe d'amélioration le plus cité : <b>{safe(fw.label_of(tm[0]))}</b> ({tm[1]} fois)" if tm[0] else "") if x)
+            f"atout le plus cité : <b>{safe(F.label_of(tp[0]))}</b> ({tp[1]} fois)" if tp[0] else "",
+            f"axe d'amélioration le plus cité : <b>{safe(F.label_of(tm[0]))}</b> ({tm[1]} fois)" if tm[0] else "") if x)
         b.h1("Atouts et axes d'amélioration", msg[0].upper() + msg[1:] + ".")
         keys = sorted(set(cited_plus) | set(cited_minus), key=lambda k: -(cited_plus.get(k, 0) + cited_minus.get(k, 0)))[:16]
-        keys.sort(key=lambda k: (cited_minus.get(k, 0) - cited_plus.get(k, 0), fw.label_of(k)))
-        b.figure_block(f"Les {fw.PICKS} atouts et les {fw.PICKS} axes désignés par chaque observateur",
-                       DivergingBars([(fw.label_of(k), cited_plus.get(k, 0), cited_minus.get(k, 0)) for k in keys]),
+        keys.sort(key=lambda k: (cited_minus.get(k, 0) - cited_plus.get(k, 0), F.label_of(k)))
+        b.figure_block(f"Les {F.picks} atouts et les {F.picks} axes désignés par chaque observateur",
+                       DivergingBars([(F.label_of(k), cited_plus.get(k, 0), cited_minus.get(k, 0)) for k in keys]),
                        "comportements les plus cités par l'entourage, hors auto-évaluation")
         if self_g:
-            b.p(f"<b>Choix de {first}</b> — atouts : " + ", ".join(safe(fw.label_of(k)) for k in self_g["strengths"]) +
-                " ; axes : " + ", ".join(safe(fw.label_of(k)) for k in self_g["improvements"]) + ".", "small")
+            b.p(f"<b>Choix de {first}</b> — atouts : " + ", ".join(safe(F.label_of(k)) for k in self_g["strengths"]) +
+                " ; axes : " + ", ".join(safe(F.label_of(k)) for k in self_g["improvements"]) + ".", "small")
 
     # --- 6. Verbatims ---
     b.h1("Verbatims", "Les commentaires sont reproduits tels que rédigés ; leur ordre ne reflète pas leur importance.")
     any_text = False
-    for key, (title, _hint) in fw.QUESTIONS.items():
+    for key, (title, _hint) in F.questions.items():
         entries = [(g["relation"], c[key].strip()) for g in shown for c in g.get("comments", []) if (c.get(key) or "").strip()]
         if not entries:
             continue
@@ -869,16 +941,16 @@ def build_feedback_report(company, campaign, subject, groups, history=None):
     b.h1("Plan de développement", "Trois priorités, chacune déclinée selon le principe 70-20-10 : l'expérience, l'accompagnement, la formation.")
     plan_rows = []
     for k in priorities:
-        exp, coach, train = DEVELOPMENT[fw.ITEMS[k][0]]
+        exp, coach, train = DEVELOPMENT[F.items[k][0]]
         plan_rows.append([
-            para(f"<b>{safe(fw.label_of(k))}</b><br/><font color='#666666' size='7'>{safe(lab(fw.ITEMS[k][0]))} · {fmt(item_others[k])}/5</font>", s["cell"]),
+            para(f"<b>{safe(F.label_of(k))}</b><br/><font color='#666666' size='7'>{safe(lab(F.items[k][0]))} · {fmt(item_others[k])}/5</font>", s["cell"]),
             para(safe(exp), s["cell"]), para(safe(coach), s["cell"]), para(safe(train), s["cell"]),
         ])
     if plan_rows:
         b.table("Pistes d'action recommandées", ["Priorité", "70 % — en situation de travail", "20 % — avec les autres", "10 % — formation"],
                 plan_rows, [38 * mm] + [(CONTENT_W - 38 * mm) / 3] * 3, note="pistes indicatives, à adapter avec le manager")
     for i in range(1, 4):
-        title = fw.label_of(priorities[i - 1]) if i <= len(priorities) else f"Domaine {i}"
+        title = F.label_of(priorities[i - 1]) if i <= len(priorities) else f"Domaine {i}"
         zone = Table(
             [[para(f"<b>Priorité {i} — {safe(title)}</b>", ParagraphStyle("zt", parent=s["h3"], textColor=colors.white, spaceBefore=0, spaceAfter=0))],
              [para("<b>Objectif visé</b> (observable, daté)", s["small_grey"])], [""],
@@ -896,12 +968,12 @@ def build_feedback_report(company, campaign, subject, groups, history=None):
 
     # --- Annexe ---
     b.h1_plain("Annexe — méthodologie et référentiel")
-    b.p("<b>Échelle.</b> " + " · ".join(f"{'–' if v == 0 else v} = {l.lower()}" for v, l, _h in fw.SCALE) + ".")
+    b.p("<b>Échelle.</b> " + " · ".join(f"{'–' if v == 0 else v} = {l.lower()}" for v, l, _h in F.scale) + ".")
     b.p("<b>Calculs.</b> Pour chaque catégorie, la note d'un comportement est la moyenne des observateurs qui l'ont noté ; les réponses "
         "« non observé » sont exclues. La note d'une famille est la moyenne de ses comportements, l'indice global la moyenne des familles. "
         "L'« entourage » regroupe manager, pairs et collaborateurs, pondérés par leur nombre d'avis. Les avis des pairs et des collaborateurs "
         "ne sont présentés qu'à partir de deux réponses.")
-    for grp in fw.GROUPS:
+    for grp in F.groups:
         rows = [[para(f"<b>{safe(l)}</b>", s["cell"]), para(safe(q), s["cell"])] for _k, l, q in grp["items"]]
         b.table(grp["label"], ["Comportement", "Ce qui est observé"], rows, [48 * mm, CONTENT_W - 48 * mm])
 
@@ -913,6 +985,70 @@ def build_feedback_report(company, campaign, subject, groups, history=None):
         classification="CONFIDENTIEL",
         cover_info=cover_info,
     )
+
+
+def _v2_section(b, F, shown, others, self_g, first):
+    """Référentiel v2 : l'instantané (quatre questions sur ce que l'observateur
+    ferait), le feedforward par rubrique, l'accord entre observateurs et leur
+    connaissance de la personne."""
+    s = b.s
+    b.h1("Instantané et feedforward",
+         "Ce que l'entourage ferait, ce qu'il attend pour demain, et à quel point il est d'accord.")
+    snap_o = {k: weighted(others, lambda x, k=k: (x.get("snapshot") or {}).get(k)) for k, _l, _q in fw.SNAPSHOT}
+    snap_s = (self_g.get("snapshot") or {}) if self_g else {}
+    rows = [[para(f"<b>{safe(l)}</b><br/><font color='#666666' size='7'>{safe(q)}</font>", s["cell"]),
+             para(fmt(snap_o[k]), s["cell_center"]), para(fmt(snap_s.get(k)) if self_g else "–", s["cell_center"]),
+             para(level_word(snap_o[k]) if snap_o[k] is not None else "–", s["cell"])] for k, l, q in fw.SNAPSHOT]
+    b.table("Instantané — de 1 (pas du tout d'accord) à 5 (tout à fait d'accord)", ["Question", "Entourage", "Auto", "Lecture"], rows,
+            [CONTENT_W - 78 * mm, 22 * mm, 22 * mm, 34 * mm], align=["left", "center", "center", "left"],
+            note="la moyenne des quatre questions forme l'indice instantané ; « prêt pour plus » éclaire le potentiel dans la 9 Box")
+    ready = snap_o.get("ready")
+    if ready is not None:
+        b.p(f"<b>Potentiel.</b> L'entourage juge {first} " + (
+            "<b>prêt(e) à prendre plus de responsabilités dès maintenant</b>" if ready >= 4 else
+            "<b>en bonne voie</b> pour prendre plus de responsabilités" if ready >= 3.2 else
+            "<b>pas encore prêt(e)</b> à prendre plus de responsabilités") + f" ({fmt(ready)}/5).", "small")
+    counts = {}
+    for g in others:
+        for key, d in (g.get("directions") or {}).items():
+            agg = counts.setdefault(key, {"more": 0, "keep": 0, "less": 0})
+            for v, n in d.items():
+                agg[v] = agg.get(v, 0) + n
+    dir_rows = [(g["label"], counts.get(g["key"], {})) for g in F.groups if sum(counts.get(g["key"], {}).values())]
+    if dir_rows:
+        b.figure_block("Feedforward — ce que l'entourage attend pour demain, rubrique par rubrique", DirectionBars(dir_rows),
+                       "part des observateurs, hors auto-évaluation")
+        asks = sorted(dir_rows, key=lambda r: -(r[1].get("more", 0) / max(1, sum(r[1].values()))))
+        if asks:
+            b.p(f"<b>Demande la plus forte.</b> {safe(asks[0][0])} : {round(100 * asks[0][1].get('more', 0) / max(1, sum(asks[0][1].values())))} % "
+                "des observateurs souhaitent qu'elle ou il en fasse plus.", "small")
+    agree = []
+    for g in F.groups:
+        vals = [(x.get("spread") or {}).get(g["key"]) for x in others]
+        vals = [v for v in vals if v is not None]
+        if vals:
+            sd = round(sum(vals) / len(vals), 2)
+            word = "consensus" if sd < 0.5 else "avis nuancés" if sd < 0.9 else "avis partagés"
+            agree.append([para(f"<b>{safe(g['label'])}</b>", s["cell"]), para(fmt(sd), s["cell_center"]), para(word, s["cell"])])
+    if agree:
+        b.table("Accord entre observateurs", ["Rubrique", "Écart-type", "Lecture"], agree, [CONTENT_W - 70 * mm, 25 * mm, 45 * mm],
+                align=["left", "center", "left"],
+                note="dispersion des notes moyennes des observateurs par rubrique, au sein de chaque catégorie ; des avis partagés invitent à "
+                     "chercher dans quelles situations le comportement varie")
+    known = {}
+    for g in others:
+        for key, d in (g.get("context") or {}).items():
+            for v, n in d.items():
+                known.setdefault(key, {})[v] = known.setdefault(key, {}).get(v, 0) + n
+    if known:
+        labels = {k: dict(opts) for k, (_q, opts) in fw.CONTEXT.items()}
+        parts = []
+        for key, title in (("duration", "ancienneté de la relation"), ("frequency", "fréquence des échanges")):
+            d = {v: n for v, n in known.get(key, {}).items() if n}
+            if d:
+                parts.append(f"{title} : " + ", ".join(f"{labels[key][v].lower()} ({n})" for v, n in d.items()))
+        if parts:
+            b.p("<b>Connaissance de la personne.</b> " + " ; ".join(parts) + ".", "small_grey")
 
 
 def feedback_report_filename(company, campaign, subject):

@@ -58,6 +58,30 @@ IMPROVE.update({
     "performance": ["Mesurer plus systématiquement l'impact de ses actions.", "Relier davantage ses actions aux priorités stratégiques.", "Être plus à l'écoute des attentes des clients."],
     "values": ["Oser davantage innover dans ses façons de faire.", "Valoriser plus souvent la contribution de l'équipe.", "Placer encore plus le client au centre."],
 })
+# Référentiel général v2.
+POSITIVE.update({
+    "results": ["Tient ses engagements de délais, et prévient tôt quand ça coince.", "Un travail toujours abouti, on n'a pas à repasser derrière.", "Les clients internes sont ravis de travailler avec elle ou lui."],
+    "thinking": ["Décide vite, avec les bons chiffres.", "Voit toujours l'impact au-delà de son service.", "Anticipe les risques bien avant les autres."],
+    "adapt": ["Demande des retours et en tient vraiment compte.", "La première à adopter les nouveaux outils, y compris l'IA.", "Reste calme quand tout s'accélère."],
+    "collaborate": ["Travaille sans esprit de territoire avec les autres directions.", "Fait une place à chacun en réunion.", "Toujours joignable et fiable, même à distance."],
+    "communicate": ["Va droit à l'essentiel.", "Ose dire les choses, avec respect.", "Ses retours sont précis et utiles."],
+    "integrity_v2": ["Fait ce qu'elle ou il dit.", "Reconnaît ses erreurs sans détour.", "D'une équité exemplaire."],
+    "manager": ["Donne un cap clair et explique le pourquoi.", "Délègue vraiment et fait confiance.", "On ose tout dire dans son équipe."],
+    "leader": ["Porte une vision qui donne envie.", "Arbitre toujours dans l'intérêt de l'entreprise.", "Incarne la culture qu'il ou elle demande."],
+})
+IMPROVE.update({
+    "results": ["Mieux tenir les délais annoncés.", "Relier davantage son travail aux résultats de l'entreprise.", "Prendre plus en compte les attentes des clients internes."],
+    "thinking": ["Décider plus vite, sans attendre la certitude.", "S'appuyer davantage sur les données.", "Regarder l'impact de ses choix sur les autres équipes."],
+    "adapt": ["Demander plus souvent des retours.", "S'approprier plus vite les nouveaux outils numériques.", "Garder son calme dans les périodes tendues."],
+    "collaborate": ["Aborder les désaccords directement plutôt qu'en aparté.", "Laisser plus de place aux idées des autres.", "Être plus réactif(ve) en travail à distance."],
+    "communicate": ["Être plus concis(e).", "Écouter jusqu'au bout avant de répondre.", "Oser dire les choses à sa hiérarchie."],
+    "integrity_v2": ["Tenir davantage ses engagements.", "Reconnaître plus facilement ses erreurs.", "Veiller à l'équité entre les membres de l'équipe."],
+    "manager": ["Déléguer davantage.", "Prendre plus de temps pour développer chacun.", "Traiter plus tôt les difficultés d'équipe."],
+    "leader": ["Partager davantage sa vision.", "Conduire les transformations jusqu'au bout.", "Arbitrer plus franchement entre directions."],
+})
+STOP = ["Arrêter de tout valider soi-même.", "Arrêter les réunions sans décision.", "Arrêter de répondre aux courriels tard le soir.", "Arrêter de reporter les sujets difficiles."]
+HORIZON = ["La capacité à déléguer et à faire grandir les autres.", "La vision d'ensemble et l'aisance avec les données.", "L'influence au-delà de son équipe.", "La prise de parole devant les instances de direction."]
+EXAMPLE = ["Lors de la clôture trimestrielle, a réorganisé l'équipe en deux jours pour tenir l'échéance.", "A débloqué un désaccord entre deux directions en réunissant tout le monde autour des chiffres.", "A lancé un pilote d'outil d'IA qui a fait gagner une demi-journée par semaine à l'équipe."]
 OTHER = ["RAS", "Bonne continuation.", "Une personne sur qui l'on peut compter.", "Un bel état d'esprit, à encourager.", ""]
 
 
@@ -85,7 +109,7 @@ class Command(BaseCommand):
         rnd = random.Random(opts["seed"])
         fw = fwm.for_company(company)
         self.stdout.write(f"Référentiel : {fw.label}")
-        group_keys = [g["key"] for g in fw.groups]
+        group_keys = [g["key"] for g in fw.groups if not g.get("module")]
         profiles = {}
         for p in people:
             strong, weak = rnd.sample(group_keys, 2)
@@ -94,7 +118,7 @@ class Command(BaseCommand):
                 "strong": strong,
                 "weak": weak,
                 "self_bias": rnd.choice([-0.6, -0.3, 0, 0.3, 0.6]),
-                "items": {k: rnd.uniform(-0.4, 0.4) for k in fw.item_keys},
+                "items": {k: rnd.uniform(-0.4, 0.4) for g in fw.all_groups for k, _l, _q in g["items"]},
             }
         by_id = {p.id: p for p in people}
 
@@ -121,6 +145,7 @@ class Command(BaseCommand):
             created = 0
             for subject in people:
                 prof = profiles[subject.id]
+                fs = fw.for_subject(subject)
                 progress = 0.12 * index
                 mgr = manager_of(subject)
                 peers = [p for p in people if p.id != subject.id and p.id != getattr(mgr, "id", None)
@@ -133,28 +158,47 @@ class Command(BaseCommand):
                 observers += [(r, rnd.uniform(-0.1, 0.5)) for r in people if r.manager_id == subject.id][:5]
                 for author, severity in observers:
                     ratings = {}
-                    for g in fw.groups:
+                    for g in fs.groups:
                         shift = 0.6 if g["key"] == prof["strong"] else -0.7 if g["key"] == prof["weak"] else 0
                         for key, _l, _q in g["items"]:
                             v = prof["base"] + progress + shift + prof["items"][key] + severity + rnd.gauss(0, 0.45)
                             ratings[key] = clamp(v)
                     if author.id != subject.id:
-                        for key in rnd.sample(fw.item_keys, rnd.choice([0, 1, 2, 3])):
+                        for key in rnd.sample(fs.item_keys, rnd.choice([0, 1, 2, 3])):
                             ratings[key] = fwm.NOT_OBSERVED
-                    ranked = sorted(fw.item_keys, key=lambda k: ratings[k] + rnd.random() * 0.9)
+                    ranked = sorted(fs.item_keys, key=lambda k: ratings[k] + rnd.random() * 0.9)
                     rated = [k for k in ranked if ratings[k] != fwm.NOT_OBSERVED]
                     improvements, strengths = rated[:3], rated[-3:]
                     overall = clamp(prof["base"] + progress + severity + rnd.gauss(0, 0.3))
-                    pos = POSITIVE[prof["strong"]] + POSITIVE[fw.items[strengths[-1]][0]]
-                    neg = IMPROVE[prof["weak"]] + IMPROVE[fw.items[improvements[0]][0]]
+                    pos = POSITIVE[prof["strong"]] + POSITIVE[fs.items[strengths[-1]][0]]
+                    neg = IMPROVE[prof["weak"]] + IMPROVE[fs.items[improvements[0]][0]]
+                    extra = {}
+                    if fs.v2:
+                        snapshot = {k: clamp(prof["base"] + progress + severity + rnd.gauss(0, 0.5)) for k, _l, _q in fwm.SNAPSHOT}
+                        overall = round(sum(snapshot.values()) / len(snapshot))
+                        directions = {}
+                        for g in fs.groups:
+                            mean = sum(ratings[k] for k, _l, _q in g["items"] if ratings[k]) / max(1, sum(1 for k, _l, _q in g["items"] if ratings[k]))
+                            directions[g["key"]] = "more" if mean < 3.4 + rnd.uniform(-0.4, 0.4) else ("less" if rnd.random() < 0.06 else "keep")
+                        extra = {"snapshot": snapshot, "directions": directions}
+                        if author.id != subject.id:
+                            extra["context"] = {"duration": rnd.choice(["lt6m", "6_12m", "1_3y", "1_3y", "gt3y"]),
+                                                "frequency": rnd.choice(["daily", "daily", "weekly", "weekly", "monthly", "rarely"])}
+                        texts = {}
+                        if rnd.random() < 0.45:
+                            texts["horizon"] = rnd.choice(HORIZON)
+                        if rnd.random() < 0.35:
+                            texts["example"] = rnd.choice(EXAMPLE)
+                        if texts:
+                            extra["texts"] = texts
                     Feedback360.objects.create(
                         company=company, campaign=campaign, subject=subject, author=author, kind=Feedback360.Kind.FEEDBACK,
                         relation=Feedback360ViewSet._relation(author, subject),
                         answers={"ratings": ratings, "overall": overall, "strengths": strengths, "improvements": improvements,
-                                 **({"framework": fw.key} if fw.key != fwm.STANDARD_KEY else {})},
+                                 **extra, **({"framework": fw.key} if fw.key != fwm.STANDARD_KEY else {})},
                         text_a=rnd.choice(pos) if rnd.random() < 0.8 else "",
                         text_b=rnd.choice(neg) if rnd.random() < 0.75 else "",
-                        text_c=rnd.choice(OTHER) if rnd.random() < 0.3 else "",
+                        text_c=(rnd.choice(STOP) if rnd.random() < 0.4 else "") if fs.v2 else (rnd.choice(OTHER) if rnd.random() < 0.3 else ""),
                         scores=[],
                     )
                     created += 1

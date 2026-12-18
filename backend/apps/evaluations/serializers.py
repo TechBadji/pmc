@@ -642,7 +642,12 @@ class Feedback360Serializer(serializers.ModelSerializer):
         if kind == Feedback360.Kind.FEEDBACK:
             # Référentiel de l'entreprise (feedback360_framework) : les notes
             # sont dans `answers`, `scores` n'est plus utilisé.
-            cleaned, error = feedback360_framework.for_company(user.company).validate_answers(attrs.get("answers", getattr(self.instance, "answers", {})))
+            # En v2, les modules dépendent du rôle de la personne évaluée.
+            subject = attrs.get("subject", getattr(self.instance, "subject", None))
+            framework = feedback360_framework.for_company(user.company).for_subject(subject)
+            cleaned, error = framework.validate_answers(
+                attrs.get("answers", getattr(self.instance, "answers", {})), is_self=subject is not None and subject.pk == user.pk
+            )
             if error:
                 errors["answers"] = error
             else:

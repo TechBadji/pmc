@@ -33,11 +33,13 @@ import { useAppSelector } from "@/app/hooks";
 import type { EvaluationCampaign, Feedback360, FeedbackFramework, FeedbackGroup, FeedbackRelation, Paginated, UserRecord } from "@/api/types";
 
 const MIN_GROUP = 2;
-const TEXT_KEYS = ["text_a", "text_b", "text_c"] as const;
+const MODEL_TEXT_KEYS = ["text_a", "text_b", "text_c"];
+const DIRECTION_COLORS: Record<string, string> = { more: "#1757AC", keep: "#9DB8D9", less: "#C0392B" };
 const SCORE_COLORS: Record<number, string> = { 0: "#CFCBD2", 1: "#C62828", 2: "#F0883E", 3: "#E3CF3F", 4: "#6CD46C", 5: "#169B48" };
 const RELATION_COLORS: Record<FeedbackRelation, string> = { SELF: "#5F9EA0", REPORT: "#D9599B", PEER: "#C9A04C", MANAGER: "#4A86C8" };
 
 type Ratings = Record<string, number>;
+type Step = { kind: "context" | "snapshot" | "overall" | "group" | "picks" | "comments"; label: string; group?: FeedbackFramework["groups"][number] };
 
 function fmt(v: number | null | undefined) {
   return v == null ? "–" : v.toFixed(1).replace(".", ",");
@@ -68,6 +70,7 @@ export default function Feedback360Panel() {
   // --- avis reçus
   const [viewedId, setViewedId] = useState<number | "">(user?.id ?? "");
   const [groups, setGroups] = useState<FeedbackGroup[]>([]);
+  const [viewFw, setViewFw] = useState<FeedbackFramework | null>(null);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
   const [reportBusy, setReportBusy] = useState(false);
   const [reportError, setReportError] = useState<string | null>(null);
@@ -77,9 +80,13 @@ export default function Feedback360Panel() {
   const [step, setStep] = useState(0);
   const [ratings, setRatings] = useState<Ratings>({});
   const [overall, setOverall] = useState<number | null>(null);
+  const [formFw, setFormFw] = useState<FeedbackFramework | null>(null);
+  const [snapshot, setSnapshot] = useState<Record<string, number>>({});
+  const [directions, setDirections] = useState<Record<string, string>>({});
+  const [context, setContext] = useState<Record<string, string>>({});
   const [strengths, setStrengths] = useState<string[]>([]);
   const [improvements, setImprovements] = useState<string[]>([]);
-  const [texts, setTexts] = useState<[string, string, string]>(["", "", ""]);
+  const [texts, setTexts] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -107,8 +114,11 @@ export default function Feedback360Panel() {
   useEffect(() => {
     if (campaignId === "" || viewedId === "") return;
     apiClient
-      .get<{ groups: FeedbackGroup[] }>("/feedback-360/received/", { params: { campaign: campaignId, kind: "FEEDBACK", subject: viewedId } })
-      .then((r) => setGroups(r.data.groups))
+      .get<{ groups: FeedbackGroup[]; framework_detail?: FeedbackFramework }>("/feedback-360/received/", { params: { campaign: campaignId, kind: "FEEDBACK", subject: viewedId } })
+      .then((r) => {
+        setGroups(r.data.groups);
+        setViewFw(r.data.framework_detail ?? null);
+      })
       .catch(() => setLoadError(true));
   }, [campaignId, viewedId]);
 
@@ -120,35 +130,64 @@ export default function Feedback360Panel() {
       .catch(() => setLoadError(true));
   }, [campaignId]);
 
+  // Le questionnaire dépend de la personne évaluée (modules Manager et Dirigeant du référentiel v2).
+  useEffect(() => {
+    if (subjectId === "") return;
+    setFormFw(null);
+    apiClient
+      .get<FeedbackFramework>("/feedback-360/framework/", { params: { subject: subjectId } })
+      .then((r) => setFormFw(r.data))
+      .catch(() => setLoadError(true));
+  }, [subjectId]);
+
   // Seuls les avis saisis avec le référentiel actuel se rouvrent (les anciens à 6 notes restent en base).
   const existing = useMemo(() => mine.find((f) => f.subject === subjectId && f.answers && typeof f.answers === "object" && "ratings" in f.answers) ?? null, [mine, subjectId]);
   useEffect(() => {
     const a = (existing?.answers ?? {}) as Record<string, unknown>;
     setRatings((a.ratings as Ratings) ?? {});
     setOverall((a.overall as number) ?? null);
+    setSnapshot((a.snapshot as Record<string, number>) ?? {});
+    setDirections((a.directions as Record<string, string>) ?? {});
+    setContext((a.context as Record<string, string>) ?? {});
     setStrengths((a.strengths as string[]) ?? []);
     setImprovements((a.improvements as string[]) ?? []);
-    setTexts(existing ? [existing.text_a, existing.text_b, existing.text_c] : ["", "", ""]);
+    setTexts(existing ? { text_a: existing.text_a, text_b: existing.text_b, text_c: existing.text_c, ...((a.texts as Record<string, string>) ?? {}) } : {});
     setStep(0);
     setSaved(false);
     setShowMissing(false);
     setError(null);
   }, [existing, subjectId]);
 
-  const allItems = useMemo(() => (framework ? framework.groups.flatMap((g) => g.items) : []), [framework]);
-  const labelOf = (key: string) => allItems.find((i) => i.key === key)?.label ?? key;
-  const picks = framework?.picks ?? 3;
+  const fw = formFw ?? framework;
+  const shownFw = viewFw ?? framework;
+  const allItems = useMemo(() => (fw ? fw.groups.flatMap((g) => g.items) : []), [fw]);
+  const viewItems = useMemo(() => (shownFw ? shownFw.groups.flatMap((g) => g.items) : []), [shownFw]);
+  const labelOf = (key: string) => viewItems.find((i) => i.key === key)?.label ?? key;
+  const picks = fw?.picks ?? 3;
   const readOnly = !!campaign?.is_closed;
-  const nGroups = framework?.groups.length ?? 0;
-  // Étapes : 0 performance générale, 1..n familles, n+1 atouts/axes, n+2 commentaires.
-  const steps = framework ? [t("feedback360.stepOverall"), ...framework.groups.map((g) => g.label), t("feedback360.stepPicks"), t("feedback360.stepComments")] : [];
+  const isSelf = subjectId === user?.id;
+  // Étapes : (v2 : contexte sauf auto-évaluation, instantané) ou performance générale, les familles, atouts/axes, commentaires.
+  const steps: Step[] = fw
+    ? [
+        ...(fw.v2
+          ? [...(isSelf ? [] : [{ kind: "context", label: t("feedback360.stepContext") } as Step]), { kind: "snapshot", label: t("feedback360.stepSnapshot") } as Step]
+          : [{ kind: "overall", label: t("feedback360.stepOverall") } as Step]),
+        ...fw.groups.map((g) => ({ kind: "group", label: g.label, group: g }) as Step),
+        { kind: "picks", label: t("feedback360.stepPicks") },
+        { kind: "comments", label: t("feedback360.stepComments") },
+      ]
+    : [];
   const stepDone = (i: number) => {
-    if (!framework) return false;
-    if (i === 0) return overall !== null;
-    if (i <= nGroups) return framework.groups[i - 1].items.every((it) => ratings[it.key] !== undefined);
-    if (i === nGroups + 1) return strengths.length === picks && improvements.length === picks;
+    const st = steps[i];
+    if (!fw || !st) return false;
+    if (st.kind === "context") return (fw.context ?? []).every((c) => !!context[c.key]);
+    if (st.kind === "snapshot") return (fw.snapshot ?? []).every((q) => snapshot[q.key] !== undefined);
+    if (st.kind === "overall") return overall !== null;
+    if (st.kind === "group") return st.group!.items.every((it) => ratings[it.key] !== undefined) && (!fw.v2 || !!directions[st.group!.key]);
+    if (st.kind === "picks") return strengths.length === picks && improvements.length === picks;
     return true;
   };
+  const current = steps[step];
   const rated = allItems.filter((it) => ratings[it.key] !== undefined).length;
 
   function touch() {
@@ -172,7 +211,7 @@ export default function Feedback360Panel() {
     if (firstMissing !== -1) {
       setShowMissing(true);
       setStep(firstMissing);
-      setError(t("feedback360.incompleteStep", { step: steps[firstMissing] }));
+      setError(t("feedback360.incompleteStep", { step: steps[firstMissing].label }));
       return;
     }
     setSaving(true);
@@ -182,10 +221,20 @@ export default function Feedback360Panel() {
         subject: subjectId,
         kind: "FEEDBACK",
         scores: [],
-        answers: { ratings, overall, strengths, improvements },
-        text_a: texts[0],
-        text_b: texts[1],
-        text_c: texts[2],
+        answers: fw?.v2
+          ? {
+              ratings: Object.fromEntries(allItems.map((it) => [it.key, ratings[it.key]])),
+              strengths,
+              improvements,
+              snapshot,
+              directions: Object.fromEntries(fw.groups.map((g) => [g.key, directions[g.key]])),
+              ...(isSelf ? {} : { context }),
+              texts: Object.fromEntries((fw.questions ?? []).filter((q) => !MODEL_TEXT_KEYS.includes(q.key)).map((q) => [q.key, texts[q.key] ?? ""])),
+            }
+          : { ratings, overall, strengths, improvements },
+        text_a: texts.text_a ?? "",
+        text_b: texts.text_b ?? "",
+        text_c: texts.text_c ?? "",
       };
       const r = existing ? await apiClient.put<Feedback360>(`/feedback-360/${existing.id}/`, body) : await apiClient.post<Feedback360>("/feedback-360/", body);
       setMine((prev) => [r.data, ...prev.filter((x) => x.id !== r.data.id)]);
@@ -264,7 +313,7 @@ export default function Feedback360Panel() {
               touch();
             }}
           >
-            {(framework?.scale ?? []).map((s) => (
+            {(fw?.scale ?? []).map((s) => (
               <Tooltip key={s.value} title={`${s.label} — ${s.hint}`}>
                 <ToggleButton
                   value={s.value}
@@ -287,7 +336,7 @@ export default function Feedback360Panel() {
   return (
     <Stack spacing={2.5}>
       <Typography variant="body2" color="text.secondary">
-        {t(framework?.key === "sunu" ? "feedback360.sunuSubtitle" : "feedback360.feedbackSubtitle", { count: framework?.count ?? 42 })}
+        {t(framework?.key === "sunu" ? "feedback360.sunuSubtitle" : framework?.v2 ? "feedback360.v2Subtitle" : "feedback360.feedbackSubtitle", { count: framework?.count ?? 42 })}
       </Typography>
       {loadError && <Alert severity="error">{t("feedback360.loadFailed")}</Alert>}
       <TextField select size="small" label={t("feedback360.campaign")} value={campaignId} onChange={(e) => setCampaignId(Number(e.target.value))} sx={{ width: 280 }}>
@@ -303,7 +352,7 @@ export default function Feedback360Panel() {
         <Tab label={t("feedback360.tabGive")} />
       </Tabs>
 
-      {tab === 0 && framework && (
+      {tab === 0 && shownFw && (
         <Stack spacing={2}>
           <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap" useFlexGap>
             {canPickViewed && (
@@ -353,20 +402,21 @@ export default function Feedback360Panel() {
                   </TableHead>
                   <TableBody>
                     <TableRow>
-                      <TableCell sx={{ fontWeight: 800 }}>{framework.overall.label}</TableCell>
+                      <TableCell sx={{ fontWeight: 800 }}>{shownFw.overall.label}</TableCell>
                       {shown.map((g) => (
                         <TableCell key={g.relation} align="center">
                           <ScoreChip value={g.overall} />
                         </TableCell>
                       ))}
                     </TableRow>
-                    {framework.groups.map((fg) => (
+                    {shownFw.groups.map((fg) => (
                       <Fragment key={fg.key}>
                         <TableRow hover sx={{ cursor: "pointer" }} onClick={() => setOpenGroup(openGroup === fg.key ? null : fg.key)}>
                           <TableCell sx={{ fontWeight: 800 }}>
                             <Stack direction="row" alignItems="center" spacing={0.5}>
                               {openGroup === fg.key ? <KeyboardArrowDownIcon fontSize="small" /> : <KeyboardArrowRightIcon fontSize="small" />}
                               <span>{fg.label}</span>
+                              {fg.module && <Chip size="small" variant="outlined" label={t("feedback360.moduleBadge", { name: fg.label })} />}
                             </Stack>
                           </TableCell>
                           {shown.map((g) => (
@@ -423,6 +473,85 @@ export default function Feedback360Panel() {
                 </Table>
               </Paper>
 
+              {shownFw.v2 && (
+                <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 2 }}>
+                  <Paper variant="outlined" sx={{ p: 2 }}>
+                    <Typography fontWeight={800} sx={{ mb: 1 }}>
+                      {t("feedback360.snapshotTitle")}
+                    </Typography>
+                    <Table size="small">
+                      <TableHead>
+                        <TableRow>
+                          <TableCell />
+                          {shown.map((g) => (
+                            <TableCell key={g.relation} align="center" sx={{ fontWeight: 700 }}>
+                              {t(`feedback360.relation.${g.relation}`)}
+                            </TableCell>
+                          ))}
+                        </TableRow>
+                      </TableHead>
+                      <TableBody>
+                        {(shownFw.snapshot ?? []).map((q) => (
+                          <TableRow key={q.key}>
+                            <TableCell>
+                              <Tooltip title={q.question}>
+                                <Typography variant="body2" fontWeight={700}>
+                                  {q.label}
+                                </Typography>
+                              </Tooltip>
+                            </TableCell>
+                            {shown.map((g) => (
+                              <TableCell key={g.relation} align="center">
+                                <ScoreChip value={g.snapshot?.[q.key]} />
+                              </TableCell>
+                            ))}
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </Paper>
+                  <Paper variant="outlined" sx={{ p: 2 }}>
+                    <Typography fontWeight={800} sx={{ mb: 1 }}>
+                      {t("feedback360.directionsTitle")}
+                    </Typography>
+                    <Stack spacing={1}>
+                      {shownFw.groups.map((fg) => {
+                        const c = { more: 0, keep: 0, less: 0 };
+                        others.forEach((g) => {
+                          const d = g.directions?.[fg.key];
+                          if (d) (["more", "keep", "less"] as const).forEach((k) => (c[k] += d[k] ?? 0));
+                        });
+                        const total = c.more + c.keep + c.less;
+                        if (!total) return null;
+                        const pct = (n: number) => Math.round((100 * n) / total);
+                        return (
+                          <Box key={fg.key}>
+                            <Typography variant="caption" fontWeight={700}>
+                              {fg.label}
+                            </Typography>
+                            <Tooltip title={t("feedback360.directionShare", { more: pct(c.more), keep: pct(c.keep), less: pct(c.less) })}>
+                              <Box sx={{ display: "flex", height: 12, borderRadius: 1, overflow: "hidden", gap: "2px" }}>
+                                {(["more", "keep", "less"] as const).map((k) =>
+                                  c[k] ? <Box key={k} sx={{ flex: c[k], bgcolor: DIRECTION_COLORS[k] }} /> : null
+                                )}
+                              </Box>
+                            </Tooltip>
+                          </Box>
+                        );
+                      })}
+                      <Stack direction="row" spacing={2}>
+                        {(shownFw.directions ?? []).map((d) => (
+                          <Stack key={d.value} direction="row" spacing={0.5} alignItems="center">
+                            <Box sx={{ width: 10, height: 10, borderRadius: 0.5, bgcolor: DIRECTION_COLORS[d.value] }} />
+                            <Typography variant="caption">{d.label}</Typography>
+                          </Stack>
+                        ))}
+                      </Stack>
+                    </Stack>
+                  </Paper>
+                </Box>
+              )}
+
               <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 2 }}>
                 {(["strengths", "improvements"] as const).map((field) => (
                   <Paper key={field} variant="outlined" sx={{ p: 2 }}>
@@ -461,14 +590,14 @@ export default function Feedback360Panel() {
                           {(g.comments ?? []).map((c, i) => (
                             <Box key={i} sx={{ p: 1.25, borderRadius: 1, bgcolor: "action.hover" }}>
                               <Stack spacing={0.75}>
-                                {TEXT_KEYS.map((k, j) =>
-                                  c[k] ? (
-                                    <Box key={k}>
+                                {shownFw.questions.map((q) =>
+                                  c[q.key] ? (
+                                    <Box key={q.key}>
                                       <Typography variant="caption" fontWeight={800} color="primary" sx={{ textTransform: "uppercase", letterSpacing: 0.4 }}>
-                                        {framework.questions[j]?.label}
+                                        {q.label}
                                       </Typography>
                                       <Typography variant="body2" sx={{ lineHeight: 1.5 }}>
-                                        {c[k]}
+                                        {c[q.key]}
                                       </Typography>
                                     </Box>
                                   ) : null
@@ -487,7 +616,7 @@ export default function Feedback360Panel() {
         </Stack>
       )}
 
-      {tab === 1 && framework && (
+      {tab === 1 && fw && (
         <Stack spacing={2} maxWidth={980}>
           <TextField select size="small" label={t("feedback360.person")} value={subjectId} onChange={(e) => setSubjectId(Number(e.target.value))} sx={{ width: 320 }}>
             {user && <MenuItem value={user.id}>{t("feedback360.me")}</MenuItem>}
@@ -527,10 +656,10 @@ export default function Feedback360Panel() {
               )}
 
               <Stack direction="row" flexWrap="wrap" gap={1}>
-                {steps.map((label, i) => (
+                {steps.map((st, i) => (
                   <Chip
-                    key={label}
-                    label={`${i + 1}. ${label}`}
+                    key={`${st.kind}-${st.label}`}
+                    label={`${i + 1}. ${st.label}`}
                     onClick={() => setStep(i)}
                     color={step === i ? "primary" : stepDone(i) ? "success" : showMissing ? "error" : "default"}
                     variant={step === i ? "filled" : "outlined"}
@@ -540,23 +669,138 @@ export default function Feedback360Panel() {
 
               {subjectId === user?.id && <Alert severity="info">{t("feedback360.selfHint")}</Alert>}
 
-              {step === 0 && <RatingRow itemKey="overall" label={framework.overall.label} question={framework.overall.question} />}
-              {step >= 1 && step <= nGroups && (
-                <Stack spacing={1.25}>
-                  <Box>
-                    <Typography variant="h6" fontWeight={800}>
-                      {framework.groups[step - 1].label}
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      {framework.groups[step - 1].description}
-                    </Typography>
-                  </Box>
-                  {framework.groups[step - 1].items.map((it) => (
-                    <RatingRow key={it.key} itemKey={it.key} label={it.label} question={it.question} />
+              {current?.kind === "context" && (
+                <Stack spacing={1.5}>
+                  <Typography variant="body2" color="text.secondary">
+                    {t("feedback360.contextIntro")}
+                  </Typography>
+                  {(fw.context ?? []).map((c) => (
+                    <Paper key={c.key} variant="outlined" sx={{ p: 1.5, borderColor: showMissing && !context[c.key] ? "error.main" : undefined }}>
+                      <Typography fontWeight={800} sx={{ mb: 1 }}>
+                        {c.question}
+                      </Typography>
+                      <ToggleButtonGroup
+                        exclusive
+                        size="small"
+                        value={context[c.key] ?? null}
+                        disabled={readOnly}
+                        onChange={(_, v) => {
+                          if (v === null) return;
+                          setContext((prev) => ({ ...prev, [c.key]: v }));
+                          touch();
+                        }}
+                        sx={{ flexWrap: "wrap" }}
+                      >
+                        {c.options.map((o) => (
+                          <ToggleButton key={o.value} value={o.value} sx={{ textTransform: "none", fontWeight: 700 }}>
+                            {o.label}
+                          </ToggleButton>
+                        ))}
+                      </ToggleButtonGroup>
+                    </Paper>
                   ))}
                 </Stack>
               )}
-              {step === nGroups + 1 && (
+              {current?.kind === "snapshot" && (
+                <Stack spacing={1.25}>
+                  <Typography variant="body2" color="text.secondary">
+                    {t("feedback360.snapshotIntro")}
+                  </Typography>
+                  {(fw.snapshot ?? []).map((q) => {
+                    const missing = showMissing && snapshot[q.key] === undefined;
+                    return (
+                      <Paper key={q.key} variant="outlined" sx={{ p: 1.5, borderColor: missing ? "error.main" : undefined }}>
+                        <Stack direction={{ xs: "column", md: "row" }} spacing={1.5} alignItems={{ md: "center" }} justifyContent="space-between">
+                          <Box sx={{ flex: 1 }}>
+                            <Typography fontWeight={800}>{q.label}</Typography>
+                            <Typography variant="body2" color="text.secondary">
+                              {q.question}
+                            </Typography>
+                          </Box>
+                          <ToggleButtonGroup
+                            exclusive
+                            size="small"
+                            value={snapshot[q.key] ?? null}
+                            disabled={readOnly}
+                            onChange={(_, v) => {
+                              if (v === null) return;
+                              setSnapshot((prev) => ({ ...prev, [q.key]: v }));
+                              touch();
+                            }}
+                          >
+                            {(fw.snapshot_scale ?? []).map((o) => (
+                              <Tooltip key={o.value} title={o.label}>
+                                <ToggleButton
+                                  value={o.value}
+                                  sx={{ minWidth: 40, fontWeight: 800, "&.Mui-selected, &.Mui-selected:hover": { bgcolor: SCORE_COLORS[o.value], color: [3, 4].includes(o.value) ? "#2D3748" : "#fff" } }}
+                                >
+                                  {o.value}
+                                </ToggleButton>
+                              </Tooltip>
+                            ))}
+                          </ToggleButtonGroup>
+                        </Stack>
+                      </Paper>
+                    );
+                  })}
+                </Stack>
+              )}
+              {current?.kind === "overall" && <RatingRow itemKey="overall" label={fw.overall.label} question={fw.overall.question} />}
+              {current?.kind === "group" && current.group && (
+                <Stack spacing={1.25}>
+                  <Box>
+                    <Stack direction="row" spacing={1} alignItems="center">
+                      <Typography variant="h6" fontWeight={800}>
+                        {current.group.label}
+                      </Typography>
+                      {current.group.module && <Chip size="small" color="primary" variant="outlined" label={t("feedback360.moduleBadge", { name: current.group.label })} />}
+                    </Stack>
+                    <Typography variant="body2" color="text.secondary">
+                      {current.group.description}
+                    </Typography>
+                    {fw.v2 && (
+                      <Typography variant="caption" color="text.secondary">
+                        {t("feedback360.scaleLegend")} {fw.scale.filter((x) => x.value > 0).map((x) => `${x.value} = ${x.label.toLowerCase()}`).join(" · ")}
+                      </Typography>
+                    )}
+                  </Box>
+                  {current.group.items.map((it) => (
+                    <RatingRow key={it.key} itemKey={it.key} label={it.label} question={it.question} />
+                  ))}
+                  {fw.v2 && (
+                    <Paper
+                      variant="outlined"
+                      sx={{ p: 1.5, bgcolor: "action.hover", borderColor: showMissing && !directions[current.group.key] ? "error.main" : undefined }}
+                    >
+                      <Stack direction={{ xs: "column", md: "row" }} spacing={1.5} alignItems={{ md: "center" }} justifyContent="space-between">
+                        <Typography fontWeight={800}>{t("feedback360.directionQuestion")}</Typography>
+                        <ToggleButtonGroup
+                          exclusive
+                          size="small"
+                          value={directions[current.group.key] ?? null}
+                          disabled={readOnly}
+                          onChange={(_, v) => {
+                            if (v === null) return;
+                            setDirections((prev) => ({ ...prev, [current.group!.key]: v }));
+                            touch();
+                          }}
+                        >
+                          {(fw.directions ?? []).map((d) => (
+                            <ToggleButton
+                              key={d.value}
+                              value={d.value}
+                              sx={{ textTransform: "none", fontWeight: 700, "&.Mui-selected, &.Mui-selected:hover": { bgcolor: DIRECTION_COLORS[d.value], color: d.value === "keep" ? "#2D3748" : "#fff" } }}
+                            >
+                              {d.label}
+                            </ToggleButton>
+                          ))}
+                        </ToggleButtonGroup>
+                      </Stack>
+                    </Paper>
+                  )}
+                </Stack>
+              )}
+              {current?.kind === "picks" && (
                 <Stack spacing={2}>
                   {(
                     [
@@ -569,7 +813,7 @@ export default function Feedback360Panel() {
                       <Typography variant="caption" color="text.secondary">
                         {t("feedback360.pickCount", { done: list.length, n: picks })}
                       </Typography>
-                      {framework.groups.map((fg) => (
+                      {fw.groups.map((fg) => (
                         <Box key={fg.key} sx={{ mt: 1.25 }}>
                           <Typography variant="caption" fontWeight={800} color="text.secondary" sx={{ textTransform: "uppercase" }}>
                             {fg.label}
@@ -597,19 +841,19 @@ export default function Feedback360Panel() {
                   ))}
                 </Stack>
               )}
-              {step === nGroups + 2 &&
-                framework.questions.map((q, i) => (
+              {current?.kind === "comments" &&
+                fw.questions.map((q) => (
                   <TextField
                     key={q.key}
                     label={q.label}
                     helperText={q.hint}
                     multiline
                     minRows={3}
-                    value={texts[i]}
+                    value={texts[q.key] ?? ""}
                     disabled={readOnly}
                     inputProps={{ maxLength: 1000 }}
                     onChange={(e) => {
-                      setTexts((prev) => prev.map((x, j) => (j === i ? e.target.value : x)) as [string, string, string]);
+                      setTexts((prev) => ({ ...prev, [q.key]: e.target.value }));
                       touch();
                     }}
                   />

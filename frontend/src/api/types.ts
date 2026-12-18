@@ -82,7 +82,7 @@ export interface Company {
   created_at: string;
   /** Double authentification par e-mail exigée pour les comptes de l'entreprise. */
   two_factor_enabled?: boolean;
-  feedback360_framework?: "standard" | "sunu";
+  feedback360_framework?: "v2" | "standard" | "sunu";
 }
 
 export interface Department {
@@ -657,19 +657,30 @@ export interface FeedbackGroup {
   distribution?: number[];
   strengths?: Record<string, number>;
   improvements?: Record<string, number>;
-  comments?: { text_a: string; text_b: string; text_c: string }[];
+  comments?: Record<string, string>[];
+  /** Référentiel v2 */
+  snapshot?: Record<string, number | null>;
+  directions?: Record<string, { more: number; keep: number; less: number }>;
+  spread?: Record<string, number | null>;
+  context?: Record<string, Record<string, number>>;
 }
 
 /** Référentiel du 360° Feedback (backend/apps/evaluations/feedback360_framework.py). */
 export interface FeedbackFramework {
-  key: "standard" | "sunu";
+  key: "standard" | "v2" | "sunu";
   label: string;
   intro: string;
   count: number;
+  /** Référentiel v2 : échelle de fréquence, instantané, feedforward, contexte, modules. */
+  v2?: boolean;
+  snapshot?: { key: string; label: string; question: string }[];
+  snapshot_scale?: { value: number; label: string }[];
+  directions?: { value: "more" | "keep" | "less"; label: string }[];
+  context?: { key: string; question: string; options: { value: string; label: string }[] }[];
   scale: { value: number; label: string; hint: string }[];
   picks: number;
   overall: { key: string; label: string; question: string };
-  groups: { key: string; label: string; description: string; items: { key: string; label: string; question: string }[] }[];
+  groups: { key: string; label: string; description: string; module?: string | null; items: { key: string; label: string; question: string }[] }[];
   questions: { key: string; label: string; hint: string }[];
 }
 

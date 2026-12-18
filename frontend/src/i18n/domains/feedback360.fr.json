@@ -59,14 +59,27 @@
       "tooltip": "Référentiel du 360° Feedback",
       "title": "Référentiel du 360° Feedback — {{company}}",
       "intro": "Le questionnaire que remplissent les collaborateurs et le rapport PDF qui en découle.",
-      "standard": "Référentiel général",
-      "standardHint": "42 comportements en 7 familles ; rapport « regards croisés ».",
+      "standard": "Référentiel général v1",
+      "standardHint": "Ancien questionnaire : 42 comportements en 7 familles, échelle de qualité et note de performance générale.",
       "sunu": "Maison SUNU",
       "sunuHint": "Principes CAP (Collaboration, Autonomie, Performance) et cinq valeurs, 16 comportements ; rapport SUNU Attitude avec la note en % de la grille NP 707.",
       "warning": "Les avis déjà saisis avec l'autre référentiel restent enregistrés, mais ne sont plus affichés tant que ce référentiel n'est pas rétabli.",
       "save": "Enregistrer",
       "cancel": "Annuler",
-      "saved": "Référentiel du 360° Feedback de {{company}} : {{label}}."
-    }
+      "saved": "Référentiel du 360° Feedback de {{company}} : {{label}}.",
+      "v2": "Référentiel général v2 (recommandé)",
+      "v2Hint": "Tronc commun de 24 comportements en 6 rubriques, plus les modules Manager (7) et Dirigeant (4) selon le rôle ; échelle de fréquence, questions « instantané », feedforward « plus / continuer / moins »."
+    },
+    "v2Subtitle": "Bilan des six derniers mois : à quelle fréquence avez-vous vu ces comportements ? Un tronc commun de 24 comportements, complété selon le rôle par les modules Manager et Dirigeant, l'instantané et vos conseils pour demain. Les avis des pairs et des collaborateurs restent anonymes.",
+    "stepContext": "Contexte",
+    "stepSnapshot": "Instantané",
+    "contextIntro": "Pour situer votre regard (l'information reste anonyme).",
+    "snapshotIntro": "Quatre questions sur ce que vous feriez : dites à quel point vous êtes d'accord.",
+    "directionQuestion": "Pour demain, sur cette rubrique, elle ou il devrait :",
+    "moduleBadge": "Module {{name}}",
+    "snapshotTitle": "Instantané",
+    "directionsTitle": "Feedforward : plus / continuer / moins",
+    "directionShare": "{{more}} % plus · {{keep}} % continuer · {{less}} % moins",
+    "scaleLegend": "Échelle :"
   }
 }

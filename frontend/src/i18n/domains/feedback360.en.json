@@ -59,14 +59,27 @@
       "tooltip": "360° Feedback framework",
       "title": "360° Feedback framework — {{company}}",
       "intro": "The questionnaire employees fill in and the PDF report built from it.",
-      "standard": "General framework",
-      "standardHint": "42 behaviours in 7 families; “cross perspectives” report.",
+      "standard": "General framework v1",
+      "standardHint": "Previous questionnaire: 42 behaviours in 7 families, quality scale and overall performance rating.",
       "sunu": "SUNU house",
       "sunuHint": "CAP principles (Collaboration, Autonomy, Performance) and five values, 16 behaviours; SUNU Attitude report with the NP 707 percentage score.",
       "warning": "Feedback already given with the other framework stays stored but is no longer shown until that framework is restored.",
       "save": "Save",
       "cancel": "Cancel",
-      "saved": "360° Feedback framework for {{company}}: {{label}}."
-    }
+      "saved": "360° Feedback framework for {{company}}: {{label}}.",
+      "v2": "General framework v2 (recommended)",
+      "v2Hint": "Core of 24 behaviours in 6 areas, plus Manager (7) and Executive (4) modules by role; frequency scale, snapshot questions, more / keep / less feedforward."
+    },
+    "v2Subtitle": "Review of the last six months: how often have you seen these behaviours? A core of 24 behaviours, plus Manager and Executive modules depending on the role, the snapshot and your advice for tomorrow. Peer and direct-report feedback stays anonymous.",
+    "stepContext": "Context",
+    "stepSnapshot": "Snapshot",
+    "contextIntro": "To put your view in context (it stays anonymous).",
+    "snapshotIntro": "Four questions about what you would do: say how much you agree.",
+    "directionQuestion": "Looking ahead, in this area they should:",
+    "moduleBadge": "{{name}} module",
+    "snapshotTitle": "Snapshot",
+    "directionsTitle": "Feedforward: more / keep / less",
+    "directionShare": "{{more}}% more · {{keep}}% keep · {{less}}% less",
+    "scaleLegend": "Scale:"
   }
 }

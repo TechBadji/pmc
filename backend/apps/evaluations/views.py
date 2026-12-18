@@ -605,8 +605,9 @@ class Feedback360ViewSet(viewsets.ModelViewSet):
                 ],
                 "round2": own.answers if own else None,
             })
-        framework = feedback360_framework.for_company(user.company)
+        framework = feedback360_framework.for_company(user.company).for_subject(subject)
         return Response({"subject": subject.id, "subject_name": subject.get_full_name(), "framework": framework.key,
+                         "framework_detail": framework.as_json(),
                          "groups": feedback_groups(rows, self.MIN_GROUP, framework)})
 
     def _readable_subject(self, request):
@@ -629,7 +630,14 @@ class Feedback360ViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=["get"], url_path="framework")
     def framework(self, request):
         """Le questionnaire du 360° Feedback : familles, comportements, échelle, questions ouvertes."""
-        return Response(feedback360_framework.for_company(request.user.company).as_json())
+        framework = feedback360_framework.for_company(request.user.company)
+        subject_id = request.query_params.get("subject")
+        if subject_id:
+            subject = User.objects.filter(pk=subject_id, company_id=request.user.company_id).first()
+            if subject is None:
+                raise ValidationError({"subject": "Cette personne n'appartient pas à votre entreprise."})
+            framework = framework.for_subject(subject)
+        return Response(framework.as_json())
 
     @action(detail=False, methods=["get"], url_path="feedback-report")
     def feedback_report(self, request):
@@ -641,7 +649,7 @@ class Feedback360ViewSet(viewsets.ModelViewSet):
             raise ValidationError({"campaign": "Choisissez une campagne de votre entreprise."})
         subject = self._readable_subject(request)
         rows = list(Feedback360.objects.filter(subject=subject, campaign=campaign, kind=Feedback360.Kind.FEEDBACK))
-        framework = feedback360_framework.for_company(user.company)
+        framework = feedback360_framework.for_company(user.company).for_subject(subject)
         try:
             # Campagnes précédentes de l'entreprise (les quatre dernières), pour la page « Évolution ».
             history = []
@@ -652,8 +660,11 @@ class Feedback360ViewSet(viewsets.ModelViewSet):
                     past_groups = feedback_groups(past_rows, self.MIN_GROUP, framework)
                     if past_groups:
                         history.append((past.name, past_groups))
-            build = build_sunu_report if framework.key == feedback360_framework.SUNU_KEY else build_feedback_report
-            pdf = build(user.company, campaign, subject, feedback_groups(rows, self.MIN_GROUP, framework), history)
+            current = feedback_groups(rows, self.MIN_GROUP, framework)
+            if framework.key == feedback360_framework.SUNU_KEY:
+                pdf = build_sunu_report(user.company, campaign, subject, current, history)
+            else:
+                pdf = build_feedback_report(user.company, campaign, subject, current, history, framework=framework)
         except ReportError as error:
             raise ValidationError({"detail": str(error)})
         filename = feedback_report_filename(user.company, campaign, subject)
@@ -682,11 +693,8 @@ def feedback_groups(rows, min_group, framework=feedback360_framework.STANDARD):
         group = {"relation": rel, "count": len(rs), "published": published}
         if published:
             group.update(framework.aggregate(rs))
-            group["comments"] = [
-                {"text_a": r.text_a, "text_b": r.text_b, "text_c": r.text_c}
-                for r in sorted(rs, key=lambda r: r.updated_at)
-                if r.text_a or r.text_b or r.text_c
-            ]
+            comments = [framework.comments(r) for r in sorted(rs, key=lambda r: r.updated_at)]
+            group["comments"] = [c for c in comments if any(c.values())]
         groups.append(group)
     return groups
 
