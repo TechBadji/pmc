@@ -254,9 +254,9 @@ V2_QUESTIONS = {
     "example": ("Un exemple récent", "Une situation récente où elle ou il a fait la différence (ou aurait pu)."),
 }
 TEXT_MAX = 2000
-# Effectif minimal d'une catégorie pour publier la dispersion des notes et le
-# contexte des observateurs (plus strict que le seuil de publication des notes).
-DERIVED_MIN = 4
+# La dispersion des notes demande au moins deux observateurs ; le contexte est
+# toujours publié (choix du client, pas de seuil supplémentaire).
+DERIVED_MIN = 2
 
 V2_GROUPS = [
     {
@@ -557,13 +557,10 @@ class Framework:
                 else:
                     spread[g["key"]] = None
             out["spread"] = spread
-            # Contexte et dispersion ne sont donnés qu'à partir de DERIVED_MIN
-            # avis : en dessous, ils permettraient de deviner qui a répondu quoi.
-            if len(rows) >= DERIVED_MIN:
-                out["context"] = {
-                    key: {v: sum(1 for r in rows if (r.answers.get("context") or {}).get(key) == v) for v, _l in opts}
-                    for key, (_q, opts) in CONTEXT.items()
-                }
+            out["context"] = {
+                key: {v: sum(1 for r in rows if (r.answers.get("context") or {}).get(key) == v) for v, _l in opts}
+                for key, (_q, opts) in CONTEXT.items()
+            }
         return out
 
     def comments(self, feedback):

@@ -1033,14 +1033,14 @@ def _v2_section(b, F, shown, others, self_g, first):
     if agree:
         b.table("Accord entre observateurs", ["Rubrique", "Écart-type", "Lecture"], agree, [CONTENT_W - 70 * mm, 25 * mm, 45 * mm],
                 align=["left", "center", "left"],
-                note="dispersion des notes moyennes des observateurs par rubrique, au sein des catégories d'au moins quatre avis ; des avis partagés invitent à "
+                note="dispersion des notes moyennes des observateurs par rubrique, au sein de chaque catégorie ; des avis partagés invitent à "
                      "chercher dans quelles situations le comportement varie")
     known = {}
     for g in others:
         for key, d in (g.get("context") or {}).items():
             for v, n in d.items():
                 known.setdefault(key, {})[v] = known.setdefault(key, {}).get(v, 0) + n
-    if known and sum(known.get("duration", {}).values()) >= fw.DERIVED_MIN:
+    if known:
         labels = {k: dict(opts) for k, (_q, opts) in fw.CONTEXT.items()}
         parts = []
         for key, title in (("duration", "ancienneté de la relation"), ("frequency", "fréquence des échanges")):
