@@ -60,7 +60,7 @@ class Company(models.Model):
         default="v2",
         choices=[
             ("v2", "Référentiel général v2 (tronc commun + modules Manager et Dirigeant)"),
-            ("sunu", "Maison SUNU : principes CAP et cinq valeurs"),
+            ("sunu", "Maison SUNU : référentiel général + rubrique CAP"),
         ],
     )
     # Sessions web ouvertes en même temps par un même compte. Vide : valeur

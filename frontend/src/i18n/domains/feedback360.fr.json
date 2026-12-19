@@ -37,7 +37,6 @@
     "statusGiven": "Avis déjà donné",
     "statusNew": "Nouvel avis",
     "incompleteStep": "L'étape « {{step}} » n'est pas complète : terminez-la avant d'enregistrer.",
-    "stepOverall": "Performance générale",
     "stepPicks": "Atouts et axes",
     "stepComments": "Commentaires",
     "notObserved": "N/O",
@@ -53,14 +52,14 @@
     "reportFailed": "Le rapport n'a pas pu être généré. Réessayez dans un instant.",
     "noComment": "Aucun commentaire.",
     "selfHint": "Auto-évaluation : répondez avec franchise. L'écart entre votre regard et celui des autres est l'un des enseignements les plus utiles du rapport.",
-    "sunuSubtitle": "Bilan des six derniers mois sur la maison SUNU : après votre auto-évaluation, votre manager, vos pairs et vos collaborateurs décrivent ce qu'ils ont observé des principes CAP (Collaboration, Autonomie, Performance) et des cinq valeurs du Groupe, soit {{count}} comportements. Les avis de vos pairs et de vos collaborateurs sont anonymes.",
+    "sunuSubtitle": "Bilan des six derniers mois : à quelle fréquence avez-vous vu ces comportements ? Le référentiel général et ses modules Manager et Dirigeant selon le rôle, complétés par les principes CAP du Groupe SUNU (Collaboration, Autonomie, Performance). Les avis des pairs et des collaborateurs restent anonymes.",
     "admin": {
       "tooltip": "Référentiel du 360° Feedback",
       "title": "Référentiel du 360° Feedback — {{company}}",
       "intro": "Le questionnaire que remplissent les collaborateurs et le rapport PDF qui en découle.",
       "sunu": "Maison SUNU",
-      "sunuHint": "Principes CAP (Collaboration, Autonomie, Performance) et cinq valeurs, 16 comportements ; rapport SUNU Attitude avec la note en % de la grille NP 707.",
-      "warning": "Les avis déjà saisis avec l'autre référentiel restent enregistrés, mais ne sont plus affichés tant que ce référentiel n'est pas rétabli.",
+      "sunuHint": "Le référentiel général et ses modules, complétés par la rubrique CAP (11 comportements). Le rapport ajoute un chapitre SUNU Attitude : maison SUNU et note en % de la grille NP 707. Les cinq valeurs sont calculées, sans question de plus.",
+      "warning": "Les avis déjà saisis restent affichés : le référentiel général est commun aux deux choix. Seule la rubrique CAP manque aux avis donnés sans elle.",
       "save": "Enregistrer",
       "cancel": "Annuler",
       "saved": "Référentiel du 360° Feedback de {{company}} : {{label}}.",
@@ -77,6 +76,12 @@
     "snapshotTitle": "Instantané",
     "directionsTitle": "Feedforward : plus / continuer / moins",
     "directionShare": "{{more}} % plus · {{keep}} % continuer · {{less}} % moins",
-    "scaleLegend": "Échelle :"
+    "scaleLegend": "Échelle :",
+    "stepCap": "Principes CAP",
+    "capIntro": "La rubrique propre au Groupe SUNU : Collaboration, Autonomie, Performance.",
+    "sunuTitle": "SUNU Attitude",
+    "sunuIntro": "En % de la grille NP 707 (80 à 120 %, 100 % = aligné aux attentes). Les cinq valeurs se lisent dans les comportements du référentiel général.",
+    "sunuAttitude": "Note SUNU Attitude",
+    "sunuValues": "Les cinq valeurs"
   }
 }

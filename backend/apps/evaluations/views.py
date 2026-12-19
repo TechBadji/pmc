@@ -25,7 +25,6 @@ from apps.core.scoping import managed_department_ids, readable_department_ids, v
 
 from . import feedback360_framework
 from .feedback360_report import build_feedback_report, feedback_report_filename
-from .feedback360_sunu_report import build_sunu_report
 from .feedforward_report import ReportError, build_global_report, build_individual_report, generate_archive, report_filename
 from .models import (
     Feedback360,
@@ -661,10 +660,7 @@ class Feedback360ViewSet(viewsets.ModelViewSet):
                     if past_groups:
                         history.append((past.name, past_groups))
             current = feedback_groups(rows, self.MIN_GROUP, framework)
-            if framework.key == feedback360_framework.SUNU_KEY:
-                pdf = build_sunu_report(user.company, campaign, subject, current, history)
-            else:
-                pdf = build_feedback_report(user.company, campaign, subject, current, history, framework=framework)
+            pdf = build_feedback_report(user.company, campaign, subject, current, history, framework=framework)
         except ReportError as error:
             raise ValidationError({"detail": str(error)})
         filename = feedback_report_filename(user.company, campaign, subject)

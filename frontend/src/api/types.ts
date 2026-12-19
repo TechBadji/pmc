@@ -657,7 +657,8 @@ export interface FeedbackGroup {
   strengths?: Record<string, number>;
   improvements?: Record<string, number>;
   comments?: Record<string, string>[];
-  /** Référentiel v2 */
+  /** Maison SUNU : notes en % de la grille NP 707 (`attitude`, `values_mean`, principes CAP, valeurs). */
+  sunu?: { attitude: number | null; pct: Record<string, number | null> };
   snapshot?: Record<string, number | null>;
   directions?: Record<string, { more: number; keep: number; less: number }>;
   spread?: Record<string, number | null>;
@@ -670,17 +671,17 @@ export interface FeedbackFramework {
   label: string;
   intro: string;
   count: number;
-  /** Référentiel v2 : échelle de fréquence, instantané, feedforward, contexte, modules. */
-  v2?: boolean;
-  snapshot?: { key: string; label: string; question: string }[];
-  snapshot_scale?: { value: number; label: string }[];
-  directions?: { value: "more" | "keep" | "less"; label: string }[];
-  context?: { key: string; question: string; options: { value: string; label: string }[] }[];
+  snapshot: { key: string; label: string; question: string }[];
+  snapshot_scale: { value: number; label: string }[];
+  directions: { value: "more" | "keep" | "less"; label: string }[];
+  context: { key: string; question: string; options: { value: string; label: string }[] }[];
   scale: { value: number; label: string; hint: string }[];
   picks: number;
   overall: { key: string; label: string; question: string };
-  groups: { key: string; label: string; description: string; module?: string | null; items: { key: string; label: string; question: string }[] }[];
+  groups: { key: string; label: string; description: string; module?: string | null; rubric?: string | null; items: { key: string; label: string; question: string }[] }[];
   questions: { key: string; label: string; hint: string }[];
+  /** Maison SUNU : les cinq valeurs, lues dans les comportements généraux (vide ailleurs). */
+  values: { key: string; label: string }[];
 }
 
 /** Où le logo de l'entreprise apparaît (voir `backend/apps/core/branding.py`). */

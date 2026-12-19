@@ -45,18 +45,16 @@ IMPROVE = {
     "engagement": ["Se fixer des objectifs plus ambitieux.", "Se rendre plus disponible pour l'équipe.", "Prendre plus d'initiatives."],
     "communication": ["S'affirmer davantage en réunion.", "Écouter jusqu'au bout avant de répondre.", "Être plus synthétique dans ses présentations."],
 }
-# Référentiel SUNU (principes CAP et cinq valeurs).
+# Rubrique CAP de la maison SUNU.
 POSITIVE.update({
     "collaboration": ["Pense toujours à l'intérêt collectif avant celui de son service.", "Partage l'information sans qu'on ait à la demander.", "Répond présent quand l'équipe est sous pression."],
     "autonomy": ["Assume ses décisions, y compris quand elles ne réussissent pas.", "Ose proposer et tester de nouvelles approches.", "Décide sur la base des chiffres, pas des impressions."],
     "performance": ["Très à l'écoute des clients et des partenaires.", "Chaque action est reliée aux priorités de l'entreprise.", "Suit de près l'impact de ses actions."],
-    "values": ["Le client est toujours au centre de ses décisions.", "Respectueux(se) de chacun, valorise le travail des autres.", "D'une intégrité irréprochable."],
 })
 IMPROVE.update({
     "collaboration": ["Partager davantage l'information avec les autres directions.", "Mieux soutenir les collègues dans les périodes chargées.", "Capitaliser davantage sur l'expérience des autres."],
     "autonomy": ["Prendre davantage de décisions sans attendre la validation.", "Oser davantage, quitte à se tromper.", "Mieux s'appuyer sur les faits avant de décider."],
     "performance": ["Mesurer plus systématiquement l'impact de ses actions.", "Relier davantage ses actions aux priorités stratégiques.", "Être plus à l'écoute des attentes des clients."],
-    "values": ["Oser davantage innover dans ses façons de faire.", "Valoriser plus souvent la contribution de l'équipe.", "Placer encore plus le client au centre."],
 })
 # Référentiel général v2.
 POSITIVE.update({
@@ -94,7 +92,6 @@ EXAMPLE = ["Lors de la clôture trimestrielle, a réorganisé l'équipe en deux 
            "A osé signaler en comité un risque que personne n'avait vu ; le projet a été recadré à temps.",
            "A animé l'atelier de retour d'expérience après l'incident de mars, sans chercher de coupable.",
            "A simplifié le reporting mensuel : deux jours de travail en moins pour toute l'équipe."]
-OTHER = ["RAS", "Bonne continuation.", "Une personne sur qui l'on peut compter.", "Un bel état d'esprit, à encourager.", ""]
 
 
 def clamp(v):
@@ -181,31 +178,28 @@ class Command(BaseCommand):
                     ranked = sorted(fs.item_keys, key=lambda k: ratings[k] + rnd.random() * 0.9)
                     rated = [k for k in ranked if ratings[k] != fwm.NOT_OBSERVED]
                     improvements, strengths = rated[:3], rated[-3:]
-                    overall = clamp(prof["base"] + progress + severity + rnd.gauss(0, 0.3))
                     pos = POSITIVE[prof["strong"]] + POSITIVE[fs.items[strengths[-1]][0]]
                     neg = IMPROVE[prof["weak"]] + IMPROVE[fs.items[improvements[0]][0]]
-                    extra = {}
-                    if fs.v2:
-                        snapshot = {k: clamp(prof["base"] + progress + severity + rnd.gauss(0, 0.5)) for k, _l, _q in fwm.SNAPSHOT}
-                        overall = round(sum(snapshot.values()) / len(snapshot))
-                        directions = {}
-                        for g in fs.groups:
-                            mean = sum(ratings[k] for k, _l, _q in g["items"] if ratings[k]) / max(1, sum(1 for k, _l, _q in g["items"] if ratings[k]))
-                            want_more = 0.75 if g["key"] == prof["weak"] else 0.15 if g["key"] == prof["strong"] else 0.35
-                            want_more += 0.25 * (3.6 - mean)
-                            roll = rnd.random()
-                            directions[g["key"]] = "more" if roll < want_more else ("less" if roll > 0.94 else "keep")
-                        extra = {"snapshot": snapshot, "directions": directions}
-                        if author.id != subject.id:
-                            extra["context"] = {"duration": rnd.choice(["lt6m", "6_12m", "1_3y", "1_3y", "gt3y"]),
-                                                "frequency": rnd.choice(["daily", "daily", "weekly", "weekly", "monthly", "rarely"])}
-                        texts = {}
-                        if rnd.random() < 0.45:
-                            texts["horizon"] = rnd.choice(HORIZON)
-                        if rnd.random() < 0.35:
-                            texts["example"] = rnd.choice(EXAMPLE)
-                        if texts:
-                            extra["texts"] = texts
+                    snapshot = {k: clamp(prof["base"] + progress + severity + rnd.gauss(0, 0.5)) for k, _l, _q in fwm.SNAPSHOT}
+                    overall = round(sum(snapshot.values()) / len(snapshot))
+                    directions = {}
+                    for g in fs.groups:
+                        mean = sum(ratings[k] for k, _l, _q in g["items"] if ratings[k]) / max(1, sum(1 for k, _l, _q in g["items"] if ratings[k]))
+                        want_more = 0.75 if g["key"] == prof["weak"] else 0.15 if g["key"] == prof["strong"] else 0.35
+                        want_more += 0.25 * (3.6 - mean)
+                        roll = rnd.random()
+                        directions[g["key"]] = "more" if roll < want_more else ("less" if roll > 0.94 else "keep")
+                    extra = {"snapshot": snapshot, "directions": directions}
+                    if author.id != subject.id:
+                        extra["context"] = {"duration": rnd.choice(["lt6m", "6_12m", "1_3y", "1_3y", "gt3y"]),
+                                            "frequency": rnd.choice(["daily", "daily", "weekly", "weekly", "monthly", "rarely"])}
+                    texts = {}
+                    if rnd.random() < 0.45:
+                        texts["horizon"] = rnd.choice(HORIZON)
+                    if rnd.random() < 0.35:
+                        texts["example"] = rnd.choice(EXAMPLE)
+                    if texts:
+                        extra["texts"] = texts
                     Feedback360.objects.create(
                         company=company, campaign=campaign, subject=subject, author=author, kind=Feedback360.Kind.FEEDBACK,
                         relation=Feedback360ViewSet._relation(author, subject),
@@ -213,7 +207,7 @@ class Command(BaseCommand):
                                  **extra, "framework": fw.key},
                         text_a=rnd.choice(pos) if rnd.random() < 0.8 else "",
                         text_b=rnd.choice(neg) if rnd.random() < 0.75 else "",
-                        text_c=(rnd.choice(STOP) if rnd.random() < 0.4 else "") if fs.v2 else (rnd.choice(OTHER) if rnd.random() < 0.3 else ""),
+                        text_c=rnd.choice(STOP) if rnd.random() < 0.4 else "",
                     )
                     created += 1
             total += created

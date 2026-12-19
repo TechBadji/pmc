@@ -1,49 +1,27 @@
 """
-Référentiels du 360° Feedback : le référentiel général v2 (le seul général,
-voir plus bas) et la « maison SUNU ».
+Référentiels du 360° Feedback : le référentiel général v2, et la « maison
+SUNU », qui est ce même référentiel complété par la rubrique CAP.
 
 Chaque comportement est formulé comme une conduite que l'observateur a pu
-voir (« Tranche au bon moment… ») : on note ce que la personne fait, pas ce
-qu'elle est. L'échelle va de 1 à 5, avec « non observé » (0) pour ne pas
-forcer une note quand l'observateur n'a pas eu l'occasion de voir la
-personne dans cette situation.
+voir : on note ce que la personne fait, pas ce qu'elle est. L'échelle va de
+1 à 5, avec « non observé » (0) pour ne pas forcer une note quand
+l'observateur n'a pas eu l'occasion de voir la personne dans cette situation.
 
 Ce module est l'unique source : le serializer valide avec, l'API le sert au
 formulaire, le rapport PDF le lit.
 """
 
 NOT_OBSERVED = 0
-QUALITY_SCALE = [  # échelle de qualité du référentiel SUNU
-    (0, "Non observé", "Je n'ai pas eu l'occasion d'observer ce comportement."),
-    (1, "Très insatisfaisant", "Ce comportement demande une amélioration importante."),
-    (2, "Insatisfaisant", "Ce comportement demande une amélioration."),
-    (3, "Moyen", "Correct, mais peut encore progresser."),
-    (4, "Bien", "C'est une force."),
-    (5, "Excellent", "C'est une force remarquable."),
-]
 PICKS = 3  # atouts et axes d'amélioration à désigner
 
-SUNU_OVERALL = {
-    "key": "overall",
-    "label": "Performance générale",
-    "question": "Comment jugez-vous sa performance générale au cours des six derniers mois ?",
-}
-
-SUNU_QUESTIONS = {
-    "text_a": ("Ce qu'il ou elle fait particulièrement bien", "Les comportements à poursuivre, avec si possible un exemple concret."),
-    "text_b": ("Ce qui l'aiderait à gagner en efficacité", "Ce qu'il ou elle pourrait faire différemment, et comment."),
-    "text_c": ("Autres commentaires", "Tout ce que vous souhaitez ajouter."),
-}
-
-# Référentiel SUNU : la « maison SUNU » du Groupe. Les trois principes CAP
-# (Collaboration, Autonomie, Performance), mode opératoire qui fait vivre les
-# valeurs, repris mot pour mot du support « SUNU Attitude », et les cinq
-# valeurs, formulées en conduites observables. La note globale alimente la
-# note SUNU Attitude de la note de pratique NP 707 (gestion des talents).
-SUNU_GROUPS = [
+# Rubrique CAP de la maison SUNU : les trois principes (Collaboration,
+# Autonomie, Performance), repris mot pour mot du support « SUNU Attitude ».
+CAP_GROUPS = [
     {
         "key": "collaboration",
-        "label": "Collaboration",
+        "label": "CAP · Collaboration",
+        "short": "Collaboration",
+        "rubric": "cap",
         "letter": "C",
         "principle": True,
         "description": "Nous avançons plus loin ensemble.",
@@ -57,7 +35,9 @@ SUNU_GROUPS = [
     },
     {
         "key": "autonomy",
-        "label": "Autonomie",
+        "label": "CAP · Autonomie",
+        "short": "Autonomie",
+        "rubric": "cap",
         "letter": "A",
         "principle": True,
         "description": "Nous ouvrons des voies et avançons avec discernement.",
@@ -71,7 +51,9 @@ SUNU_GROUPS = [
     },
     {
         "key": "performance",
-        "label": "Performance",
+        "label": "CAP · Performance",
+        "short": "Performance",
+        "rubric": "cap",
         "letter": "P",
         "principle": True,
         "description": "Chaque pas doit compter pour ceux que nous servons.",
@@ -82,21 +64,25 @@ SUNU_GROUPS = [
             ("impact", "Mesure de l'impact", "Mesure l'impact de ses actions et en tire les conséquences."),
         ],
     },
-    {
-        "key": "values",
-        "label": "Les cinq valeurs",
-        "letter": "V",
-        "principle": False,
-        "description": "Ce en quoi nous croyons : les convictions qui guident chacun de nos actes.",
-        "items": [
-            ("client_centric", "Client au centre", "Place le client au centre de ses décisions et de son travail."),
-            ("respect", "Respect et valorisation", "Traite chacun avec respect et valorise la contribution des femmes et des hommes du Groupe."),
-            ("agility", "Agilité et innovation", "Ose changer ses façons de faire et propose des solutions nouvelles."),
-            ("results", "Performance et résultat", "Atteint ses objectifs et crée durablement de la valeur."),
-            ("ethics", "Éthique et intégrité", "Agit avec honnêteté et respecte les règles, y compris sous pression."),
-        ],
-    },
 ]
+
+# Les cinq valeurs du Groupe ne sont pas redemandées : chacune se lit dans des
+# comportements du référentiel général (ceux d'un module absent sont ignorés).
+SUNU_VALUES = [
+    ("client_centric", "Client au centre", ("customer",)),
+    ("respect", "Respect et valorisation", ("inclusion", "fair", "recognises")),
+    ("agility", "Agilité et innovation", ("adapts", "new_tools")),
+    ("results", "Performance et résultat", ("priorities_v2", "quality_v2", "business_link")),
+    ("ethics", "Éthique et intégrité", ("ethics_v2", "keeps_word")),
+]
+
+
+def to_pct(score):
+    """Note moyenne sur 5 → note en % de la grille NP 707 (3 = 100 %, bornée à 80-120)."""
+    if score is None:
+        return None
+    return int(round(min(120, max(80, 100 + (score - 3) * 10))))
+
 
 # ---------------------------------------------------------------------------
 # Référentiel général v2 (2026-12) : pratiques actuelles du people management.
@@ -264,22 +250,20 @@ class Framework:
     """Un référentiel de 360° Feedback : familles, comportements, et les
     règles qui en découlent (validation, agrégation, forme servie à l'API).
 
-    Un référentiel « v2 » ajoute l'échelle de fréquence, les questions
-    instantané, les directions par rubrique, le contexte de l'observateur et
-    les modules selon le rôle (voir `for_subject`)."""
+    Les rubriques marquées `module` dépendent du rôle (voir `for_subject`),
+    celles marquées `rubric` sont propres à une entreprise (CAP pour SUNU)."""
 
-    def __init__(self, key, label, groups, intro, v2=False):
+    def __init__(self, key, label, groups, intro):
         self.key = key
         self.label = label
         self.all_groups = groups
         self.groups = groups
         self.intro = intro
-        self.v2 = v2
-        self.scale = FREQUENCY_SCALE if v2 else QUALITY_SCALE
-        self.questions = V2_QUESTIONS if v2 else SUNU_QUESTIONS
+        self.scale = FREQUENCY_SCALE
+        self.questions = V2_QUESTIONS
         self.picks = PICKS
-        self.overall = ({"key": "overall", "label": "Indice instantané",
-                         "question": "Moyenne des quatre questions instantané."} if v2 else SUNU_OVERALL)
+        self.overall = {"key": "overall", "label": "Indice instantané", "question": "Moyenne des quatre questions instantané."}
+        self.cap = [g for g in groups if g.get("rubric") == "cap"]
         self._index()
 
     def _index(self):
@@ -315,7 +299,6 @@ class Framework:
             "label": self.label,
             "intro": self.intro,
             "count": len(self.item_keys),
-            "v2": self.v2,
             "scale": [{"value": v, "label": l, "hint": h} for v, l, h in self.scale],
             "picks": self.picks,
             "overall": self.overall,
@@ -325,26 +308,27 @@ class Framework:
                     "label": g["label"],
                     "description": g["description"],
                     "module": g.get("module"),
+                    "rubric": g.get("rubric"),
                     "items": [{"key": k, "label": l, "question": q} for k, l, q in g["items"]],
                 }
                 for g in self.groups
             ],
+            "values": [{"key": k, "label": l} for k, l, _keys in SUNU_VALUES] if self.cap else [],
             "questions": [{"key": k, "label": l, "hint": h} for k, (l, h) in self.questions.items()],
         }
-        if self.v2:
-            data["snapshot"] = [{"key": k, "label": l, "question": q} for k, l, q in SNAPSHOT]
-            data["snapshot_scale"] = [{"value": v, "label": l} for v, l in SNAPSHOT_SCALE]
-            data["directions"] = [{"value": v, "label": l} for v, l in DIRECTIONS]
-            data["context"] = [{"key": k, "question": q, "options": [{"value": v, "label": l} for v, l in opts]}
-                               for k, (q, opts) in CONTEXT.items()]
+        data["snapshot"] = [{"key": k, "label": l, "question": q} for k, l, q in SNAPSHOT]
+        data["snapshot_scale"] = [{"value": v, "label": l} for v, l in SNAPSHOT_SCALE]
+        data["directions"] = [{"value": v, "label": l} for v, l in DIRECTIONS]
+        data["context"] = [{"key": k, "question": q, "options": [{"value": v, "label": l} for v, l in opts]}
+                           for k, (q, opts) in CONTEXT.items()]
         return data
 
     def validate_answers(self, answers, is_self=False):
         """Rend (réponses nettoyées, erreur ou None). Format attendu :
-        {"ratings": {item: 0..5}, "overall": 0..5, "strengths": [items], "improvements": [items]}
-        En v2, "overall" est remplacé par "snapshot" {question: 1..5}, et
-        s'ajoutent "directions" {rubrique: more|keep|less}, "context"
-        {duration, frequency} (sauf auto-évaluation) et "texts" {horizon, example}."""
+        {"ratings": {item: 0..5}, "strengths": [items], "improvements": [items],
+        "snapshot": {question: 1..5}, "directions": {rubrique: more|keep|less},
+        "context": {duration, frequency} (sauf auto-évaluation), "texts": {horizon, example}}.
+        "overall", enregistré, est la moyenne de l'instantané."""
         if not isinstance(answers, dict):
             return None, "Les réponses n'ont pas pu être lues : rechargez la page puis réessayez."
         ratings = answers.get("ratings")
@@ -364,43 +348,38 @@ class Framework:
         if all(v == NOT_OBSERVED for v in ratings.values()):
             return None, "Tous les comportements sont « non observés » : notez au moins ceux que vous avez pu constater."
         extra = {}
-        if self.v2:
-            snapshot = answers.get("snapshot")
-            if not isinstance(snapshot, dict) or set(snapshot) != {k for k, _l, _q in SNAPSHOT}:
-                return None, "Répondez aux quatre questions de l'étape « Instantané »."
-            if not all(ok(v, 1) for v in snapshot.values()):
-                return None, "Chaque question de l'étape « Instantané » se note de 1 (pas du tout d'accord) à 5 (tout à fait d'accord)."
-            overall = round(sum(snapshot.values()) / len(snapshot))
-            directions = answers.get("directions")
-            keys = [g["key"] for g in self.groups]
-            allowed = {v for v, _l in DIRECTIONS}
-            if not isinstance(directions, dict) or set(directions) - set(keys) or any(v not in allowed for v in directions.values()):
-                return None, "Les choix « en faire plus / continuer / en faire moins » n'ont pas pu être lus : rechargez la page puis réessayez."
-            left = [g["label"] for g in self.groups if g["key"] not in directions]
-            if left:
-                return None, f"Indiquez s'il faut en faire plus, continuer ou en faire moins pour : {', '.join(left)}."
-            extra["snapshot"] = {k: snapshot[k] for k, _l, _q in SNAPSHOT}
-            extra["directions"] = {k: directions[k] for k in keys}
-            if not is_self:
-                context = answers.get("context")
-                if not isinstance(context, dict):
-                    return None, "Indiquez depuis combien de temps et à quelle fréquence vous travaillez avec cette personne."
-                for key, (question, opts) in CONTEXT.items():
-                    if context.get(key) not in {v for v, _l in opts}:
-                        return None, f"Répondez à la question : « {question} »"
-                extra["context"] = {k: context[k] for k in CONTEXT}
-            texts = answers.get("texts") or {}
-            if not isinstance(texts, dict) or any(not isinstance(v, str) for v in texts.values()) or set(texts) - {"horizon", "example"}:
-                return None, "Les commentaires n'ont pas pu être lus : rechargez la page puis réessayez."
-            if any(len(v) > TEXT_MAX for v in texts.values()):
-                return None, f"Chaque commentaire est limité à {TEXT_MAX} caractères."
-            texts = {k: v.strip() for k, v in texts.items() if v.strip()}
-            if texts:
-                extra["texts"] = texts
-        else:
-            overall = answers.get("overall")
-            if not ok(overall):
-                return None, "Indiquez votre appréciation de la performance générale."
+        snapshot = answers.get("snapshot")
+        if not isinstance(snapshot, dict) or set(snapshot) != {k for k, _l, _q in SNAPSHOT}:
+            return None, "Répondez aux quatre questions de l'étape « Instantané »."
+        if not all(ok(v, 1) for v in snapshot.values()):
+            return None, "Chaque question de l'étape « Instantané » se note de 1 (pas du tout d'accord) à 5 (tout à fait d'accord)."
+        overall = round(sum(snapshot.values()) / len(snapshot))
+        directions = answers.get("directions")
+        keys = [g["key"] for g in self.groups]
+        allowed = {v for v, _l in DIRECTIONS}
+        if not isinstance(directions, dict) or set(directions) - set(keys) or any(v not in allowed for v in directions.values()):
+            return None, "Les choix « en faire plus / continuer / en faire moins » n'ont pas pu être lus : rechargez la page puis réessayez."
+        left = [g["label"] for g in self.groups if g["key"] not in directions]
+        if left:
+            return None, f"Indiquez s'il faut en faire plus, continuer ou en faire moins pour : {', '.join(left)}."
+        extra["snapshot"] = {k: snapshot[k] for k, _l, _q in SNAPSHOT}
+        extra["directions"] = {k: directions[k] for k in keys}
+        if not is_self:
+            context = answers.get("context")
+            if not isinstance(context, dict):
+                return None, "Indiquez depuis combien de temps et à quelle fréquence vous travaillez avec cette personne."
+            for key, (question, opts) in CONTEXT.items():
+                if context.get(key) not in {v for v, _l in opts}:
+                    return None, f"Répondez à la question : « {question} »"
+            extra["context"] = {k: context[k] for k in CONTEXT}
+        texts = answers.get("texts") or {}
+        if not isinstance(texts, dict) or any(not isinstance(v, str) for v in texts.values()) or set(texts) - {"horizon", "example"}:
+            return None, "Les commentaires n'ont pas pu être lus : rechargez la page puis réessayez."
+        if any(len(v) > TEXT_MAX for v in texts.values()):
+            return None, f"Chaque commentaire est limité à {TEXT_MAX} caractères."
+        texts = {k: v.strip() for k, v in texts.items() if v.strip()}
+        if texts:
+            extra["texts"] = texts
         picked = {}
         for field, name in (("strengths", "atouts"), ("improvements", "axes d'amélioration")):
             values = answers.get(field)
@@ -417,11 +396,10 @@ class Framework:
 
     def aggregate(self, rows):
         """Agrège des avis (même relation) : moyenne par comportement (sans les
-        « non observé » ; None si personne ne l'a observé), par famille, la
-        performance générale, la répartition des notes, et le nombre de fois où
-        chaque comportement est cité comme atout ou axe d'amélioration.
-        En v2 s'ajoutent les moyennes instantané, les directions par rubrique,
-        la dispersion des observateurs par rubrique et leur contexte."""
+        « non observé » ; None si personne ne l'a observé), par rubrique, indice
+        global, instantané, répartition des notes, atouts et axes cités,
+        directions, dispersion des observateurs et leur contexte ; pour SUNU,
+        la maison SUNU."""
         items = {k: _mean([r.answers["ratings"].get(k) for r in rows]) for k in self.item_keys}
         groups = {g["key"]: _mean([items[k] for k, _l, _q in g["items"] if items[k] is not None]) for g in self.groups}
         distribution = [0] * 6
@@ -434,38 +412,58 @@ class Framework:
             out = {}
             for r in rows:
                 for k in r.answers.get(field, []):
+                    if k not in self.items:
+                        continue
                     out[k] = out.get(k, 0) + 1
             return out
 
         out = {
             "items": items,
             "groups": groups,
+            # Indice global : les rubriques générales seules, pour rester comparable d'une entreprise à l'autre.
+            "index": _mean([groups[g["key"]] for g in self.groups if not g.get("rubric")]),
             "overall": _mean([r.answers.get("overall") for r in rows]),
             "distribution": distribution,
             "strengths": count("strengths"),
             "improvements": count("improvements"),
         }
-        if self.v2:
-            out["snapshot"] = {k: _mean([(r.answers.get("snapshot") or {}).get(k) for r in rows]) for k, _l, _q in SNAPSHOT}
-            out["directions"] = {
-                g["key"]: {v: sum(1 for r in rows if (r.answers.get("directions") or {}).get(g["key"]) == v) for v, _l in DIRECTIONS}
-                for g in self.groups
-            }
-            spread = {}
-            for g in self.groups:
-                per_rater = [_mean([r.answers["ratings"].get(k) for k, _l, _q in g["items"]]) for r in rows]
-                per_rater = [v for v in per_rater if v is not None]
-                if len(per_rater) >= DERIVED_MIN:
-                    m = sum(per_rater) / len(per_rater)
-                    spread[g["key"]] = round((sum((v - m) ** 2 for v in per_rater) / len(per_rater)) ** 0.5, 2)
-                else:
-                    spread[g["key"]] = None
-            out["spread"] = spread
-            out["context"] = {
-                key: {v: sum(1 for r in rows if (r.answers.get("context") or {}).get(key) == v) for v, _l in opts}
-                for key, (_q, opts) in CONTEXT.items()
-            }
+        out["snapshot"] = {k: _mean([(r.answers.get("snapshot") or {}).get(k) for r in rows]) for k, _l, _q in SNAPSHOT}
+        out["directions"] = {
+            g["key"]: {v: sum(1 for r in rows if (r.answers.get("directions") or {}).get(g["key"]) == v) for v, _l in DIRECTIONS}
+            for g in self.groups
+        }
+        spread = {}
+        for g in self.groups:
+            per_rater = [_mean([r.answers["ratings"].get(k) for k, _l, _q in g["items"]]) for r in rows]
+            per_rater = [v for v in per_rater if v is not None]
+            if len(per_rater) >= DERIVED_MIN:
+                m = sum(per_rater) / len(per_rater)
+                spread[g["key"]] = round((sum((v - m) ** 2 for v in per_rater) / len(per_rater)) ** 0.5, 2)
+            else:
+                spread[g["key"]] = None
+        out["spread"] = spread
+        out["context"] = {
+            key: {v: sum(1 for r in rows if (r.answers.get("context") or {}).get(key) == v) for v, _l in opts}
+            for key, (_q, opts) in CONTEXT.items()
+        }
+        if self.cap:
+            out["sunu"] = self._sunu(items, groups)
         return out
+
+    def _sunu(self, items, groups):
+        """La maison SUNU : principes CAP, valeurs lues dans les comportements
+        généraux, et note SUNU Attitude (moyenne des trois principes et de
+        l'étage des valeurs). Sans réponse à la rubrique CAP, pas de note."""
+        principles = {g["key"]: groups[g["key"]] for g in self.cap}
+        values = {key: _mean([items.get(k) for k in keys]) for key, _l, keys in SUNU_VALUES}
+        floor = _mean(list(values.values()))
+        rated = [v for v in principles.values() if v is not None]
+        attitude = _mean([*rated, floor]) if rated else None
+        return {
+            "principles": principles, "values": values, "values_mean": floor, "attitude": attitude,
+            "pct": {"attitude": to_pct(attitude), "values_mean": to_pct(floor),
+                    **{k: to_pct(v) for k, v in principles.items()}, **{k: to_pct(v) for k, v in values.items()}},
+        }
 
     def comments(self, feedback):
         """Les commentaires d'un avis, par clé de question."""
@@ -474,8 +472,9 @@ class Framework:
         return {k: texts.get(k, "") for k in self.questions}
 
     def owns(self, feedback):
-        """Avis saisi avec ce référentiel (ceux d'un autre référentiel ne sont pas agrégés)."""
-        return is_current(feedback) and feedback.answers.get("framework") == self.key
+        """Le référentiel général est commun à tous : un avis v2 reste lisible
+        dans une entreprise SUNU (sans la rubrique CAP), et inversement."""
+        return is_current(feedback) and feedback.answers.get("framework") in FRAMEWORKS
 
 
 def subject_modules(subject):
@@ -509,12 +508,11 @@ V2 = Framework(
     V2_KEY, "Référentiel général v2 (tronc commun + modules Manager et Dirigeant)", V2_GROUPS,
     "Bilan des six derniers mois : à quelle fréquence avez-vous vu ces comportements ? "
     "Tronc commun de 24 comportements, plus des modules selon le rôle.",
-    v2=True,
 )
 SUNU = Framework(
-    SUNU_KEY, "Maison SUNU : principes CAP et cinq valeurs", SUNU_GROUPS,
-    "Bilan des six derniers mois sur les principes CAP (Collaboration, Autonomie, Performance) "
-    "et les cinq valeurs du Groupe SUNU.",
+    SUNU_KEY, "Maison SUNU : référentiel général + rubrique CAP", V2_GROUPS + CAP_GROUPS,
+    "Bilan des six derniers mois : le référentiel général, complété par les principes CAP "
+    "(Collaboration, Autonomie, Performance) du Groupe SUNU.",
 )
 FRAMEWORKS = {V2_KEY: V2, SUNU_KEY: SUNU}
 CHOICES = [(f.key, f.label) for f in FRAMEWORKS.values()]

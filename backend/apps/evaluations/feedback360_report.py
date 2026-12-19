@@ -62,7 +62,6 @@ LOW_POLE, HIGH_POLE = colors.HexColor("#C0392B"), colors.HexColor("#1757AC")
 GAP = 1.0
 
 DEVELOPMENT = {
-    # Référentiel général v2
     "results": ("Prendre un objectif chiffré et le suivre chaque semaine avec ses clients internes.",
                 "Revue mensuelle des priorités et des engagements avec son manager.",
                 "Formation au pilotage par les résultats et à la relation client."),
@@ -87,6 +86,16 @@ DEVELOPMENT = {
     "leader": ("Porter personnellement une transformation de bout en bout et en rendre compte.",
                "Mentorat par un dirigeant expérimenté ; coaching de dirigeant.",
                "Programme de leadership stratégique et de conduite du changement."),
+    # Rubrique CAP (maison SUNU)
+    "collaboration": ("Co-piloter un chantier avec une autre direction ou une autre filiale, autour d'un objectif commun.",
+                      "Binôme avec un collègue reconnu pour son sens du collectif ; retour d'expérience chaque mois.",
+                      "Atelier sur la coopération transverse et le partage de l'information."),
+    "autonomy": ("Prendre un dossier en pleine responsabilité, avec un droit à l'essai explicite.",
+                 "Revue mensuelle avec son manager des décisions prises et des enseignements tirés.",
+                 "Formation à la décision fondée sur les faits et les données."),
+    "performance": ("Fixer à chaque projet un indicateur d'impact et en rendre compte à l'échéance.",
+                    "Point trimestriel avec son manager sur la contribution aux priorités stratégiques.",
+                    "Formation au pilotage par les résultats et à l'écoute des clients."),
 }
 
 
@@ -192,7 +201,8 @@ class DotPlot(Flowable):
                 c.setStrokeColor(AXIS)
                 c.setLineWidth(2)
                 c.line(X(min(pts)), y, X(max(pts)), y)
-            for key, _l, color, shape in self.series:
+            # L'anneau passe dessous, un peu plus large : à note égale, les deux repères restent visibles.
+            for key, _l, color, shape in sorted(self.series, key=lambda x: x[3] != "ring"):
                 v = values.get(key)
                 if v is None:
                     continue
@@ -200,12 +210,12 @@ class DotPlot(Flowable):
                     c.setStrokeColor(color)
                     c.setFillColor(colors.white)
                     c.setLineWidth(1.8)
-                    c.circle(X(v), y, 1.55 * mm, stroke=1, fill=1)
+                    c.circle(X(v), y, 1.9 * mm, stroke=1, fill=1)
                 else:
                     c.setStrokeColor(colors.white)
                     c.setLineWidth(0.8)
                     c.setFillColor(color)
-                    c.circle(X(v), y, 1.6 * mm, stroke=1, fill=1)
+                    c.circle(X(v), y, 1.5 * mm, stroke=1, fill=1)
             if self.value_key:
                 v = values.get(self.value_key)
                 c.setFillColor(heat(v))
@@ -281,9 +291,9 @@ class HeatScale(Flowable):
             c.rect(x0 + w * i / steps, 4 * mm, w / steps + 0.3, 3 * mm, stroke=0, fill=1)
         c.setFont(F_REG, 6.8)
         c.setFillColor(INK2)
-        c.drawString(x0, 0.6 * mm, "1 · très insatisfaisant")
-        c.drawCentredString(x0 + w / 2, 0.6 * mm, "3 · moyen")
-        c.drawRightString(x0 + w, 0.6 * mm, "5 · excellent")
+        c.drawString(x0, 0.6 * mm, "1 · rarement")
+        c.drawCentredString(x0 + w / 2, 0.6 * mm, "3 · souvent")
+        c.drawRightString(x0 + w, 0.6 * mm, "5 · toujours")
 
 
 class StackedBars(Flowable):
@@ -333,7 +343,7 @@ class StackedBars(Flowable):
             c.drawRightString(self.width, y + 1.3 * mm, f"{favourable} %")
             c.setFillColor(INK2)
             c.setFont(F_REG, 6.2)
-            c.drawRightString(self.width, y - 1.6 * mm, "bien ou excellent")
+            c.drawRightString(self.width, y - 1.6 * mm, "notes 4 et 5")
         _legend(c, self.label_w, 0.5 * mm, [(self.scale[l][1], LEVEL_COLOR[l], "square") for l in (1, 2, 3, 4, 5, 0)], size=6.8)
 
 
@@ -630,7 +640,7 @@ class PriorityMatrix(Flowable):
         lo_x, hi_x = max(1, min(xs) - 0.4), min(5, max(xs) + 0.4)
         if hi_x - lo_x < 1.4:
             lo_x, hi_x = max(1, mx - 0.8), min(5, mx + 0.8)
-        lo_y, hi_y = 0, 1
+        lo_y, hi_y = -0.2, 1.18  # marge : les titres des zones ne recouvrent ni 0 % ni 100 %
         L, B, R, T = 16 * mm, 12 * mm, self.width - 4 * mm, self.height - 4 * mm
         X = lambda v: L + (R - L) * (v - lo_x) / (hi_x - lo_x)
         Y = lambda v: B + (T - B) * (v - lo_y) / (hi_y - lo_y)
@@ -690,13 +700,17 @@ class PriorityMatrix(Flowable):
             w = pdfmetrics.stringWidth(label, F_SEMI, 6.8)
             for dx, dy in ((3.2 * mm, -1 * mm), (-3.2 * mm - w, -1 * mm), (-w / 2, 3.4 * mm), (-w / 2, -5.6 * mm),
                            (3.2 * mm, 2.6 * mm), (-3.2 * mm - w, 2.6 * mm), (3.2 * mm, -4.6 * mm), (-3.2 * mm - w, -4.6 * mm),
-                           (-w / 2, 6.8 * mm), (-w / 2, -9 * mm)):
+                           (-w / 2, 6.8 * mm), (-w / 2, -9 * mm), (-w / 2, 12 * mm), (-w / 2, -14 * mm), (-w / 2, 17 * mm), (-w / 2, -19 * mm)):
                 box = (px + dx, py + dy - 0.6 * mm, px + dx + w, py + dy + 2.4 * mm)
                 if box[0] < L or box[2] > R or box[1] < B or box[3] > T:
                     continue
                 if any(not (box[2] <= o[0] or o[2] <= box[0] or box[3] <= o[1] or o[3] <= box[1]) for o in placed):
                     continue
                 placed.append(box)
+                if abs(dy) > 6 * mm:  # étiquette éloignée : un trait la relie à son point
+                    c.setStrokeColor(AXIS)
+                    c.setLineWidth(0.5)
+                    c.line(px, py + (r if dy > 0 else -r), px, box[1] if dy > 0 else box[3])
                 c.setFillColor(colors.white, alpha=0.8)
                 c.rect(box[0] - 0.4 * mm, box[1], w + 0.8 * mm, box[3] - box[1], stroke=0, fill=1)
                 c.setFillColor(INK)
@@ -783,7 +797,8 @@ def level_word(v):
 
 
 def _family_index(g):
-    return _avg([v for v in g["groups"].values() if v is not None])
+    """Indice global : moyenne des rubriques générales (sans la rubrique propre à l'entreprise)."""
+    return g["index"]
 
 
 def _make_builder(source, company):
@@ -845,7 +860,7 @@ def build_feedback_report(company, campaign, subject, groups, history=None, fram
     worst_fam = min(valued, key=lambda k: fam_others[k], default=None)
 
     cover_info = dict(
-        label="RAPPORT INDIVIDUEL", kicker="360° FEEDBACK",
+        label="RAPPORT INDIVIDUEL", kicker="360° FEEDBACK · SUNU ATTITUDE" if F.cap else "360° FEEDBACK",
         eyebrow="REGARDS CROISÉS SUR LES COMPÉTENCES PROFESSIONNELLES",
         title="360° Feedback", emphasis=name_of(subject),
         subtitle=(f"{role} — " if role else "") + f"{company.name}, {campaign.name}",
@@ -885,6 +900,9 @@ def build_feedback_report(company, campaign, subject, groups, history=None, fram
                 + (f" ; principal levier de progrès : <b>{safe(lab(worst_fam))}</b>." if worst_fam and worst_fam != best_fam else "."))
     b.h1("Synthèse exécutive", headline)
     tiles = [(fmt(index_others), "Indice global de l'entourage (sur 5)")]
+    if F.cap:
+        from .feedback360_sunu_report import attitude_of, pct_txt, sunu_annex, sunu_chapter
+        tiles.insert(0, (pct_txt(fw.to_pct(attitude_of(shown))), "Note SUNU Attitude (grille NP 707)"))
     if self_g:
         tiles.append((fmt(index_self), "Indice global auto-évalué (sur 5)"))
         gap_txt = fmt(round(index_self - index_others, 2), signed=True) if None not in (index_self, index_others) else "–"
@@ -911,8 +929,9 @@ def build_feedback_report(company, campaign, subject, groups, history=None, fram
     ]))
     b.add(KeepTogether([duo]), Spacer(1, 8))
 
-    if F.v2:
-        _v2_section(b, F, shown, others, self_g, first)
+    if F.cap:
+        sunu_chapter(b, F, shown, self_g, first, history, campaign.name)
+    _v2_section(b, F, shown, others, self_g, first)
 
     # --- 1. Profil ---
     b.h1("Profil de compétences",
@@ -964,7 +983,7 @@ def build_feedback_report(company, campaign, subject, groups, history=None, fram
         b.figure_block("Indice global d'une campagne à l'autre", Trend(labels, series_o, series_s),
                        "moyenne des rubriques ; trait plein : entourage ; tirets : auto-évaluation")
         fam_hist = [(g["label"], [weighted(gs, lambda x, k=g["key"]: x["groups"][k]) for _n, gs in hist] + [fam_others[g["key"]]]) for g in F.groups]
-        b.figure_block("Familles de compétences d'une campagne à l'autre — regard de l'entourage",
+        b.figure_block("Rubriques d'une campagne à l'autre — regard de l'entourage",
                        HeatGrid(fam_hist, [(l, "") for l in labels], bold_first=False))
         b.add(HeatScale())
 
@@ -972,6 +991,8 @@ def build_feedback_report(company, campaign, subject, groups, history=None, fram
     b.h1("Analyse détaillée par rubrique", f"Chaque rubrique, comportement par comportement : les appuis de {first} et ses marges de progrès.")
     rel_series = [(g["relation"], RELATION_LABEL[g["relation"]], RELATION_COLOR[g["relation"]], "ring" if g["relation"] == "SELF" else "dot") for g in shown]
     for grp in F.groups:
+        if grp.get("rubric"):  # détaillée dans son propre chapitre
+            continue
         keys = [k for k, _l, _q in grp["items"]]
         # Un radar n'a de sens qu'à partir de cinq branches : en dessous, le graphique de points suffit.
         radar = len(keys) >= 5
@@ -1052,9 +1073,11 @@ def build_feedback_report(company, campaign, subject, groups, history=None, fram
     b.h1_plain("Annexe — méthodologie et référentiel")
     b.p("<b>Échelle.</b> " + " · ".join(f"{'–' if v == 0 else v} = {l.lower()}" for v, l, _h in F.scale) + ".")
     b.p("<b>Calculs.</b> Pour chaque catégorie, la note d'un comportement est la moyenne des observateurs qui l'ont noté ; les réponses "
-        "« non observé » sont exclues. La note d'une rubrique est la moyenne de ses comportements, l'indice global la moyenne des rubriques. "
+        "« non observé » sont exclues. La note d'une rubrique est la moyenne de ses comportements, l'indice global la moyenne des rubriques" + (" générales (hors rubrique CAP)" if F.cap else "") + ". "
         "L'« entourage » regroupe manager, pairs et collaborateurs, pondérés par leur nombre d'avis. Les avis des pairs et des collaborateurs "
         "ne sont présentés qu'à partir de deux réponses.")
+    if F.cap:
+        sunu_annex(b, F)
     for grp in F.groups:
         rows = [[para(f"<b>{safe(l)}</b>", s["cell"]), para(safe(q), s["cell"])] for _k, l, q in grp["items"]]
         b.table(grp["label"], ["Comportement", "Ce qui est observé"], rows, [48 * mm, CONTENT_W - 48 * mm])
@@ -1101,7 +1124,7 @@ def _v2_section(b, F, shown, others, self_g, first):
                        "part des observateurs, hors auto-évaluation")
         fam_o = {g["key"]: weighted(others, lambda x, k=g["key"]: x["groups"][k]) for g in F.groups}
         pts = [(g["label"], fam_o[g["key"]], counts[g["key"]].get("more", 0) / sum(counts[g["key"]].values()))
-               for g in F.groups if fam_o.get(g["key"]) is not None and sum(counts.get(g["key"], {}).values())]
+               for g in F.groups if not g.get("rubric") and fam_o.get(g["key"]) is not None and sum(counts.get(g["key"], {}).values())]
         if len(pts) >= 3:
             b.figure_block("Matrice des priorités — note de l'entourage et demande d'en faire plus", PriorityMatrix(pts),
                            "axe vertical : 40 % d'observateurs demandant d'en faire plus ; axe horizontal : moyenne des rubriques ; en rouge, les priorités")
