@@ -254,6 +254,9 @@ V2_QUESTIONS = {
     "example": ("Un exemple récent", "Une situation récente où elle ou il a fait la différence (ou aurait pu)."),
 }
 TEXT_MAX = 2000
+# Effectif minimal d'une catégorie pour publier la dispersion des notes et le
+# contexte des observateurs (plus strict que le seuil de publication des notes).
+DERIVED_MIN = 4
 
 V2_GROUPS = [
     {
@@ -548,16 +551,19 @@ class Framework:
             for g in self.groups:
                 per_rater = [_mean([r.answers["ratings"].get(k) for k, _l, _q in g["items"]]) for r in rows]
                 per_rater = [v for v in per_rater if v is not None]
-                if len(per_rater) >= 2:
+                if len(per_rater) >= DERIVED_MIN:
                     m = sum(per_rater) / len(per_rater)
                     spread[g["key"]] = round((sum((v - m) ** 2 for v in per_rater) / len(per_rater)) ** 0.5, 2)
                 else:
                     spread[g["key"]] = None
             out["spread"] = spread
-            out["context"] = {
-                key: {v: sum(1 for r in rows if (r.answers.get("context") or {}).get(key) == v) for v, _l in opts}
-                for key, (_q, opts) in CONTEXT.items()
-            }
+            # Contexte et dispersion ne sont donnés qu'à partir de DERIVED_MIN
+            # avis : en dessous, ils permettraient de deviner qui a répondu quoi.
+            if len(rows) >= DERIVED_MIN:
+                out["context"] = {
+                    key: {v: sum(1 for r in rows if (r.answers.get("context") or {}).get(key) == v) for v, _l in opts}
+                    for key, (_q, opts) in CONTEXT.items()
+                }
         return out
 
     def comments(self, feedback):

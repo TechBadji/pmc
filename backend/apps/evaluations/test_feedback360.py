@@ -232,8 +232,15 @@ class Feedback360V2Tests(TestCase):
         peer = next(g for g in data["groups"] if g["relation"] == "PEER")
         self.assertEqual(peer["snapshot"]["trust"], 4.0)
         self.assertEqual(sum(peer["directions"]["results"].values()), 3)
+        # Trois pairs : ni dispersion ni contexte, qui permettraient de deviner qui a répondu quoi.
+        self.assertIsNone(peer["spread"]["results"])
+        self.assertNotIn("context", peer)
+        f4 = fw.V2.for_subject(self.subject)
+        self.give(self.members[4], v2_answers(f4, 6, 4))
+        peer = next(g for g in client.get("/api/feedback-360/received/", {"campaign": self.campaign.id, "kind": "FEEDBACK"}).json()["groups"]
+                    if g["relation"] == "PEER")
         self.assertIsNotNone(peer["spread"]["results"])
-        self.assertEqual(peer["context"]["frequency"]["weekly"], 3)
+        self.assertEqual(peer["context"]["frequency"]["weekly"], 4)
         self.assertEqual(peer["comments"][0]["horizon"], "Déléguer davantage.")
         r = client.get("/api/feedback-360/feedback-report/", {"campaign": self.campaign.id})
         self.assertEqual(r.status_code, 200)
