@@ -852,7 +852,7 @@ def build_feedback_report(company, campaign, subject, groups, history=None, fram
         meta=[
             ("Observateurs", f"{n_obs} avis" + (" et une auto-évaluation" if self_g else "")),
             ("Période couverte", f"Du {fr_date(campaign.start_date)} au {fr_date(campaign.end_date)}"),
-            ("Référentiel", f"{len(F.groups)} familles, {len(F.item_keys)} comportements"),
+            ("Référentiel", f"{len(F.groups)} rubriques, {len(F.item_keys)} comportements"),
             ("Date d'édition", fr_date(today)),
         ],
         classification="CONFIDENTIEL · USAGE PERSONNEL ET MANAGÉRIAL", screen="360°",
@@ -863,7 +863,7 @@ def build_feedback_report(company, campaign, subject, groups, history=None, fram
     b.h1_plain("À propos de ce rapport")
     b.p(f"Ce rapport restitue le 360° Feedback de <b>{person}</b>. {first} s'est évalué(e), et son entourage professionnel — manager, pairs, "
         f"collaborateurs — a décrit ce qu'il observe au quotidien sur <b>{len(F.item_keys)} comportements</b> regroupés en "
-        f"<b>{len(F.groups)} familles</b>. C'est un support d'échange et de développement, pas une évaluation de la performance.")
+        f"<b>{len(F.groups)} rubriques</b>. C'est un support d'échange et de développement, pas une évaluation de la performance.")
     rows = []
     for r in ("SELF", "MANAGER", "PEER", "REPORT"):
         g = next((x for x in groups if x["relation"] == r), None)
@@ -920,7 +920,7 @@ def build_feedback_report(company, campaign, subject, groups, history=None, fram
     columns = [(RELATION_LABEL[g["relation"]], f"{g['count']} avis") for g in shown] + ([("Entourage", "moyenne")] if others else [])
     heat_rows = [(F.overall["label"], [g["overall"] for g in shown] + ([overall_others] if others else []))]
     heat_rows += [(g["label"], [x["groups"][g["key"]] for x in shown] + ([fam_others[g["key"]]] if others else [])) for g in F.groups]
-    b.figure_block("Carte de chaleur — familles de compétences par catégorie d'observateurs", HeatGrid(heat_rows, columns))
+    b.figure_block("Carte de chaleur — rubriques par catégorie d'observateurs", HeatGrid(heat_rows, columns))
     b.add(HeatScale(), Spacer(1, 8))
     b.figure_block("Répartition des notes par catégorie d'observateurs",
                    StackedBars([(RELATION_LABEL[g["relation"]], g["count"], g["distribution"]) for g in shown], scale=F.scale),
@@ -962,20 +962,23 @@ def build_feedback_report(company, campaign, subject, groups, history=None, fram
                f"(de {fmt(start)} à {fmt(index_others)}).") if delta is not None else "L'évolution d'une campagne à l'autre."
         b.h1("Évolution", msg)
         b.figure_block("Indice global d'une campagne à l'autre", Trend(labels, series_o, series_s),
-                       "moyenne des familles ; trait plein : entourage ; tirets : auto-évaluation")
+                       "moyenne des rubriques ; trait plein : entourage ; tirets : auto-évaluation")
         fam_hist = [(g["label"], [weighted(gs, lambda x, k=g["key"]: x["groups"][k]) for _n, gs in hist] + [fam_others[g["key"]]]) for g in F.groups]
         b.figure_block("Familles de compétences d'une campagne à l'autre — regard de l'entourage",
                        HeatGrid(fam_hist, [(l, "") for l in labels], bold_first=False))
         b.add(HeatScale())
 
     # --- 4. Analyse détaillée ---
-    b.h1("Analyse détaillée par famille", f"Chaque famille, comportement par comportement : les appuis de {first} et ses marges de progrès.")
+    b.h1("Analyse détaillée par rubrique", f"Chaque rubrique, comportement par comportement : les appuis de {first} et ses marges de progrès.")
     rel_series = [(g["relation"], RELATION_LABEL[g["relation"]], RELATION_COLOR[g["relation"]], "ring" if g["relation"] == "SELF" else "dot") for g in shown]
     for grp in F.groups:
         keys = [k for k, _l, _q in grp["items"]]
-        b.h2(f"{grp['label']} — {fmt(fam_others[grp['key']])}/5", room=170 * mm)
+        # Un radar n'a de sens qu'à partir de cinq branches : en dessous, le graphique de points suffit.
+        radar = len(keys) >= 5
+        b.h2(f"{grp['label']} — {fmt(fam_others[grp['key']])}/5", room=(170 if radar else 75) * mm)
         b.p(f"<i>{safe(grp['description'])}</i>")
-        b.add(Radar([F.label_of(k) for k in keys], [(g["relation"], [g["items"][k] for k in keys]) for g in shown]), Spacer(1, 2))
+        if radar:
+            b.add(Radar([F.label_of(k) for k in keys], [(g["relation"], [g["items"][k] for k in keys]) for g in shown]), Spacer(1, 2))
         rows = [(F.label_of(k), {**{g["relation"]: g["items"][k] for g in shown}, "avg": item_others[k]}) for k in keys]
         b.figure_block(f"{grp['label']} — notes par comportement et par catégorie d'observateurs", DotPlot(rows, rel_series, value_key="avg"))
 
@@ -1005,8 +1008,14 @@ def build_feedback_report(company, campaign, subject, groups, history=None, fram
             continue
         any_text = True
         b.h2(title, room=40 * mm)
+        # Un même commentaire, écrit par plusieurs observateurs, n'est cité qu'une fois.
+        merged = {}
         for rel, text in entries:
-            b.quote(text, RELATION_LABEL[rel], color=RELATION_COLOR[rel])
+            merged.setdefault(text, []).append(rel)
+        for text, rels in merged.items():
+            names = list(dict.fromkeys(RELATION_LABEL[r] for r in rels))
+            who = ", ".join(names) + (f" — cité {len(rels)} fois" if len(rels) > 1 else "")
+            b.quote(text, who, color=RELATION_COLOR[rels[0]])
     if not any_text:
         b.p("Aucun commentaire n'a été rédigé.", "small_grey")
 
@@ -1043,7 +1052,7 @@ def build_feedback_report(company, campaign, subject, groups, history=None, fram
     b.h1_plain("Annexe — méthodologie et référentiel")
     b.p("<b>Échelle.</b> " + " · ".join(f"{'–' if v == 0 else v} = {l.lower()}" for v, l, _h in F.scale) + ".")
     b.p("<b>Calculs.</b> Pour chaque catégorie, la note d'un comportement est la moyenne des observateurs qui l'ont noté ; les réponses "
-        "« non observé » sont exclues. La note d'une famille est la moyenne de ses comportements, l'indice global la moyenne des familles. "
+        "« non observé » sont exclues. La note d'une rubrique est la moyenne de ses comportements, l'indice global la moyenne des rubriques. "
         "L'« entourage » regroupe manager, pairs et collaborateurs, pondérés par leur nombre d'avis. Les avis des pairs et des collaborateurs "
         "ne sont présentés qu'à partir de deux réponses.")
     for grp in F.groups:

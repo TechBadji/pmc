@@ -79,9 +79,21 @@ IMPROVE.update({
     "manager": ["Déléguer davantage.", "Prendre plus de temps pour développer chacun.", "Traiter plus tôt les difficultés d'équipe."],
     "leader": ["Partager davantage sa vision.", "Conduire les transformations jusqu'au bout.", "Arbitrer plus franchement entre directions."],
 })
-STOP = ["Arrêter de tout valider soi-même.", "Arrêter les réunions sans décision.", "Arrêter de répondre aux courriels tard le soir.", "Arrêter de reporter les sujets difficiles."]
-HORIZON = ["La capacité à déléguer et à faire grandir les autres.", "La vision d'ensemble et l'aisance avec les données.", "L'influence au-delà de son équipe.", "La prise de parole devant les instances de direction."]
-EXAMPLE = ["Lors de la clôture trimestrielle, a réorganisé l'équipe en deux jours pour tenir l'échéance.", "A débloqué un désaccord entre deux directions en réunissant tout le monde autour des chiffres.", "A lancé un pilote d'outil d'IA qui a fait gagner une demi-journée par semaine à l'équipe."]
+STOP = ["Arrêter de tout valider soi-même.", "Arrêter les réunions sans décision.", "Arrêter de répondre aux courriels tard le soir.",
+        "Arrêter de reporter les sujets difficiles.", "Arrêter de couper la parole en réunion.", "Arrêter de reprendre les dossiers délégués.",
+        "Arrêter de tout traiter en urgence.", "Arrêter de garder l'information pour soi."]
+HORIZON = ["La capacité à déléguer et à faire grandir les autres.", "La vision d'ensemble et l'aisance avec les données.",
+           "L'influence au-delà de son équipe.", "La prise de parole devant les instances de direction.",
+           "La conduite du changement dans un contexte incertain.", "La maîtrise des outils numériques et de l'IA.",
+           "La capacité à arbitrer vite entre des priorités concurrentes.", "Le développement d'un réseau transverse solide."]
+EXAMPLE = ["Lors de la clôture trimestrielle, a réorganisé l'équipe en deux jours pour tenir l'échéance.",
+           "A débloqué un désaccord entre deux directions en réunissant tout le monde autour des chiffres.",
+           "A lancé un pilote d'outil d'IA qui a fait gagner une demi-journée par semaine à l'équipe.",
+           "A repris un client mécontent et l'a convaincu de renouveler son contrat.",
+           "A accueilli et formé deux nouvelles recrues en un mois, sans retard sur les dossiers.",
+           "A osé signaler en comité un risque que personne n'avait vu ; le projet a été recadré à temps.",
+           "A animé l'atelier de retour d'expérience après l'incident de mars, sans chercher de coupable.",
+           "A simplifié le reporting mensuel : deux jours de travail en moins pour toute l'équipe."]
 OTHER = ["RAS", "Bonne continuation.", "Une personne sur qui l'on peut compter.", "Un bel état d'esprit, à encourager.", ""]
 
 
