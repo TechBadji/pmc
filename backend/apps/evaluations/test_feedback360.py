@@ -113,6 +113,32 @@ class Feedback360SunuTests(Feedback360Base):
         client.force_authenticate(self.subject)
         self.assertEqual(client.get("/api/feedback-360/feedback-report/", {"campaign": self.campaign.id}).status_code, 200)
 
+    def test_single_cap_answer_hidden(self):
+        """Référentiel changé en cours de campagne : deux pairs, un seul a répondu à la rubrique CAP, qui reste donc masquée."""
+        general = v2_answers(fw.V2.for_subject(self.subject), 3)
+        self.company.feedback360_framework = fw.V2_KEY
+        self.company.save()
+        self.assertEqual(self.give(self.members[1], general).status_code, 201)
+        self.company.feedback360_framework = fw.SUNU_KEY
+        self.company.save()
+        body = v2_answers(self.framework, 4)
+        body["strengths"] = [k for k in self.framework.item_keys if self.framework.items[k][0] == "collaboration"][:3]
+        body["improvements"] = self.framework.item_keys[:3]
+        self.assertEqual(self.give(self.members[2], body).status_code, 201)
+        group = self.received()["groups"][0]
+        self.assertTrue(group["published"])
+        self.assertIsNotNone(group["index"])
+        for key in ("collaboration", "autonomy", "performance"):
+            self.assertIsNone(group["groups"][key])
+            self.assertIsNone(group["spread"][key])
+            self.assertEqual(sum(group["directions"][key].values()), 0)
+        self.assertIsNone(group["sunu"]["attitude"])
+        self.assertEqual(group["strengths"], {k: general["strengths"].count(k) for k in general["strengths"]})
+        self.assertEqual(sum(group["distribution"]), 2 * len(general["ratings"]))
+        # Un deuxième avis complet : la rubrique est publiée.
+        self.assertEqual(self.give(self.members[3], v2_answers(self.framework, 5)).status_code, 201)
+        self.assertIsNotNone(self.received()["groups"][0]["sunu"]["attitude"])
+
     def test_attitude_grid(self):
         from apps.evaluations.feedback360_framework import to_pct
         from apps.evaluations.feedback360_sunu_report import np707_level

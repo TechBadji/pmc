@@ -685,10 +685,11 @@ def feedback_groups(rows, min_group, framework=feedback360_framework.V2):
         rs = [r for r in rows if r.relation == rel]
         if not rs:
             continue
-        published = rel in (Feedback360.Relation.SELF, Feedback360.Relation.MANAGER) or len(rs) >= min_group
+        threshold = 1 if rel in (Feedback360.Relation.SELF, Feedback360.Relation.MANAGER) else min_group
+        published = len(rs) >= threshold
         group = {"relation": rel, "count": len(rs), "published": published}
         if published:
-            group.update(framework.aggregate(rs))
+            group.update(framework.aggregate(rs, threshold))
             comments = [framework.comments(r) for r in sorted(rs, key=lambda r: r.updated_at)]
             group["comments"] = [c for c in comments if any(c.values())]
         groups.append(group)

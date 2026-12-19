@@ -394,25 +394,34 @@ class Framework:
         cleaned["framework"] = self.key
         return cleaned, None
 
-    def aggregate(self, rows):
+    def aggregate(self, rows, min_group=1):
         """Agrège des avis (même relation) : moyenne par comportement (sans les
         « non observé » ; None si personne ne l'a observé), par rubrique, indice
         global, instantané, répartition des notes, atouts et axes cités,
         directions, dispersion des observateurs et leur contexte ; pour SUNU,
-        la maison SUNU."""
-        items = {k: _mean([r.answers["ratings"].get(k) for r in rows]) for k in self.item_keys}
+        la maison SUNU.
+
+        Une rubrique soumise à moins de `min_group` observateurs n'est pas
+        publiée : c'est le cas si le référentiel ou le rôle a changé en cours
+        de campagne, et un avis isolé y serait reconnaissable."""
+        hidden = {
+            g["key"] for g in self.groups
+            if sum(1 for r in rows if any(k in r.answers["ratings"] for k, _l, _q in g["items"])) < min_group
+        }
+        shown = {k for g in self.groups if g["key"] not in hidden for k, _l, _q in g["items"]}
+        items = {k: _mean([r.answers["ratings"].get(k) for r in rows]) if k in shown else None for k in self.item_keys}
         groups = {g["key"]: _mean([items[k] for k, _l, _q in g["items"] if items[k] is not None]) for g in self.groups}
         distribution = [0] * 6
         for r in rows:
             for k, v in r.answers["ratings"].items():
-                if k in self.items:
+                if k in shown:
                     distribution[v] += 1
 
         def count(field):
             out = {}
             for r in rows:
                 for k in r.answers.get(field, []):
-                    if k not in self.items:
+                    if k not in shown:
                         continue
                     out[k] = out.get(k, 0) + 1
             return out
@@ -429,13 +438,14 @@ class Framework:
         }
         out["snapshot"] = {k: _mean([(r.answers.get("snapshot") or {}).get(k) for r in rows]) for k, _l, _q in SNAPSHOT}
         out["directions"] = {
-            g["key"]: {v: sum(1 for r in rows if (r.answers.get("directions") or {}).get(g["key"]) == v) for v, _l in DIRECTIONS}
+            g["key"]: {v: sum(1 for r in rows if g["key"] not in hidden and (r.answers.get("directions") or {}).get(g["key"]) == v)
+                       for v, _l in DIRECTIONS}
             for g in self.groups
         }
         spread = {}
         for g in self.groups:
             per_rater = [_mean([r.answers["ratings"].get(k) for k, _l, _q in g["items"]]) for r in rows]
-            per_rater = [v for v in per_rater if v is not None]
+            per_rater = [v for v in per_rater if v is not None and g["key"] not in hidden]
             if len(per_rater) >= DERIVED_MIN:
                 m = sum(per_rater) / len(per_rater)
                 spread[g["key"]] = round((sum((v - m) ** 2 for v in per_rater) / len(per_rater)) ** 0.5, 2)
