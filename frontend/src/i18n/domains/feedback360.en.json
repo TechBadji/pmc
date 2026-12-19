@@ -2,7 +2,6 @@
   "feedback360": {
     "feedbackTitle": "360° Feedback",
     "forwardTitle": "360° Feedforward",
-    "feedbackSubtitle": "A review of the last six months: after your self-assessment, your manager, peers and reports describe what they have observed in your work, across {{count}} behaviours. Feedback from your peers and reports is anonymous.",
     "forwardSubtitle": "Looking ahead: what you are advised to start, stop and continue. Answers stay anonymous.",
     "campaign": "Campaign",
     "tabReceived": "Feedback received",
@@ -59,8 +58,6 @@
       "tooltip": "360° Feedback framework",
       "title": "360° Feedback framework — {{company}}",
       "intro": "The questionnaire employees fill in and the PDF report built from it.",
-      "standard": "General framework v1",
-      "standardHint": "Previous questionnaire: 42 behaviours in 7 families, quality scale and overall performance rating.",
       "sunu": "SUNU house",
       "sunuHint": "CAP principles (Collaboration, Autonomy, Performance) and five values, 16 behaviours; SUNU Attitude report with the NP 707 percentage score.",
       "warning": "Feedback already given with the other framework stays stored but is no longer shown until that framework is restored.",

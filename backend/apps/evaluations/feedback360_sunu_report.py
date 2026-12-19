@@ -403,17 +403,17 @@ def build_sunu_report(company, campaign, subject, groups, history=None):
     # --- 2. Profil ---
     b.h1("Profil CAP et valeurs", "Plus une case est bleue, plus le comportement est reconnu ; plus elle est rouge, plus il est à développer.")
     columns = [(RELATION_LABEL[g["relation"]], f"{g['count']} avis") for g in shown] + ([("Entourage", "moyenne")] if others else [])
-    heat_rows = [(fwm.OVERALL["label"], [g["overall"] for g in shown] + ([overall_others] if others else []))]
+    heat_rows = [(fwm.SUNU.overall["label"], [g["overall"] for g in shown] + ([overall_others] if others else []))]
     heat_rows += [(g["label"], [x["groups"][g["key"]] for x in shown] + ([fam_others[g["key"]]] if others else [])) for g in fw.groups]
     b.figure_block("Carte de chaleur — principes CAP et valeurs par catégorie d'observateurs", HeatGrid(heat_rows, columns))
     b.add(HeatScale(), Spacer(1, 8))
     pair = [("o", "Entourage", OTHERS_C, "dot")] + ([("s", "Auto-évaluation", SELF_C, "ring")] if self_g else [])
-    prof_rows = [(fwm.OVERALL["label"], {"o": overall_others, "s": overall_self})]
+    prof_rows = [(fwm.SUNU.overall["label"], {"o": overall_others, "s": overall_self})]
     prof_rows += [(g["label"], {"o": fam_others[g["key"]], "s": fam_self[g["key"]]}) for g in fw.groups]
-    b.figure_block("Entourage et auto-évaluation", DotPlot(prof_rows, pair, value_key="o", bold_rows=[fwm.OVERALL["label"]]),
+    b.figure_block("Entourage et auto-évaluation", DotPlot(prof_rows, pair, value_key="o", bold_rows=[fwm.SUNU.overall["label"]]),
                    "moyennes hors « non observé » ; l'entourage regroupe manager, pairs et collaborateurs, pondérés par leur nombre d'avis")
     b.figure_block("Répartition des notes par catégorie d'observateurs",
-                   StackedBars([(RELATION_LABEL[g["relation"]], g["count"], g["distribution"]) for g in shown]),
+                   StackedBars([(RELATION_LABEL[g["relation"]], g["count"], g["distribution"]) for g in shown], scale=fwm.QUALITY_SCALE),
                    "part de chaque niveau de l'échelle sur l'ensemble des comportements ; à droite, part des notes « bien » ou « excellent »")
 
     # --- 3. Regards croisés ---
@@ -486,7 +486,7 @@ def build_sunu_report(company, campaign, subject, groups, history=None):
     # --- 7. Verbatims ---
     b.h1("Verbatims", "Les commentaires sont reproduits tels que rédigés ; leur ordre ne reflète pas leur importance.")
     any_text = False
-    for key, (title, _hint) in fwm.QUESTIONS.items():
+    for key, (title, _hint) in fwm.SUNU_QUESTIONS.items():
         entries = [(g["relation"], c[key].strip()) for g in shown for c in g.get("comments", []) if (c.get(key) or "").strip()]
         if not entries:
             continue
@@ -528,7 +528,7 @@ def build_sunu_report(company, campaign, subject, groups, history=None):
 
     # --- Annexe ---
     b.h1_plain("Annexe — méthodologie, grille NP 707 et référentiel")
-    b.p("<b>Échelle.</b> " + " · ".join(f"{'–' if v == 0 else v} = {l.lower()}" for v, l, _h in fwm.SCALE) + ".")
+    b.p("<b>Échelle.</b> " + " · ".join(f"{'–' if v == 0 else v} = {l.lower()}" for v, l, _h in fwm.QUALITY_SCALE) + ".")
     b.p("<b>Calculs.</b> Pour chaque catégorie, la note d'un comportement est la moyenne des observateurs qui l'ont noté ; les réponses "
         "« non observé » sont exclues. La note d'un principe (ou des valeurs) est la moyenne de ses comportements ; la note SUNU Attitude est "
         "la moyenne des trois principes CAP et des valeurs. L'« entourage » regroupe manager, pairs et collaborateurs, pondérés par leur nombre "

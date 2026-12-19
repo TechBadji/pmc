@@ -1,7 +1,6 @@
 """
-Référentiels du 360° Feedback. Le référentiel général : 7 familles de compétences, 42 comportements
-observables, une question de performance générale, le choix de trois atouts et
-de trois axes d'amélioration, et trois questions ouvertes.
+Référentiels du 360° Feedback : le référentiel général v2 (le seul général,
+voir plus bas) et la « maison SUNU ».
 
 Chaque comportement est formulé comme une conduite que l'observateur a pu
 voir (« Tranche au bon moment… ») : on note ce que la personne fait, pas ce
@@ -14,7 +13,7 @@ formulaire, le rapport PDF le lit.
 """
 
 NOT_OBSERVED = 0
-SCALE = [
+QUALITY_SCALE = [  # échelle de qualité du référentiel SUNU
     (0, "Non observé", "Je n'ai pas eu l'occasion d'observer ce comportement."),
     (1, "Très insatisfaisant", "Ce comportement demande une amélioration importante."),
     (2, "Insatisfaisant", "Ce comportement demande une amélioration."),
@@ -24,107 +23,13 @@ SCALE = [
 ]
 PICKS = 3  # atouts et axes d'amélioration à désigner
 
-OVERALL = {
+SUNU_OVERALL = {
     "key": "overall",
     "label": "Performance générale",
     "question": "Comment jugez-vous sa performance générale au cours des six derniers mois ?",
 }
 
-GROUPS = [
-    {
-        "key": "analysis",
-        "label": "Analyse et jugement",
-        "description": "Comprendre les situations à partir d'informations fiables et décider avec discernement.",
-        "items": [
-            ("decision", "Prise de décision", "Tranche au bon moment, sur la base des informations disponibles, et sait expliquer ses choix."),
-            ("reasoning", "Raisonnement analytique", "Décompose un problème complexe pour en identifier les causes et les solutions possibles."),
-            ("learning", "Curiosité et apprentissage", "Cherche à apprendre, s'intéresse aux nouvelles pratiques et les met en œuvre."),
-            ("expertise", "Maîtrise du métier", "Tient ses connaissances à jour et fait référence dans son domaine."),
-            ("hindsight", "Prise de recul", "Examine les faits avec objectivité avant de réagir, y compris sous pression."),
-            ("sharing", "Transmission du savoir", "Partage volontiers ses connaissances et aide les autres à progresser."),
-        ],
-    },
-    {
-        "key": "organisation",
-        "label": "Organisation et vision",
-        "description": "Organiser le travail avec efficacité et anticiper les conséquences de ses choix.",
-        "items": [
-            ("priorities", "Gestion des priorités", "Hiérarchise ses tâches avec cohérence et tient ses délais."),
-            ("method", "Méthode et organisation", "Structure son travail et ses projets en étapes claires, suivies jusqu'au bout."),
-            ("anticipation", "Anticipation", "Prépare l'avenir par des plans d'action qui devancent les besoins."),
-            ("risks", "Maîtrise des risques", "Repère les risques et les opportunités et agit pour sécuriser les résultats."),
-            ("innovation", "Innovation", "Propose des idées nouvelles et remet en question les façons de faire établies."),
-            ("big_picture", "Vision d'ensemble", "Relie son activité aux enjeux globaux de l'entreprise."),
-        ],
-    },
-    {
-        "key": "self",
-        "label": "Maîtrise de soi et adaptabilité",
-        "description": "Se connaître, gérer ses émotions et s'ajuster aux circonstances.",
-        "items": [
-            ("framework", "Respect du cadre", "Applique les procédures et les consignes convenues."),
-            ("change", "Adaptation au changement", "Ajuste sa manière de faire quand le contexte ou les interlocuteurs changent."),
-            ("perseverance", "Persévérance", "Garde son énergie et sa détermination face aux difficultés."),
-            ("stress", "Gestion du stress", "Reste calme et maîtrise ses émotions dans les situations tendues."),
-            ("self_awareness", "Lucidité sur soi", "Porte un regard juste sur son travail, ses forces et ses limites."),
-            ("reactivity", "Réactivité", "Réagit vite et à propos face aux imprévus."),
-        ],
-    },
-    {
-        "key": "integrity",
-        "label": "Éthique et intégrité",
-        "description": "Agir selon des principes clairs et contribuer à un climat de confiance.",
-        "items": [
-            ("reliability", "Fiabilité", "Tient ses engagements et respecte les règles de conduite."),
-            ("humility", "Humilité", "Reconnaît ses erreurs et la contribution des autres."),
-            ("openness", "Ouverture à la diversité", "Accueille les points de vue, les cultures et les façons de penser différents."),
-            ("discretion", "Discrétion", "Respecte la confidentialité des informations qui lui sont confiées."),
-            ("fairness", "Équité", "Traite chacun avec justice et décide sur des critères objectifs."),
-            ("respect", "Respect d'autrui", "Tient compte des sentiments et des attentes des autres dans sa façon d'agir."),
-        ],
-    },
-    {
-        "key": "relations",
-        "label": "Relations et coopération",
-        "description": "Travailler avec les autres, limiter les tensions et faire avancer le collectif.",
-        "items": [
-            ("conflicts", "Gestion des désaccords", "Aide à dénouer les tensions et à trouver un terrain d'entente."),
-            ("team_spirit", "Esprit d'équipe", "Favorise l'entraide et la cohésion autour d'objectifs communs."),
-            ("trust", "Qualité relationnelle", "Construit des relations de confiance avec des interlocuteurs variés."),
-            ("empathy", "Empathie", "Se met à la place de l'autre pour comprendre ses besoins et ses enjeux."),
-            ("cross_team", "Coopération transverse", "Travaille efficacement avec les autres équipes et directions."),
-            ("client", "Sens du client", "Comprend les attentes de ses clients, internes ou externes, et y répond."),
-        ],
-    },
-    {
-        "key": "engagement",
-        "label": "Engagement professionnel",
-        "description": "S'investir sincèrement et faire siens les objectifs de l'entreprise.",
-        "items": [
-            ("quality", "Exigence de qualité", "Soigne les détails pour livrer un travail de haut niveau."),
-            ("initiative", "Initiative", "Saisit les occasions et fait avancer les choses sans attendre qu'on le lui demande."),
-            ("ownership", "Sens des responsabilités", "Prend en charge ses dossiers et en assume les conséquences, bonnes ou mauvaises."),
-            ("ambition", "Dépassement de soi", "Se fixe des objectifs ambitieux et cherche à les dépasser."),
-            ("effort", "Investissement", "Mobilise l'énergie et les efforts nécessaires pour atteindre ses objectifs."),
-            ("availability", "Disponibilité", "Se rend disponible et propose son aide quand le collectif en a besoin."),
-        ],
-    },
-    {
-        "key": "communication",
-        "label": "Communication",
-        "description": "Comprendre et se faire comprendre : écouter, partager, convaincre.",
-        "items": [
-            ("influence", "Force de conviction", "Défend ses idées avec des arguments et emporte l'adhésion."),
-            ("clarity", "Clarté du message", "Transmet l'information utile, adaptée à son public."),
-            ("listening", "Écoute active", "Écoute avec attention et reformule pour s'assurer d'avoir compris."),
-            ("assertiveness", "Affirmation de soi", "Exprime son point de vue avec assurance, sans agressivité."),
-            ("synthesis", "Esprit de synthèse", "Dégage l'essentiel et le présente de façon claire et structurée."),
-            ("feedback", "Culture du feedback", "Donne des retours constructifs et accueille ceux qu'on lui fait."),
-        ],
-    },
-]
-
-QUESTIONS = {
+SUNU_QUESTIONS = {
     "text_a": ("Ce qu'il ou elle fait particulièrement bien", "Les comportements à poursuivre, avec si possible un exemple concret."),
     "text_b": ("Ce qui l'aiderait à gagner en efficacité", "Ce qu'il ou elle pourrait faire différemment, et comment."),
     "text_c": ("Autres commentaires", "Tout ce que vous souhaitez ajouter."),
@@ -370,11 +275,11 @@ class Framework:
         self.groups = groups
         self.intro = intro
         self.v2 = v2
-        self.scale = FREQUENCY_SCALE if v2 else SCALE
-        self.questions = V2_QUESTIONS if v2 else QUESTIONS
+        self.scale = FREQUENCY_SCALE if v2 else QUALITY_SCALE
+        self.questions = V2_QUESTIONS if v2 else SUNU_QUESTIONS
         self.picks = PICKS
         self.overall = ({"key": "overall", "label": "Indice instantané",
-                         "question": "Moyenne des quatre questions instantané."} if v2 else OVERALL)
+                         "question": "Moyenne des quatre questions instantané."} if v2 else SUNU_OVERALL)
         self._index()
 
     def _index(self):
@@ -507,8 +412,7 @@ class Framework:
         if set(picked["strengths"]) & set(picked["improvements"]):
             return None, "Un même comportement ne peut pas être à la fois un atout et un axe d'amélioration."
         cleaned = {"ratings": {k: ratings[k] for k in self.item_keys}, "overall": overall, **picked, **extra}
-        if self.key != STANDARD_KEY:
-            cleaned["framework"] = self.key
+        cleaned["framework"] = self.key
         return cleaned, None
 
     def aggregate(self, rows):
@@ -570,9 +474,8 @@ class Framework:
         return {k: texts.get(k, "") for k in self.questions}
 
     def owns(self, feedback):
-        """Avis saisi avec ce référentiel (les avis à 6 notes d'avant, et ceux
-        d'un autre référentiel, restent en base sans être agrégés)."""
-        return is_current(feedback) and feedback.answers.get("framework", STANDARD_KEY) == self.key
+        """Avis saisi avec ce référentiel (ceux d'un autre référentiel ne sont pas agrégés)."""
+        return is_current(feedback) and feedback.answers.get("framework") == self.key
 
 
 def subject_modules(subject):
@@ -596,17 +499,12 @@ def _mean(values):
 
 
 def is_current(feedback):
-    """Avis saisi avec un référentiel actuel (les avis à 6 notes d'avant restent en base, non affichés)."""
+    """Avis saisi avec un référentiel actuel."""
     return isinstance(feedback.answers, dict) and isinstance(feedback.answers.get("ratings"), dict)
 
 
-STANDARD_KEY = "standard"
 V2_KEY = "v2"
 SUNU_KEY = "sunu"
-STANDARD = Framework(
-    STANDARD_KEY, "Référentiel général v1 (42 comportements)", GROUPS,
-    "Bilan des six derniers mois sur 42 comportements regroupés en 7 familles.",
-)
 V2 = Framework(
     V2_KEY, "Référentiel général v2 (tronc commun + modules Manager et Dirigeant)", V2_GROUPS,
     "Bilan des six derniers mois : à quelle fréquence avez-vous vu ces comportements ? "
@@ -618,7 +516,7 @@ SUNU = Framework(
     "Bilan des six derniers mois sur les principes CAP (Collaboration, Autonomie, Performance) "
     "et les cinq valeurs du Groupe SUNU.",
 )
-FRAMEWORKS = {V2_KEY: V2, STANDARD_KEY: STANDARD, SUNU_KEY: SUNU}
+FRAMEWORKS = {V2_KEY: V2, SUNU_KEY: SUNU}
 CHOICES = [(f.key, f.label) for f in FRAMEWORKS.values()]
 DEFAULT_KEY = V2_KEY
 
@@ -626,13 +524,3 @@ DEFAULT_KEY = V2_KEY
 def for_company(company):
     """Le référentiel choisi pour l'entreprise (v2 par défaut)."""
     return FRAMEWORKS.get(getattr(company, "feedback360_framework", None) or DEFAULT_KEY, V2)
-
-
-# Raccourcis du référentiel général v1, lus par d'anciens appels.
-ITEMS = STANDARD.items
-ITEM_KEYS = STANDARD.item_keys
-GROUP_BY_KEY = STANDARD.group_by_key
-label_of = STANDARD.label_of
-as_json = STANDARD.as_json
-validate_answers = STANDARD.validate_answers
-aggregate = STANDARD.aggregate

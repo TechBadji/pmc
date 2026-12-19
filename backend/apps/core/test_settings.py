@@ -153,7 +153,7 @@ class NewRubriquesTests(Base):
     def setUp(self):
         super().setUp()
         for campaign in (self.old, self.new):
-            Feedback360.objects.create(company=self.company, campaign=campaign, subject=self.a1, author=self.b1, kind="FEEDBACK", relation="PEER", scores=[3] * 6)
+            Feedback360.objects.create(company=self.company, campaign=campaign, subject=self.a1, author=self.b1, kind="FEEDBACK", relation="PEER")
             Feedback360.objects.create(company=self.company, campaign=campaign, subject=self.b1, author=self.a1, kind="FORWARD", relation="PEER")
             PsychologicalSafetyResponse.objects.create(company=self.company, team=self.dept_a, campaign=campaign, respondent=self.a1, scores=[3] * 12)
         GuessSheet.objects.create(company=self.company, author=self.a1, guessed_name="X", data={})

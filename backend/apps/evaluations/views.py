@@ -678,7 +678,7 @@ class Feedback360ViewSet(viewsets.ModelViewSet):
 RELATION_ORDER = [Feedback360.Relation.SELF, Feedback360.Relation.REPORT, Feedback360.Relation.PEER, Feedback360.Relation.MANAGER]
 
 
-def feedback_groups(rows, min_group, framework=feedback360_framework.STANDARD):
+def feedback_groups(rows, min_group, framework=feedback360_framework.V2):
     """Avis 360° Feedback agrégés par relation. Pairs et collaborateurs directs
     ne sont publiés qu'à partir de `min_group` avis : en dessous, seul leur
     effectif est dit. Seuls les avis saisis avec `framework` (le référentiel

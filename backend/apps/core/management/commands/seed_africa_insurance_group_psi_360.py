@@ -94,10 +94,6 @@ class Command(BaseCommand):
                 for a in authors:
                     rel = relation(a, m)
                     out.append(Feedback360(
-                        company=company, campaign=campaign, subject=m, author=a, kind="FEEDBACK", relation=rel,
-                        scores=[max(1, min(5, round(rng.gauss(3.7 + (0.2 if rel == "SELF" else 0), 0.8)))) for _ in range(6)],
-                        text_a=rng.choice(STRENGTHS), text_b=rng.choice(IMPROVE)))
-                    out.append(Feedback360(
                         company=company, campaign=campaign, subject=m, author=a, kind="FORWARD", relation=rel,
                         text_a=rng.choice(START), text_b=rng.choice(STOP), text_c=rng.choice(CONTINUE)))
         Feedback360.objects.bulk_create(out)

@@ -52,7 +52,7 @@ class Company(models.Model):
     # ne s'applique jamais au super admin lui-même (sans entreprise).
     two_factor_enabled = models.BooleanField("Double authentification par e-mail", default=False)
     # Référentiel du 360° Feedback (voir `evaluations/feedback360_framework.py`) :
-    # général v2 (par défaut), général v1 (42 comportements) ou maison SUNU (principes CAP et cinq valeurs).
+    # général v2 (par défaut) ou maison SUNU (principes CAP et cinq valeurs).
     # Réglé par le super admin.
     feedback360_framework = models.CharField(
         "Référentiel du 360° Feedback",
@@ -60,7 +60,6 @@ class Company(models.Model):
         default="v2",
         choices=[
             ("v2", "Référentiel général v2 (tronc commun + modules Manager et Dirigeant)"),
-            ("standard", "Référentiel général v1 (42 comportements)"),
             ("sunu", "Maison SUNU : principes CAP et cinq valeurs"),
         ],
     )

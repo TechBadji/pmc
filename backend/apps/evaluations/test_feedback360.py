@@ -10,17 +10,11 @@ from apps.evaluations import feedback360_framework as fw
 from apps.evaluations.models import EvaluationCampaign, Feedback360
 
 
-def answers(seed, base=4):
-    rnd = random.Random(seed)
-    ratings = {k: max(0, min(5, base + rnd.choice([-1, 0, 0, 1]))) for k in fw.ITEM_KEYS}
-    ratings[fw.ITEM_KEYS[seed % len(fw.ITEM_KEYS)]] = 0
-    keys = rnd.sample(fw.ITEM_KEYS, 6)
-    return {"ratings": ratings, "overall": base, "strengths": keys[:3], "improvements": keys[3:]}
+class Feedback360Base(TestCase):
+    """Entreprise, équipe et campagne communes aux tests du 360° Feedback."""
 
-
-class Feedback360Tests(TestCase):
     def setUp(self):
-        self.company = Company.objects.create(name="Feedback Co", slug="fb-co", feedback360_framework=fw.STANDARD_KEY)
+        self.company = Company.objects.create(name="Feedback Co", slug="fb-co")
         self.dept = Department.objects.create(company=self.company, code="OPS", name="Opérations")
         self.ceo = User.objects.create_user(email="ceo@f.co", password="x", role=User.Role.COMPANY_ADMIN, company=self.company,
                                             generated_login="FCEO", first_name="Awa", last_name="Diop")
@@ -42,54 +36,6 @@ class Feedback360Tests(TestCase):
         return client.post("/api/feedback-360/", {"campaign": self.campaign.id, "subject": self.subject.id, "kind": "FEEDBACK",
                                                   "text_a": "Très structurée.", "text_b": "Plus de recul.", "text_c": "", "answers": body}, format="json")
 
-    def test_framework_served(self):
-        client = APIClient()
-        client.force_authenticate(self.subject)
-        data = client.get("/api/feedback-360/framework/").json()
-        self.assertEqual(len(data["groups"]), 7)
-        self.assertEqual(sum(len(g["items"]) for g in data["groups"]), 42)
-
-    def test_validation(self):
-        body = answers(1)
-        body["strengths"] = body["strengths"][:2]
-        r = self.give(self.members[1], body)
-        self.assertEqual(r.status_code, 400)
-        self.assertIn("exactement 3", str(r.json()))
-        body = answers(1)
-        del body["ratings"][fw.ITEM_KEYS[5]]
-        self.assertIn("sans réponse", str(self.give(self.members[1], body).json()))
-        body = answers(1)
-        body["improvements"][0] = body["strengths"][0]
-        self.assertEqual(self.give(self.members[1], body).status_code, 400)
-
-    def test_received_and_report(self):
-        self.assertEqual(self.give(self.subject, answers(1, 4)).status_code, 201)
-        self.assertEqual(self.give(self.manager, answers(2, 4)).status_code, 201)
-        self.assertEqual(self.give(self.members[1], answers(3, 5)).status_code, 201)
-        client = APIClient()
-        client.force_authenticate(self.subject)
-        groups = client.get("/api/feedback-360/received/", {"campaign": self.campaign.id, "kind": "FEEDBACK"}).json()["groups"]
-        peer = next(g for g in groups if g["relation"] == "PEER")
-        self.assertFalse(peer["published"])
-        self.assertNotIn("items", peer)
-        self.give(self.members[2], answers(4, 3))
-        self.give(self.members[3], answers(5, 4))
-        groups = client.get("/api/feedback-360/received/", {"campaign": self.campaign.id, "kind": "FEEDBACK"}).json()["groups"]
-        peer = next(g for g in groups if g["relation"] == "PEER")
-        self.assertTrue(peer["published"])
-        self.assertEqual(peer["count"], 3)
-        r = client.get("/api/feedback-360/feedback-report/", {"campaign": self.campaign.id})
-        self.assertEqual(r.status_code, 200)
-        self.assertTrue(r.content.startswith(b"%PDF"))
-        out = os.environ.get("FEEDBACK360_PDF")
-        if out:
-            with open(out, "wb") as f:
-                f.write(r.content)
-        # Un collègue ne lit pas le rapport d'un autre.
-        other = APIClient()
-        other.force_authenticate(self.members[4])
-        self.assertEqual(other.get("/api/feedback-360/feedback-report/", {"campaign": self.campaign.id, "subject": self.subject.id}).status_code, 403)
-
 
 def sunu_answers(seed, base=4):
     rnd = random.Random(seed)
@@ -99,7 +45,7 @@ def sunu_answers(seed, base=4):
     return {"ratings": ratings, "overall": base, "strengths": picks[:3], "improvements": picks[3:]}
 
 
-class Feedback360SunuTests(Feedback360Tests):
+class Feedback360SunuTests(Feedback360Base):
     """Référentiel « maison SUNU » : principes CAP et cinq valeurs."""
 
     def setUp(self):
@@ -117,7 +63,7 @@ class Feedback360SunuTests(Feedback360Tests):
 
     def test_validation(self):
         # Le questionnaire général est refusé : ce n'est pas celui de l'entreprise.
-        self.assertIn("questionnaire a changé", str(self.give(self.members[1], answers(1)).json()))
+        self.assertIn("questionnaire a changé", str(self.give(self.members[1], v2_answers(fw.V2.for_subject(self.subject), 1)).json()))
         body = sunu_answers(1)
         del body["ratings"]["impact"]
         self.assertIn("sans réponse", str(self.give(self.members[1], body).json()))
@@ -148,10 +94,10 @@ class Feedback360SunuTests(Feedback360Tests):
         self.assertEqual([np707_level(p) for p in (85, 95, 100, 108, 115)],
                          ["Faible", "À renforcer", "Alignée aux attentes", "Au-delà des attentes", "Excellent"])
 
-    def test_standard_feedback_ignored(self):
+    def test_other_framework_ignored(self):
         """Les avis saisis avec l'autre référentiel restent en base mais ne sont pas agrégés."""
         Feedback360.objects.create(company=self.company, campaign=self.campaign, subject=self.subject, author=self.manager,
-                                   kind="FEEDBACK", relation="MANAGER", answers=answers(9), scores=[])
+                                   kind="FEEDBACK", relation="MANAGER", answers={**v2_answers(fw.V2.for_subject(self.subject), 9), "framework": "v2"})
         client = APIClient()
         client.force_authenticate(self.subject)
         self.assertEqual(client.get("/api/feedback-360/received/", {"campaign": self.campaign.id, "kind": "FEEDBACK"}).json()["groups"], [])
@@ -173,15 +119,13 @@ def v2_answers(framework, seed, base=4, is_self=False):
     return body
 
 
-class Feedback360V2Tests(TestCase):
+class Feedback360V2Tests(Feedback360Base):
     """Référentiel général v2 : fréquence, instantané, feedforward, modules selon le rôle."""
 
     def setUp(self):
-        Feedback360Tests.setUp(self)
+        super().setUp()
         self.company.feedback360_framework = fw.V2_KEY
         self.company.save()
-
-    give = Feedback360Tests.give
 
     def test_default_is_v2(self):
         self.assertEqual(Company.objects.create(name="Nouvelle", slug="nouvelle").feedback360_framework, "v2")

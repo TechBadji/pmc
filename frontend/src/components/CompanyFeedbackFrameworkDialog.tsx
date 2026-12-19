@@ -18,7 +18,7 @@ import type { Company } from "@/api/types";
 import InlineApiError from "@/components/feedback/InlineApiError";
 import { describeApiError, type ApiErrorInfo } from "@/utils/apiError";
 
-type FrameworkKey = "v2" | "standard" | "sunu";
+type FrameworkKey = "v2" | "sunu";
 
 interface Props {
   company: Company | null;
@@ -67,7 +67,7 @@ export default function CompanyFeedbackFrameworkDialog({ company, onClose, onDon
             {t("feedback360.admin.intro")}
           </Typography>
           <RadioGroup value={value} onChange={(e) => setValue(e.target.value as FrameworkKey)}>
-            {(["v2", "standard", "sunu"] as const).map((key) => (
+            {(["v2", "sunu"] as const).map((key) => (
               <FormControlLabel
                 key={key}
                 value={key}

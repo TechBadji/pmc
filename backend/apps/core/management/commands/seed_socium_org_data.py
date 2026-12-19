@@ -37,7 +37,6 @@ from apps.core.management.commands import seed_socium as SOCIUM
 from apps.core.management.commands import seed_socium_feedforward as FF
 from apps.core.management.commands import seed_socium_rubriques as RUB
 from apps.core.management.commands import seed_sunu_bank_senegal_rubriques as SBS
-from apps.core.management.commands.seed_africa_insurance_group_psi_360 import IMPROVE, STRENGTHS
 from apps.core.models import Company, Department, User
 from apps.evaluations.models import (
     Evaluation,
@@ -134,7 +133,6 @@ class Command(SBS.Command):
         self._profiles_basics()
         self._evaluations()
         self._self_assessments_missing()
-        self._feedback(Feedback360.Kind.FEEDBACK, self.campaigns[-2:])
         self._feedback(Feedback360.Kind.FORWARD, self.campaigns[-1:])
         self._cohesion()
         PSI.Command(stdout=self.stdout, stderr=self.stderr).seed(company)
@@ -258,14 +256,8 @@ class Command(SBS.Command):
                             Feedback360.objects.filter(author=author, subject=user, campaign=campaign, kind=kind).update(answers=guide)
                             completed += 1
                         continue
-                    if forward:
-                        rows.append(Feedback360(company=self.company, campaign=campaign, subject=user, author=author, kind=kind,
-                                                relation=relation, answers=guide))
-                    else:
-                        rows.append(Feedback360(
-                            company=self.company, campaign=campaign, subject=user, author=author, kind=kind, relation=relation,
-                            scores=[max(2, min(5, round(rng.gauss(4.0 + (0.2 if relation == "SELF" else 0), 0.6)))) for _ in range(6)],
-                            text_a=rng.choice(STRENGTHS), text_b=rng.choice(IMPROVE)))
+                    rows.append(Feedback360(company=self.company, campaign=campaign, subject=user, author=author, kind=kind,
+                                            relation=relation, answers=guide))
         Feedback360.objects.bulk_create(rows)
         label = "360° Feedforward" if forward else "360° Feedback"
         self.stdout.write(f"{label} : {len(rows)} avis créés" + (f", {completed} complété(s)" if forward else ""))

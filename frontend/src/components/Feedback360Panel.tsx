@@ -220,7 +220,6 @@ export default function Feedback360Panel() {
         campaign: campaignId,
         subject: subjectId,
         kind: "FEEDBACK",
-        scores: [],
         answers: fw?.v2
           ? {
               ratings: Object.fromEntries(allItems.map((it) => [it.key, ratings[it.key]])),
@@ -336,7 +335,7 @@ export default function Feedback360Panel() {
   return (
     <Stack spacing={2.5}>
       <Typography variant="body2" color="text.secondary">
-        {t(framework?.key === "sunu" ? "feedback360.sunuSubtitle" : framework?.v2 ? "feedback360.v2Subtitle" : "feedback360.feedbackSubtitle", { count: framework?.count ?? 42 })}
+        {t(framework?.key === "sunu" ? "feedback360.sunuSubtitle" : "feedback360.v2Subtitle", { count: framework?.count ?? 24 })}
       </Typography>
       {loadError && <Alert severity="error">{t("feedback360.loadFailed")}</Alert>}
       <TextField select size="small" label={t("feedback360.campaign")} value={campaignId} onChange={(e) => setCampaignId(Number(e.target.value))} sx={{ width: 280 }}>

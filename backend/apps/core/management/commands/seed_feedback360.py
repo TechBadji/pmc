@@ -179,7 +179,10 @@ class Command(BaseCommand):
                         directions = {}
                         for g in fs.groups:
                             mean = sum(ratings[k] for k, _l, _q in g["items"] if ratings[k]) / max(1, sum(1 for k, _l, _q in g["items"] if ratings[k]))
-                            directions[g["key"]] = "more" if mean < 3.4 + rnd.uniform(-0.4, 0.4) else ("less" if rnd.random() < 0.06 else "keep")
+                            want_more = 0.75 if g["key"] == prof["weak"] else 0.15 if g["key"] == prof["strong"] else 0.35
+                            want_more += 0.25 * (3.6 - mean)
+                            roll = rnd.random()
+                            directions[g["key"]] = "more" if roll < want_more else ("less" if roll > 0.94 else "keep")
                         extra = {"snapshot": snapshot, "directions": directions}
                         if author.id != subject.id:
                             extra["context"] = {"duration": rnd.choice(["lt6m", "6_12m", "1_3y", "1_3y", "gt3y"]),
@@ -195,7 +198,7 @@ class Command(BaseCommand):
                         company=company, campaign=campaign, subject=subject, author=author, kind=Feedback360.Kind.FEEDBACK,
                         relation=Feedback360ViewSet._relation(author, subject),
                         answers={"ratings": ratings, "overall": overall, "strengths": strengths, "improvements": improvements,
-                                 **extra, **({"framework": fw.key} if fw.key != fwm.STANDARD_KEY else {})},
+                                 **extra, "framework": fw.key},
                         text_a=rnd.choice(pos) if rnd.random() < 0.8 else "",
                         text_b=rnd.choice(neg) if rnd.random() < 0.75 else "",
                         text_c=(rnd.choice(STOP) if rnd.random() < 0.4 else "") if fs.v2 else (rnd.choice(OTHER) if rnd.random() < 0.3 else ""),

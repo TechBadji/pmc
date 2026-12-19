@@ -2,7 +2,6 @@
   "feedback360": {
     "feedbackTitle": "360° Feedback",
     "forwardTitle": "360° Feedforward",
-    "feedbackSubtitle": "Bilan des six derniers mois : après votre auto-évaluation, votre manager, vos pairs et vos collaborateurs décrivent ce qu'ils ont observé de votre travail, sur {{count}} comportements. Les avis de vos pairs et de vos collaborateurs sont anonymes.",
     "forwardSubtitle": "Conseils pour l'avenir : ce qu'il vous est suggéré de commencer, d'arrêter et de continuer. Les avis restent anonymes.",
     "campaign": "Campagne",
     "tabReceived": "Avis reçus",
@@ -59,8 +58,6 @@
       "tooltip": "Référentiel du 360° Feedback",
       "title": "Référentiel du 360° Feedback — {{company}}",
       "intro": "Le questionnaire que remplissent les collaborateurs et le rapport PDF qui en découle.",
-      "standard": "Référentiel général v1",
-      "standardHint": "Ancien questionnaire : 42 comportements en 7 familles, échelle de qualité et note de performance générale.",
       "sunu": "Maison SUNU",
       "sunuHint": "Principes CAP (Collaboration, Autonomie, Performance) et cinq valeurs, 16 comportements ; rapport SUNU Attitude avec la note en % de la grille NP 707.",
       "warning": "Les avis déjà saisis avec l'autre référentiel restent enregistrés, mais ne sont plus affichés tant que ce référentiel n'est pas rétabli.",

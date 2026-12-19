@@ -616,7 +616,7 @@ class Feedback360Serializer(serializers.ModelSerializer):
 
     class Meta:
         model = Feedback360
-        fields = ["id", "campaign", "subject", "subject_name", "kind", "relation", "scores", "text_a", "text_b", "text_c", "answers", "updated_at"]
+        fields = ["id", "campaign", "subject", "subject_name", "kind", "relation", "text_a", "text_b", "text_c", "answers", "updated_at"]
         read_only_fields = ["id", "relation", "subject_name", "updated_at"]
 
     def validate_campaign(self, campaign):
@@ -652,9 +652,7 @@ class Feedback360Serializer(serializers.ModelSerializer):
                 errors["answers"] = error
             else:
                 attrs["answers"] = cleaned
-            attrs["scores"] = []
         else:
-            attrs["scores"] = []
             subject = attrs.get("subject", getattr(self.instance, "subject", None))
             allowed = FEEDFORWARD_ROUND2 if subject is not None and subject.id == user.id else FEEDFORWARD_ROUND1
             answers = attrs.get("answers", getattr(self.instance, "answers", {}))

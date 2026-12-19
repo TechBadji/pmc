@@ -62,27 +62,6 @@ LOW_POLE, HIGH_POLE = colors.HexColor("#C0392B"), colors.HexColor("#1757AC")
 GAP = 1.0
 
 DEVELOPMENT = {
-    "analysis": ("Prendre en charge l'analyse d'un dossier complexe et présenter sa recommandation au comité.",
-                 "Faire relire ses notes de décision par un pair expérimenté.",
-                 "Formation aux méthodes de résolution de problèmes et d'aide à la décision."),
-    "organisation": ("Piloter un projet transverse avec un planning et des jalons partagés.",
-                     "Points mensuels avec son manager sur les priorités et les arbitrages.",
-                     "Formation à la gestion de projet et à la gestion du temps."),
-    "self": ("Se porter volontaire sur une situation de changement et en tirer un retour d'expérience.",
-             "Séances de coaching sur la gestion des émotions et du stress.",
-             "Atelier de gestion du stress et d'intelligence émotionnelle."),
-    "integrity": ("Animer un échange d'équipe sur les règles de fonctionnement et leur respect.",
-                  "Solliciter des retours réguliers sur sa posture et ses arbitrages.",
-                  "Module éthique professionnelle et prévention des biais."),
-    "relations": ("Conduire un chantier commun avec une autre direction.",
-                  "Binôme avec un collègue reconnu pour ses qualités relationnelles.",
-                  "Formation à la coopération et à la gestion des désaccords."),
-    "engagement": ("Se voir confier un objectif ambitieux, assorti d'une marge d'autonomie claire.",
-                   "Revue trimestrielle des résultats et des initiatives avec son manager.",
-                   "Programme de développement du leadership personnel."),
-    "communication": ("Présenter régulièrement l'avancement de ses dossiers devant un public élargi.",
-                      "Débriefing après chaque prise de parole importante avec un pair.",
-                      "Formation à la prise de parole et à la communication assertive."),
     # Référentiel général v2
     "results": ("Prendre un objectif chiffré et le suivre chaque semaine avec ses clients internes.",
                 "Revue mensuelle des priorités et des engagements avec son manager.",
@@ -315,7 +294,7 @@ class StackedBars(Flowable):
     def __init__(self, rows, label_w=36 * mm, width=CONTENT_W, scale=None):
         super().__init__()
         self.rows, self.label_w, self.width = rows, label_w, width
-        self.scale = scale or fw.SCALE
+        self.scale = scale or fw.V2.scale
         self.height = len(rows) * self.ROW + 11 * mm
 
     def wrap(self, *_a):
@@ -631,6 +610,100 @@ class DirectionBars(Flowable):
         _legend(c, self.label_w, 0.5 * mm, [(self.LABELS[k], self.COLORS[k], "square") for k in ("more", "keep", "less")], size=6.8)
 
 
+class PriorityMatrix(Flowable):
+    """Matrice des priorités (feedforward) : chaque rubrique est placée selon la
+    note de l'entourage (abscisse) et la part des observateurs qui demandent
+    d'en faire plus (ordonnée). Lecture en quatre zones, à la manière des
+    matrices de priorisation des cabinets de conseil."""
+
+    def __init__(self, points, width=CONTENT_W, height=100 * mm, threshold=0.4):
+        super().__init__()
+        self.points, self.width, self.height, self.threshold = points, width, height, threshold
+
+    def wrap(self, *_a):
+        return self.width, self.height
+
+    def draw(self):
+        c = self.canv
+        xs = [p[1] for p in self.points]
+        mx = sum(xs) / len(xs)
+        lo_x, hi_x = max(1, min(xs) - 0.4), min(5, max(xs) + 0.4)
+        if hi_x - lo_x < 1.4:
+            lo_x, hi_x = max(1, mx - 0.8), min(5, mx + 0.8)
+        lo_y, hi_y = 0, 1
+        L, B, R, T = 16 * mm, 12 * mm, self.width - 4 * mm, self.height - 4 * mm
+        X = lambda v: L + (R - L) * (v - lo_x) / (hi_x - lo_x)
+        Y = lambda v: B + (T - B) * (v - lo_y) / (hi_y - lo_y)
+        cx, cy = X(mx), Y(self.threshold)
+        quads = [
+            (L, cy, cx, T, "PRIORITÉS DE DÉVELOPPEMENT", "note plus basse, forte attente", colors.HexColor("#FDF0EE"), False, True),
+            (cx, cy, R, T, "LEVIERS À AMPLIFIER", "déjà reconnu, l'entourage en veut plus", colors.HexColor("#EEF5FD"), True, True),
+            (L, B, cx, cy, "À SURVEILLER", "note plus basse, attente modérée", colors.HexColor("#F6F6F6"), False, False),
+            (cx, B, R, cy, "FORCES À MAINTENIR", "reconnu, continuer ainsi", colors.HexColor("#EEF8F4"), True, False),
+        ]
+        for x0, y0, x1, y1, title, sub, tint, right, upper in quads:
+            c.setFillColor(tint)
+            c.rect(x0, y0, x1 - x0, y1 - y0, stroke=0, fill=1)
+            tx = x1 - 2.5 * mm if right else x0 + 2.5 * mm
+            ty = y1 - 5 * mm if upper else y0 + 5.5 * mm
+            draw = c.drawRightString if right else c.drawString
+            c.setFillColor(NAVY)
+            c.setFont(F_BOLD, 7.4)
+            draw(tx, ty, title)
+            c.setFillColor(INK2)
+            c.setFont(F_REG, 6.6)
+            draw(tx, ty - 3.4 * mm, sub)
+        c.setStrokeColor(AXIS)
+        c.setLineWidth(0.8)
+        c.setDash(3, 2)
+        c.line(cx, B, cx, T)
+        c.line(L, cy, R, cy)
+        c.setDash()
+        c.setFont(F_REG, 6.8)
+        c.setFillColor(INK2)
+        v = math.ceil(lo_x * 2) / 2
+        while v <= hi_x + 1e-6:
+            c.drawCentredString(X(v), B - 4 * mm, fmt(v))
+            v += 0.5
+        for pct in (0, 25, 50, 75, 100):
+            c.drawRightString(L - 2 * mm, Y(pct / 100) - 1 * mm, f"{pct} %")
+        c.setFont(F_SEMI, 7.2)
+        c.setFillColor(INK)
+        c.drawCentredString((L + R) / 2, 1.5 * mm, "Note de l'entourage (sur 5)")
+        c.saveState()
+        c.translate(3.5 * mm, (B + T) / 2)
+        c.rotate(90)
+        c.drawCentredString(0, 0, "Part des observateurs : « en faire plus »")
+        c.restoreState()
+        r = 2.4 * mm
+        dots = [(label, X(score), Y(share), share >= self.threshold and score < mx) for label, score, share in self.points]
+        for _label, px, py, hot in dots:
+            c.setFillColor(colors.HexColor("#C0392B") if hot else OTHERS_C)
+            c.setStrokeColor(colors.white)
+            c.setLineWidth(1)
+            c.circle(px, py, r, stroke=1, fill=1)
+        # Les étiquettes évitent les points, les autres étiquettes et les titres des zones.
+        placed = [(px - r, py - r, px + r, py + r) for _l, px, py, _h in dots]
+        placed += [(L, T - 9.5 * mm, L + 60 * mm, T), (R - 60 * mm, T - 9.5 * mm, R, T), (L, B, L + 60 * mm, B + 9.5 * mm), (R - 60 * mm, B, R, B + 9.5 * mm)]
+        for label, px, py, _hot in sorted(dots, key=lambda d: -d[2]):
+            c.setFont(F_SEMI, 6.8)
+            w = pdfmetrics.stringWidth(label, F_SEMI, 6.8)
+            for dx, dy in ((3.2 * mm, -1 * mm), (-3.2 * mm - w, -1 * mm), (-w / 2, 3.4 * mm), (-w / 2, -5.6 * mm),
+                           (3.2 * mm, 2.6 * mm), (-3.2 * mm - w, 2.6 * mm), (3.2 * mm, -4.6 * mm), (-3.2 * mm - w, -4.6 * mm),
+                           (-w / 2, 6.8 * mm), (-w / 2, -9 * mm)):
+                box = (px + dx, py + dy - 0.6 * mm, px + dx + w, py + dy + 2.4 * mm)
+                if box[0] < L or box[2] > R or box[1] < B or box[3] > T:
+                    continue
+                if any(not (box[2] <= o[0] or o[2] <= box[0] or box[3] <= o[1] or o[3] <= box[1]) for o in placed):
+                    continue
+                placed.append(box)
+                c.setFillColor(colors.white, alpha=0.8)
+                c.rect(box[0] - 0.4 * mm, box[1], w + 0.8 * mm, box[3] - box[1], stroke=0, fill=1)
+                c.setFillColor(INK)
+                c.drawString(px + dx, py + dy, label)
+                break
+
+
 class Radar(Flowable):
     """Radar d'une famille : un axe par comportement, un polygone par catégorie."""
 
@@ -721,7 +794,7 @@ def _make_builder(source, company):
 
 
 def build_feedback_report(company, campaign, subject, groups, history=None, framework=None):
-    F = framework or fw.STANDARD
+    F = framework or fw.V2
     shown = [g for g in groups if g["published"]]
     others = [g for g in shown if g["relation"] != "SELF"]
     if not shown:
@@ -996,12 +1069,11 @@ def _v2_section(b, F, shown, others, self_g, first):
          "Ce que l'entourage ferait, ce qu'il attend pour demain, et à quel point il est d'accord.")
     snap_o = {k: weighted(others, lambda x, k=k: (x.get("snapshot") or {}).get(k)) for k, _l, _q in fw.SNAPSHOT}
     snap_s = (self_g.get("snapshot") or {}) if self_g else {}
-    rows = [[para(f"<b>{safe(l)}</b><br/><font color='#666666' size='7'>{safe(q)}</font>", s["cell"]),
-             para(fmt(snap_o[k]), s["cell_center"]), para(fmt(snap_s.get(k)) if self_g else "–", s["cell_center"]),
-             para(level_word(snap_o[k]) if snap_o[k] is not None else "–", s["cell"])] for k, l, q in fw.SNAPSHOT]
-    b.table("Instantané — de 1 (pas du tout d'accord) à 5 (tout à fait d'accord)", ["Question", "Entourage", "Auto", "Lecture"], rows,
-            [CONTENT_W - 78 * mm, 22 * mm, 22 * mm, 34 * mm], align=["left", "center", "center", "left"],
-            note="la moyenne des quatre questions forme l'indice instantané ; « prêt pour plus » éclaire le potentiel dans la 9 Box")
+    b.kpis([(fmt(snap_o[k]), q) for k, _l, q in fw.SNAPSHOT], color=OTHERS_C)
+    pair = [("o", "Entourage", OTHERS_C, "dot")] + ([("s", "Auto-évaluation", SELF_C, "ring")] if self_g else [])
+    b.figure_block("Instantané — ce que l'entourage ferait (1 = pas du tout d'accord, 5 = tout à fait d'accord)",
+                   DotPlot([(l, {"o": snap_o[k], "s": snap_s.get(k)}) for k, l, _q in fw.SNAPSHOT], pair, value_key="o"),
+                   "la moyenne des quatre questions forme l'indice instantané ; « prêt pour plus » éclaire le potentiel dans la 9 Box")
     ready = snap_o.get("ready")
     if ready is not None:
         b.p(f"<b>Potentiel.</b> L'entourage juge {first} " + (
@@ -1018,6 +1090,16 @@ def _v2_section(b, F, shown, others, self_g, first):
     if dir_rows:
         b.figure_block("Feedforward — ce que l'entourage attend pour demain, rubrique par rubrique", DirectionBars(dir_rows),
                        "part des observateurs, hors auto-évaluation")
+        fam_o = {g["key"]: weighted(others, lambda x, k=g["key"]: x["groups"][k]) for g in F.groups}
+        pts = [(g["label"], fam_o[g["key"]], counts[g["key"]].get("more", 0) / sum(counts[g["key"]].values()))
+               for g in F.groups if fam_o.get(g["key"]) is not None and sum(counts.get(g["key"], {}).values())]
+        if len(pts) >= 3:
+            b.figure_block("Matrice des priorités — note de l'entourage et demande d'en faire plus", PriorityMatrix(pts),
+                           "axe vertical : 40 % d'observateurs demandant d'en faire plus ; axe horizontal : moyenne des rubriques ; en rouge, les priorités")
+            hot = [p[0] for p in pts if p[2] >= 0.4 and p[1] < sum(x[1] for x in pts) / len(pts)]
+            if hot:
+                b.p("<b>Priorités de développement.</b> " + ", ".join(safe(h) for h in hot) +
+                    " : note en retrait et forte attente de l'entourage. C'est là qu'un effort sera le plus visible.", "small")
         asks = sorted(dir_rows, key=lambda r: -(r[1].get("more", 0) / max(1, sum(r[1].values()))))
         if asks:
             b.p(f"<b>Demande la plus forte.</b> {safe(asks[0][0])} : {round(100 * asks[0][1].get('more', 0) / max(1, sum(asks[0][1].values())))} % "

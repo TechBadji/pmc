@@ -588,8 +588,9 @@ def recompute_evaluation_scores(evaluation):
 class Feedback360(models.Model):
     """Avis 360° donné par `author` sur `subject` pour une campagne.
 
-    - FEEDBACK (regard sur le passé) : 6 compétences notées de 1 à 5, plus
-      « points forts » (text_a) et « axes de progrès » (text_b).
+    - FEEDBACK : questionnaire du référentiel de l'entreprise (voir
+      `feedback360_framework.py`), dans `answers` ; text_a/b/c portent les
+      commentaires « continuer / commencer / arrêter ».
     - FORWARD (ID-PMC Feedforward) : les réponses au guide, dans `answers`.
       Round 1 — ce qu'un collègue dit à la personne (qualités, contribution,
       réalisations, leviers d'impact, potentiel, engagement à ses côtés) ;
@@ -620,7 +621,6 @@ class Feedback360(models.Model):
     author = models.ForeignKey("core.User", on_delete=models.CASCADE, related_name="feedbacks_given")
     kind = models.CharField(max_length=10, choices=Kind.choices)
     relation = models.CharField(max_length=10, choices=Relation.choices)
-    scores = models.JSONField(default=list, blank=True)
     text_a = models.TextField(blank=True)
     text_b = models.TextField(blank=True)
     text_c = models.TextField(blank=True)

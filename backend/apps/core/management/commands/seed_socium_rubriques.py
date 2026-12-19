@@ -36,7 +36,7 @@ from apps.core.management.commands import seed_africa_insurance_group as MAIN
 from apps.core.management.commands import seed_africa_insurance_group_rubriques as R
 from apps.core.management.commands import seed_socium as SOCIUM
 from apps.core.management.commands import seed_sunu_bank_senegal_rubriques as SBS
-from apps.core.management.commands.seed_africa_insurance_group_psi_360 import CONTINUE, IMPROVE, START, STOP, STRENGTHS
+from apps.core.management.commands.seed_africa_insurance_group_psi_360 import CONTINUE, START, STOP
 from apps.core.models import Company, PerformanceProfile, User
 from apps.evaluations.models import (
     Evaluation,
@@ -190,10 +190,6 @@ class Command(SBS.Command):
                 circles.append((member, [(member, "SELF"), (self.dga, "MANAGER")] + [(o, "PEER") for o in colleagues]))
             for subject, authors in circles:
                 for author, rel in authors:
-                    rows.append(Feedback360(
-                        company=self.company, campaign=campaign, subject=subject, author=author, kind="FEEDBACK", relation=rel,
-                        scores=[max(1, min(5, round(r.gauss(3.8 + (0.2 if rel == "SELF" else 0), 0.7)))) for _ in range(6)],
-                        text_a=r.choice(STRENGTHS), text_b=r.choice(IMPROVE)))
                     rows.append(Feedback360(
                         company=self.company, campaign=campaign, subject=subject, author=author, kind="FORWARD", relation=rel,
                         text_a=r.choice(START), text_b=r.choice(STOP), text_c=r.choice(CONTINUE)))
