@@ -202,7 +202,6 @@ class Command(BaseCommand):
                         text_a=rnd.choice(pos) if rnd.random() < 0.8 else "",
                         text_b=rnd.choice(neg) if rnd.random() < 0.75 else "",
                         text_c=(rnd.choice(STOP) if rnd.random() < 0.4 else "") if fs.v2 else (rnd.choice(OTHER) if rnd.random() < 0.3 else ""),
-                        scores=[],
                     )
                     created += 1
             total += created
