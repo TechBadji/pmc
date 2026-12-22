@@ -1,0 +1,63 @@
+{
+  "rubricsBoard": {
+    "seeMore": "See more",
+    "noData": "No data yet",
+    "notPublished": "{{n}} respondent(s): published from {{min}}",
+    "team": {
+      "title": "Team",
+      "name": "Name",
+      "headcount": "Headcount",
+      "women": "W",
+      "men": "M",
+      "age": "Average age",
+      "seniority": "Average seniority",
+      "experience": "Average total experience",
+      "years": "{{n}} yrs",
+      "genderUnknown": "gender not set"
+    },
+    "performance": {
+      "title": "Team Performance",
+      "pme": "PME",
+      "pmeLabel": "Average team performance",
+      "rpe": "RPE",
+      "rpeLabel": "Team performance ratio (≥ 90%)",
+      "topr": "TOPR",
+      "toprLabel": "Team Outstanding Performance Ratio (> 100%)",
+      "target": "Target",
+      "actual": "Actual"
+    },
+    "matrix": {
+      "title": "Effectiveness × Efficiency Matrix",
+      "efficacy": "Effectiveness",
+      "efficiency": "Efficiency",
+      "thrive": "Thrive",
+      "slow": "Die slowly",
+      "sudden": "Die quickly",
+      "survive": "Survive",
+      "hint": "Effectiveness: average performance (Altitude). Efficiency: average skill level (HSI and SSI)."
+    },
+    "cohesion": { "title": "Team Cohesion Index", "global": "Cohesion index", "byDirection": "By department" },
+    "relationship": { "title": "Relationship Dynamic", "empty": "No relationship rated in the leadership team." },
+    "psi": {
+      "title": "Psychological Safety",
+      "global": "Global PSI",
+      "position": "Position of the global index",
+      "participation": "Participation",
+      "respondents": "{{n}} respondent(s) out of {{total}}",
+      "vs": "vs {{campaign}}",
+      "reading": { "solid": "Solid", "improvable": "Improvable", "fragile": "Fragile" }
+    },
+    "enps": {
+      "title": "eNPS",
+      "promoters": "Promoters",
+      "passives": "Passives",
+      "detractors": "Detractors",
+      "distribution": "Score distribution",
+      "summary": "{{n}} respondent(s) out of {{total}} · average {{avg}} / 10",
+      "reading": { "excellent": "Excellent", "good": "Good", "fragile": "Fragile", "critical": "Critical" }
+    },
+    "id3a": { "title": "ID-3A", "aptitudes": "Aptitudes (hard skills)", "attitudes": "Attitudes (soft skills)" },
+    "tpd": { "title": "ID-TPD", "performance": "Performance / objectives", "progression": "± vs previous period" },
+    "ninebox": { "title": "ID-9 Box Matrix", "performance": "Performance", "progression": "Progression" }
+  }
+}

@@ -1,23 +1,17 @@
-import InsightsOutlinedIcon from "@mui/icons-material/InsightsOutlined";
-import WorkspacesOutlinedIcon from "@mui/icons-material/WorkspacesOutlined";
 import { Alert, Stack } from "@mui/material";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import PageHeader from "@/components/layout/PageHeader";
 import { leadershipLine } from "@/utils/leadership";
-import { useNavigate } from "react-router-dom";
 import { apiClient } from "@/api/client";
 import { useAppSelector } from "@/app/hooks";
 import type { Department, Evaluation, Paginated, UserRecord } from "@/api/types";
 import LeadershipOverview from "@/components/LeadershipOverview";
-import StatCard from "@/components/StatCard";
-import { EXECUTIVE_BADGE_COLOR } from "@/theme";
-import CeoIndicators from "@/components/CeoIndicators";
+import CeoRubricsBoard from "@/components/dashboard/CeoRubricsBoard";
 import { lastEvaluationByUser as lastByUserOf } from "@/utils/performance";
 
 export default function CompanyAdminDashboard() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const { user } = useAppSelector((s) => s.auth);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [members, setMembers] = useState<UserRecord[]>([]);
@@ -65,19 +59,8 @@ export default function CompanyAdminDashboard() {
       )}
 
       <PageHeader title={t("dashboard.companyAdmin.title")} />
-      <Stack direction="row" spacing={2} flexWrap="wrap">
-        <StatCard label={t("common.department")} value={departments.length} icon={<WorkspacesOutlinedIcon />} onClick={() => navigate("/teams")} />
-        <StatCard
-          label={t("nav.directorsReview")}
-          value={directors.length}
-          color={EXECUTIVE_BADGE_COLOR}
-          icon={<InsightsOutlinedIcon />}
-          onClick={() => navigate("/directors-performance-review")}
-        />
-      </Stack>
-
-      {/* La liste des départements est dans « Équipes » ; ici, ce qui compte pour le dirigeant. */}
-      <CeoIndicators departments={departments} members={members} evaluations={evaluations} />
+      {/* Une tuile par rubrique, chacune menant à sa page. */}
+      <CeoRubricsBoard departments={departments} members={members} evaluations={evaluations} />
     </Stack>
   );
 }

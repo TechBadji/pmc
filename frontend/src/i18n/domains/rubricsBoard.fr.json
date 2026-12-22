@@ -1,0 +1,70 @@
+{
+  "rubricsBoard": {
+    "seeMore": "Voir plus",
+    "noData": "Pas encore de données",
+    "notPublished": "{{n}} répondant(s) : publié à partir de {{min}}",
+    "team": {
+      "title": "Équipe",
+      "name": "Nom",
+      "headcount": "Effectif",
+      "women": "F",
+      "men": "H",
+      "age": "Âge moyen",
+      "seniority": "Ancienneté moyenne",
+      "experience": "Expérience totale moyenne",
+      "years": "{{n}} ans",
+      "genderUnknown": "genre non renseigné"
+    },
+    "performance": {
+      "title": "Team Performance",
+      "pme": "PME",
+      "pmeLabel": "Performance moyenne équipe",
+      "rpe": "RPE",
+      "rpeLabel": "Ratio performance équipe (≥ 90 %)",
+      "topr": "TOPR",
+      "toprLabel": "Team Outstanding Performance Ratio (> 100 %)",
+      "target": "Objectif",
+      "actual": "Réalisé"
+    },
+    "matrix": {
+      "title": "Matrice Efficacité × Efficience",
+      "efficacy": "Efficacité",
+      "efficiency": "Efficience",
+      "thrive": "Prospérité",
+      "slow": "Mort lente",
+      "sudden": "Mort subite",
+      "survive": "Survie",
+      "hint": "Efficacité : performance moyenne (Altitude). Efficience : niveau moyen des compétences (HSI et SSI)."
+    },
+    "cohesion": {
+      "title": "Team Cohesion Index",
+      "global": "Indice de cohésion",
+      "byDirection": "Par direction"
+    },
+    "relationship": {
+      "title": "Relationship Dynamic",
+      "empty": "Aucune relation qualifiée au comité de direction."
+    },
+    "psi": {
+      "title": "Psychological Safety",
+      "global": "PSI global",
+      "position": "Position de l'indice global",
+      "participation": "Participation",
+      "respondents": "{{n}} répondant(s) sur {{total}}",
+      "vs": "vs {{campaign}}",
+      "reading": { "solid": "Solide", "improvable": "Perfectible", "fragile": "Fragile" }
+    },
+    "enps": {
+      "title": "eNPS",
+      "promoters": "Promoteurs",
+      "passives": "Neutres",
+      "detractors": "Détracteurs",
+      "distribution": "Répartition des notes",
+      "summary": "{{n}} répondant(s) sur {{total}} · note moyenne {{avg}} / 10",
+      "reading": { "excellent": "Excellent", "good": "Bon", "fragile": "Fragile", "critical": "Critique" }
+    },
+    "id3a": { "title": "ID-3A", "aptitudes": "Aptitudes (hard skills)", "attitudes": "Attitudes (soft skills)" },
+    "tpd": { "title": "ID-TPD", "performance": "Performance / objectifs", "progression": "± vs période précédente" },
+    "ninebox": { "title": "ID-9 Box Matrix", "performance": "Performance", "progression": "Progression" }
+  }
+}
