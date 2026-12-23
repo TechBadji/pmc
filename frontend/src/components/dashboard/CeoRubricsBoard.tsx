@@ -307,7 +307,7 @@ function Scatter({ people, xLabel, yLabel, splitX, splitY, height = 190, avatar 
                   ...ZOOM_ON_HOVER,
                   position: "absolute", left: `${p.x * 100}%`, top: `${(1 - p.y) * 100}%`, transform: "translate(-50%, -50%)",
                   width: avatar, height: avatar, fontSize: avatar * 0.45, border: `2px solid ${p.color}`, boxShadow: "0 1px 3px rgba(0,0,0,0.25)",
-                  "&:hover": { transform: "translate(-50%, -50%) scale(2.6)", zIndex: 20, boxShadow: "0 6px 18px rgba(0,0,0,0.35)" },
+                  "&:hover": { transform: `translate(-50%, -50%) scale(${Math.max(3, 84 / avatar)})`, zIndex: 30, borderWidth: 1, boxShadow: "0 0 0 2px #fff, 0 10px 28px rgba(0,0,0,0.4)" },
                 }}
               >
                 {p.name.slice(0, 1)}
@@ -835,7 +835,7 @@ export default function CeoRubricsBoard({ members, evaluations }: { departments?
                               <Tooltip key={x.e.user} title={<PersonTip name={x.e.user_name} detail={`${x.perf.toFixed(0)} % · ${x.prog! >= 0 ? "+" : ""}${fmt(x.prog!)} %`} />} placement="top" arrow>
                                 <Avatar
                                   src={x.e.user_avatar ?? undefined}
-                                  sx={{ ...ZOOM_ON_HOVER, position: "relative", width: wide("ninebox") ? 30 : 18, height: wide("ninebox") ? 30 : 18, fontSize: 9, border: "1.5px solid #fff", "&:hover": { transform: "scale(2.6)", zIndex: 20, boxShadow: "0 6px 18px rgba(0,0,0,0.35)" } }}
+                                  sx={{ ...ZOOM_ON_HOVER, position: "relative", width: wide("ninebox") ? 30 : 18, height: wide("ninebox") ? 30 : 18, fontSize: 9, border: "1.5px solid #fff", "&:hover": { transform: `scale(${wide("ninebox") ? 2.8 : 4.6})`, zIndex: 30, borderWidth: "0.5px", boxShadow: "0 0 0 1px #fff, 0 10px 28px rgba(0,0,0,0.4)" } }}
                                 >
                                   {x.e.user_name.slice(0, 1)}
                                 </Avatar>
