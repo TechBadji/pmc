@@ -1055,6 +1055,16 @@ class UserViewSet(CompanyScopedQuerySetMixin, viewsets.ModelViewSet):
         # autre service de sa direction, autre direction, autre chef de
         # service. Le contrôle d'entreprise est fait dans _checked_manager.
         moved_from = target.department
+        new_dept = serializer.validated_data.get("department", target.department)
+        if (
+            actor.role == User.Role.MANAGER
+            and new_dept is not None
+            and new_dept != target.department
+            and new_dept.id not in managed_department_ids(actor)
+            and "email" in serializer.validated_data
+            and serializer.validated_data["email"] != target.email
+        ):
+            raise ValidationError({"email": "L'adresse e-mail ne peut pas être modifiée lors d'un transfert hors de votre direction."})
         extra = {}
         if "department" in serializer.validated_data or "manager" in serializer.validated_data:
             department = serializer.validated_data.get("department", target.department)
@@ -1062,7 +1072,8 @@ class UserViewSet(CompanyScopedQuerySetMixin, viewsets.ModelViewSet):
             wanted = serializer.validated_data.get("manager") if "manager" in serializer.validated_data else (
                 None if "department" in serializer.validated_data and department != target.department else target.manager
             )
-            extra["manager"] = self._checked_manager(actor, wanted, department, target=target)
+            # Retrait de l'équipe : plus de responsable, quel que soit le choix envoyé.
+            extra["manager"] = None if department is None else self._checked_manager(actor, wanted, department, target=target)
         updated = serializer.save(**extra)
         # Transfert par un directeur hors de son périmètre : il ne doit garder
         # aucun accès au compte (mot de passe qu'il connaîtrait, session ouverte).
@@ -1079,6 +1090,7 @@ class UserViewSet(CompanyScopedQuerySetMixin, viewsets.ModelViewSet):
             updated.must_change_password = True
             updated.save(update_fields=["password", "must_change_password"])
             revoke_sessions([updated])
+            LoginChallenge.objects.filter(user=updated).delete()
         if "department" in serializer.validated_data and updated.department_id != (moved_from.id if moved_from else None) and updated.department_id:
             log_event(
                 actor,
@@ -1145,6 +1157,8 @@ class UserViewSet(CompanyScopedQuerySetMixin, viewsets.ModelViewSet):
             raise ValidationError({"manager": "Un collaborateur ne peut pas être son propre responsable."})
         scope = managed_department_ids(actor) if actor.role == User.Role.MANAGER else set()
         outside = actor.role == User.Role.MANAGER and department is not None and department.id not in scope
+        if outside and (manager.id == actor.id or manager.department_id in scope):
+            raise ValidationError({"manager": "Hors de votre direction, choisissez comme responsable le chef du service d'arrivée ou un chef au-dessus, ni vous-même ni une personne de votre équipe."})
         if outside or (actor.role == User.Role.MANAGER and manager.id != actor.id and manager.department_id not in scope):
             # Destination hors de son périmètre : ni lui ni son équipe comme responsable.
             # Hors de son périmètre, seul le chef du service d'arrivée (ou d'un
