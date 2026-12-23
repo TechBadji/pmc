@@ -442,19 +442,12 @@ export default function CeoRubricsBoard({ members, evaluations }: { departments?
   const cohRows = (cohesion?.directions ?? []).filter((d) => d.published && d.score != null).sort((a, b) => (b.score ?? 0) - (a.score ?? 0)).slice(0, 5);
   const scoreColor = (s: number) => (s >= 4 ? GOOD : s >= 3 ? WARN : BAD);
 
-  // --- Comité de direction : un lien par binôme, la lecture la plus défavorable l'emporte ---
-  const RANK: Record<Quality, number> = { EXCELLENT: 0, CORRECT: 1, DIFFICULT: 2, TOXIC: 3 };
-  const links: TeamRelationship[] = [];
-  const view = new Map((committee?.ratings ?? []).map((r) => [`${r.rater}>${r.to_user}`, r.quality]));
+  // --- Comité de direction : les deux avis de chaque binôme, la toile colore chaque moitié du lien ---
   const cm = committee?.members ?? [];
-  cm.forEach((a, i) =>
-    cm.slice(i + 1).forEach((b) => {
-      const x = view.get(`${a.id}>${b.id}`);
-      const y = view.get(`${b.id}>${a.id}`);
-      const q = x && y ? (RANK[x] >= RANK[y] ? x : y) : x || y;
-      if (q) links.push({ id: a.id * 100000 + b.id, team: 0, from_user: a.id, from_user_name: a.full_name, to_user: b.id, to_user_name: b.full_name, quality: q });
-    })
-  );
+  const cmIds = new Set(cm.map((m) => m.id));
+  const links: TeamRelationship[] = (committee?.ratings ?? [])
+    .filter((r) => r.quality && cmIds.has(r.rater) && cmIds.has(r.to_user))
+    .map((r) => ({ id: r.rater * 100000 + r.to_user, team: 0, from_user: r.rater, from_user_name: "", to_user: r.to_user, to_user_name: "", quality: r.quality }));
   const graphMembers = cm.map((m) => ({ ...m, email: m.login, first_name: "", last_name: "" })) as unknown as UserRecord[];
   const ceoId = cm.find((m) => m.role === "COMPANY_ADMIN")?.id ?? null;
 
@@ -666,6 +659,10 @@ export default function CeoRubricsBoard({ members, evaluations }: { departments?
                   <Typography sx={{ fontSize: 10, color: MUTED }}>{t(`committee.quality.${q}`)}</Typography>
                 </Stack>
               ))}
+              <Stack direction="row" spacing={0.5} alignItems="center">
+                <Box sx={{ width: 7, height: 7, transform: "rotate(45deg)", border: "1.5px solid #1f2a37", bgcolor: "#fff" }} />
+                <Typography sx={{ fontSize: 10, color: MUTED }}>{t("teamBoard.asym.legendShort")}</Typography>
+              </Stack>
             </Stack>
           </Stack>
         )}

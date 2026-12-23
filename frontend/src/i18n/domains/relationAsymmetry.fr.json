@@ -1,0 +1,31 @@
+{
+  "teamBoard": {
+    "quality": {
+      "EXCELLENT": "Excellente",
+      "CORRECT": "Correcte",
+      "DIFFICULT": "Difficile",
+      "TOXIC": "Toxique"
+    },
+    "asym": {
+      "legend": "Perceptions divergentes (chacun colore sa moitié)",
+      "unrated": "Non qualifiée",
+      "shared": "avis partagé",
+      "oneSided": "{{name}} n'a pas encore qualifié cette relation.",
+      "divergent_one": "Perception divergente : {{count}} niveau d'écart.",
+      "divergent_other": "Perception divergente : {{count}} niveaux d'écart.",
+      "opposite_one": "Perception opposée ({{count}} niveau d'écart) : la tension n'est ressentie que d'un côté. À clarifier lors d'un échange.",
+      "opposite_other": "Perception opposée ({{count}} niveaux d'écart) : la tension n'est ressentie que d'un côté. À clarifier lors d'un échange.",
+      "title_one": "Relation asymétrique ({{count}})",
+      "title_other": "Relations asymétriques ({{count}})",
+      "gap_one": "{{count}} niveau d'écart",
+      "gap_other": "{{count}} niveaux d'écart",
+      "readHint": "Chaque avis est donné par la personne écrite à côté. En rouge : l'un juge la relation positive, l'autre tendue.",
+      "hisViews": "Ses propres avis :",
+      "memberDivergent_one": "{{count}} relation vue autrement par l'autre personne",
+      "memberDivergent_other": "{{count}} relations vues autrement par l'autre personne",
+      "legendShort": "Avis divergents",
+      "showAll": "Voir les {{count}} relations",
+      "showLess": "Réduire la liste"
+    }
+  }
+}

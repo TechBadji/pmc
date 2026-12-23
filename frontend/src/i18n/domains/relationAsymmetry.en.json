@@ -1,0 +1,31 @@
+{
+  "teamBoard": {
+    "quality": {
+      "EXCELLENT": "Excellent",
+      "CORRECT": "Fair",
+      "DIFFICULT": "Difficult",
+      "TOXIC": "Toxic"
+    },
+    "asym": {
+      "legend": "Diverging perceptions (each colours their half)",
+      "unrated": "Not rated",
+      "shared": "shared view",
+      "oneSided": "{{name}} has not rated this relationship yet.",
+      "divergent_one": "Diverging perception: {{count}} level apart.",
+      "divergent_other": "Diverging perception: {{count}} levels apart.",
+      "opposite_one": "Opposite perception ({{count}} level apart): the tension is felt on one side only. Worth a conversation.",
+      "opposite_other": "Opposite perception ({{count}} levels apart): the tension is felt on one side only. Worth a conversation.",
+      "title_one": "Asymmetric relationship ({{count}})",
+      "title_other": "Asymmetric relationships ({{count}})",
+      "gap_one": "{{count}} level apart",
+      "gap_other": "{{count}} levels apart",
+      "readHint": "Each rating is given by the person written next to it. In red: one sees the relationship as positive, the other as tense.",
+      "hisViews": "Their own ratings:",
+      "memberDivergent_one": "{{count}} relationship seen differently by the other person",
+      "memberDivergent_other": "{{count}} relationships seen differently by the other person",
+      "legendShort": "Diverging views",
+      "showAll": "Show all {{count}}",
+      "showLess": "Show less"
+    }
+  }
+}

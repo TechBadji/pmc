@@ -25,7 +25,7 @@ from django.db.models import Q
 from django.utils import timezone
 from reportlab.lib import colors
 from reportlab.lib.units import mm
-from reportlab.platypus import NextPageTemplate, Spacer
+from reportlab.platypus import Flowable, NextPageTemplate, Spacer
 
 from apps.core.models import Department, User
 from apps.evaluations.feedforward_report import (
@@ -630,6 +630,116 @@ def _cohesion_recommendations(criteria, strongest):
 QUALITY = [("EXCELLENT", "Excellente", GREEN), ("CORRECT", "Correcte", BLUE), ("DIFFICULT", "Difficile", ORANGE), ("TOXIC", "Toxique", RED)]
 QUALITY_LABEL = {k: label for k, label, _c in QUALITY}
 POSITIVE, TENSION = {"EXCELLENT", "CORRECT"}, {"DIFFICULT", "TOXIC"}
+QUALITY_RANK = {"EXCELLENT": 0, "CORRECT": 1, "DIFFICULT": 2, "TOXIC": 3}
+QUALITY_COLOR = {k: c for k, _label, c in QUALITY}
+UNRATED = colors.HexColor("#AAB2BD")
+
+
+def _gap(link, back):
+    return abs(QUALITY_RANK[link.quality] - QUALITY_RANK[back.quality])
+
+
+def _opposite(link, back):
+    return (link.quality in POSITIVE) != (back.quality in POSITIVE)
+
+
+class RelationNetwork(Flowable):
+    """Toile d'une équipe : un trait par binôme, coupé en son milieu. Chaque
+    moitié prend la couleur de l'avis donné par la personne de ce côté ; un
+    losange marque les avis divergents, des pointillés un avis manquant."""
+
+    def __init__(self, people, links, center_id, height=88 * mm):
+        super().__init__()
+        self.people, self.links, self.center_id, self.h = people, links, center_id, height
+
+    def wrap(self, *_args):
+        return CONTENT_W, self.h + 12 * mm
+
+    def draw(self):
+        import math
+
+        from apps.evaluations.report_photos import draw_photo, _fit
+        from apps.evaluations.feedforward_report import F_BOLD, F_REG
+
+        c = self.canv
+        legend_h = 12 * mm
+        cx, cy = CONTENT_W / 2, legend_h + self.h / 2
+        radius = self.h / 2 - 11 * mm
+        middle = next((p for p in self.people if p.id == self.center_id), None)
+        ring = [p for p in self.people if p is not middle]
+        pos = {}
+        if middle:
+            pos[middle.id] = (cx, cy)
+        for i, p in enumerate(ring):
+            a = math.pi / 2 - 2 * math.pi * i / max(1, len(ring))
+            pos[p.id] = (cx + radius * 1.35 * math.cos(a), cy + radius * math.sin(a))
+        views = {(l.from_user_id, l.to_user_id): l.quality for l in self.links}
+        pairs = {tuple(sorted(k)) for k in views}
+        drawn = sorted(pairs, key=lambda k: (views.get(k) != views.get(k[::-1]), max(QUALITY_RANK.get(views.get(k), 0), QUALITY_RANK.get(views.get(k[::-1]), 0))))
+        for a, b in drawn:
+            if a not in pos or b not in pos:
+                continue
+            (x1, y1), (x2, y2) = pos[a], pos[b]
+            mx, my = (x1 + x2) / 2, (y1 + y2) / 2
+            qa, qb = views.get((a, b)), views.get((b, a))
+            for (sx, sy), q in (((x1, y1), qa), ((x2, y2), qb)):
+                c.saveState()
+                c.setStrokeColor(QUALITY_COLOR[q] if q else UNRATED)
+                c.setLineWidth(1.6 if q else 1.1)
+                if not q:
+                    c.setDash(2.5, 2.5)
+                c.line(sx, sy, mx, my)
+                c.restoreState()
+            if qa and qb and qa != qb:
+                c.saveState()
+                c.translate(mx, my)
+                c.rotate(math.degrees(math.atan2(y2 - y1, x2 - x1)) + 45)
+                c.setFillColor(colors.white)
+                c.setStrokeColor(NAVY)
+                c.setLineWidth(0.9)
+                c.rect(-2.2, -2.2, 4.4, 4.4, stroke=1, fill=1)
+                c.restoreState()
+        for p in self.people:
+            if p.id not in pos:
+                continue
+            x, y = pos[p.id]
+            draw_photo(c, p, x, y, 5.2 * mm, ring=NAVY)
+            label = _fit(name_of(p), F_BOLD, 6.5, 30 * mm)
+            c.setFont(F_BOLD, 6.5)
+            c.setFillColor(NAVY)
+            c.drawCentredString(x, y - 8 * mm, label)
+        # Légende
+        items = [(QUALITY_COLOR[k], label, False) for k, label, _c in QUALITY] + [(UNRATED, "Non qualifiée", True)]
+        widths = [10 * mm + c.stringWidth(label, F_REG, 7) + 4 * mm for _c, label, _d in items]
+        widths.append(10 * mm + c.stringWidth("Avis divergents (chacun colore sa moitié)", F_REG, 7))
+        x = max(0, (CONTENT_W - sum(widths)) / 2)
+        c.setFont(F_REG, 7)
+        for color, label, dashed in items:
+            c.saveState()
+            c.setStrokeColor(color)
+            c.setLineWidth(1.6)
+            if dashed:
+                c.setDash(2.5, 2.5)
+            c.line(x, 5 * mm, x + 7 * mm, 5 * mm)
+            c.restoreState()
+            c.setFillColor(GREY)
+            c.drawString(x + 8 * mm, 4 * mm, label)
+            x += 9.5 * mm + c.stringWidth(label, F_REG, 7) + 3 * mm
+        c.saveState()
+        c.setStrokeColor(RED)
+        c.setLineWidth(1.6)
+        c.line(x, 5 * mm, x + 3.5 * mm, 5 * mm)
+        c.setStrokeColor(BLUE)
+        c.line(x + 3.5 * mm, 5 * mm, x + 7 * mm, 5 * mm)
+        c.translate(x + 3.5 * mm, 5 * mm)
+        c.rotate(45)
+        c.setFillColor(colors.white)
+        c.setStrokeColor(NAVY)
+        c.setLineWidth(0.9)
+        c.rect(-2.2, -2.2, 4.4, 4.4, stroke=1, fill=1)
+        c.restoreState()
+        c.setFillColor(GREY)
+        c.drawString(x + 8.5 * mm, 4 * mm, "Avis divergents (chacun colore sa moitié)")
 
 
 def _boards(company, team, campaign):
@@ -688,8 +798,10 @@ def build_relational_report(company, campaign, team, prepared_for):
             continue
         seen.add((tid, a, c))
         reciprocal += 1
-        if (link.quality in POSITIVE) != (back.quality in POSITIVE):
+        if link.quality != back.quality:
             asymmetric.append((link, back))
+    # Les perceptions opposées (positive d'un côté, tendue de l'autre) d'abord, puis les plus grands écarts.
+    asymmetric.sort(key=lambda lb: (-_opposite(*lb), -_gap(*lb)))
     pivots = sorted([m for m in members if received[m.id]["EXCELLENT"] >= 2], key=lambda m: -received[m.id]["EXCELLENT"])[:6]
     tensions = sorted([m for m in members if received[m.id]["TOXIC"] or received[m.id]["DIFFICULT"] >= 2],
                       key=lambda m: -(2 * received[m.id]["TOXIC"] + received[m.id]["DIFFICULT"]))[:6]
@@ -770,12 +882,12 @@ def build_relational_report(company, campaign, team, prepared_for):
         "grille_du_cabinet": {
             "qualites": "chaque relation est qualifiée dans un sens (de A vers B) : excellente, correcte, difficile, toxique",
             "pivot": "reçoit au moins deux relations excellentes", "tension": "reçoit une relation toxique ou deux difficiles",
-            "asymetrie": "l'un juge la relation positive, l'autre tendue",
+            "asymetrie": "les deux personnes ne qualifient pas la relation de la même façon (écart en niveaux ; opposée si l'un la juge positive et l'autre tendue)",
             "facteurs": "catalyseurs et nourrisseurs font grandir la relation ; inhibiteurs et toxines l'abîment",
         },
         "personnes": len(members), "relations_qualifiees": total, "couverture_pct": round(100 * coverage) if coverage else None,
         "repartition": {QUALITY_LABEL[k]: counts[k] for k in QUALITY_LABEL},
-        "relations_reciproques": reciprocal, "asymetries": [f"{name_of(l.from_user)} / {name_of(l.to_user)} : {QUALITY_LABEL[l.quality]} contre {QUALITY_LABEL[b2.quality]}" for l, b2 in asymmetric[:15]],
+        "relations_reciproques": reciprocal, "asymetries": [f"{name_of(l.from_user)} / {name_of(l.to_user)} : {QUALITY_LABEL[l.quality]} contre {QUALITY_LABEL[b2.quality]} ({_gap(l, b2)} niveau(x) d'écart{', opposée' if _opposite(l, b2) else ''})" for l, b2 in asymmetric[:15]],
         "pivots": [name_of(m) for m in pivots], "en_tension": [name_of(m) for m in tensions], "sans_relation_qualifiee": len(isolated),
         "facteurs": {k: [t for t, _n in factors[k].most_common(6)] for k in ("catalysts", "nourishers", "inhibitors", "toxins", "people_strengths", "people_weaknesses")},
         "par_equipe": {t.name: {"relations": len(tl), "tension_pct": pct(sum(1 for l in tl if l.quality in TENSION), len(tl))}
@@ -802,7 +914,9 @@ def build_relational_report(company, campaign, team, prepared_for):
             if tensions:
                 msgs.append(f"<b>Tensions.</b> {len(tensions)} personne(s) concentrent des relations difficiles ou toxiques ; elles appellent un échange individuel.")
             if asymmetric:
-                msgs.append(f"<b>Asymétries.</b> {len(asymmetric)} relation(s) sont vécues de façon opposée par les deux personnes concernées.")
+                opposed = sum(1 for l, b2 in asymmetric if _opposite(l, b2))
+                msgs.append(f"<b>Asymétries.</b> {len(asymmetric)} relation(s) ne sont pas qualifiées de la même façon par les deux personnes"
+                            + (f", dont {opposed} vécue(s) de façon opposée (positive d'un côté, tendue de l'autre)." if opposed else "."))
             if isolated:
                 msgs.append(f"<b>Isolement.</b> {len(isolated)} personne(s) n'apparaissent dans aucune relation qualifiée.")
         else:
@@ -822,12 +936,29 @@ def build_relational_report(company, campaign, team, prepared_for):
         f"<b>Date.</b> La cartographie présente l'état des relations au {fr_date(today)} ; les facteurs sont ceux de la planche "
         f"la plus récente de la campagne « {escape(campaign.name)} ».",
         "<b>Lecture.</b> Une personne pivot reçoit au moins deux relations excellentes ; une tension est signalée dès une relation "
-        "toxique ou deux relations difficiles reçues ; une relation est asymétrique quand l'un la juge positive et l'autre tendue.",
+        "toxique ou deux relations difficiles reçues ; une relation est asymétrique quand les deux personnes ne la qualifient pas de la "
+        "même façon, et opposée quand l'un la juge positive et l'autre tendue. Sur la cartographie, chacun colore la moitié du lien "
+        "de son côté ; un losange marque les avis divergents, des pointillés un avis manquant.",
     ])
 
     if total:
         # 3. Cartographie
         b.h1("Cartographie des relations", "Comment se répartit la qualité des relations de travail")
+        # Le graphe de chaque équipe : chacun colore la moitié du lien de son côté.
+        drawn = 0
+        for t in teams:
+            tl = [l for l in links if l.team_id == t.id]
+            if not tl or drawn >= 6:
+                continue
+            people = [m for m in members if m.department_id == t.id or m.id == t.manager_id]
+            people_ids = {m.id for m in people}
+            tl = [l for l in tl if l.from_user_id in people_ids and l.to_user_id in people_ids]
+            if len(people) < 2 or not tl or len(people) > 16:
+                continue
+            if len(teams) > 1:
+                b.h2(escape(t.name), room=95 * mm)
+            b.add(RelationNetwork(people, tl, t.manager_id), Spacer(1, 3 * mm))
+            drawn += 1
         b.figure_block("Répartition des relations qualifiées", StackedBar([(label, counts[k], color) for k, label, color in QUALITY]))
         if perimeter.is_org and len(teams) > 1:
             team_rows = []
@@ -862,9 +993,11 @@ def build_relational_report(company, campaign, team, prepared_for):
         b.bullets([f"<b>{escape(name_of(m))}</b> — {received[m.id]['DIFFICULT']} relation(s) difficile(s), {received[m.id]['TOXIC']} toxique(s) reçue(s)."
                    for m in tensions] or ["Aucune concentration de relations difficiles ou toxiques."], color=RED)
         if asymmetric:
-            b.table("Relations asymétriques", ["Personne A", "A juge B", "Personne B", "B juge A"],
-                    [[escape(name_of(l.from_user)), QUALITY_LABEL[l.quality], escape(name_of(l.to_user)), QUALITY_LABEL[back.quality]]
-                     for l, back in asymmetric[:25]], [52 * mm, 33 * mm, 52 * mm, 33 * mm], align=["left", "center", "left", "center"])
+            b.table("Relations asymétriques", ["Personne A", "A juge B", "Personne B", "B juge A", "Écart"],
+                    [[escape(name_of(l.from_user)), QUALITY_LABEL[l.quality], escape(name_of(l.to_user)), QUALITY_LABEL[back.quality],
+                      f"{_gap(l, back)} niv.{' · opposée' if _opposite(l, back) else ''}"]
+                     for l, back in asymmetric[:25]], [46 * mm, 26 * mm, 46 * mm, 26 * mm, 26 * mm], align=["left", "center", "left", "center", "center"],
+                    note="niv. = niveaux d'écart sur l'échelle de Excellente à Toxique ; opposée = positive d'un côté, tendue de l'autre")
         if isolated:
             iso = sorted(isolated, key=name_of)
             b.h2(f"Personnes sans relation qualifiée ({len(iso)})", room=60 * mm)

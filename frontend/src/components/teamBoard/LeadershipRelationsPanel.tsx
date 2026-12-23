@@ -196,17 +196,13 @@ export default function LeadershipRelationsPanel() {
     </TableContainer>
   );
 
-  // Schéma du comité : un lien par binôme. Quand les deux lectures existent
-  // et divergent, la plus défavorable est retenue pour ne masquer aucune tension.
-  const RANK: Record<Quality, number> = { EXCELLENT: 0, CORRECT: 1, DIFFICULT: 2, TOXIC: 3 };
-  const diagramLinks: TeamRelationship[] = [];
-  allPairs.forEach(([a, b]) => {
-    const x = view(a.id, b.id);
-    const y = view(b.id, a.id);
-    const q = x && y ? (RANK[x] >= RANK[y] ? x : y) : x || y;
-    if (!q) return;
-    diagramLinks.push({ id: a.id * 100000 + b.id, team: 0, from_user: a.id, from_user_name: a.full_name, to_user: b.id, to_user_name: b.full_name, quality: q });
-  });
+  // Schéma du comité : les deux avis de chaque binôme sont transmis tels quels ;
+  // la toile colore chaque moitié du lien selon l'avis de la personne de ce côté.
+  const memberIds = new Set(data.members.map((m) => m.id));
+  const nameById = new Map(data.members.map((m) => [m.id, m.full_name]));
+  const diagramLinks: TeamRelationship[] = data.ratings
+    .filter((r) => memberIds.has(r.rater) && memberIds.has(r.to_user) && r.quality)
+    .map((r) => ({ id: r.rater * 100000 + r.to_user, team: 0, from_user: r.rater, from_user_name: nameById.get(r.rater) ?? "", to_user: r.to_user, to_user_name: nameById.get(r.to_user) ?? "", quality: r.quality }));
   const diagramMembers = data.members.map((m) => ({ ...m, email: m.login, first_name: "", last_name: "" })) as unknown as UserRecord[];
   const diagramCenter = ceos[0]?.id ?? null;
 

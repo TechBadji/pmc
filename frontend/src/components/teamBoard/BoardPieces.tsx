@@ -210,22 +210,138 @@ export const RELATION_COLORS: Record<TeamRelationship["quality"], string> = {
   TOXIC: "#c62828",
 };
 
+/** Couleur d'une moitié de lien qu'une des deux personnes n'a pas qualifiée. */
+export const UNRATED_COLOR = "#aab2bd";
+const QUALITY_RANK: Record<TeamRelationship["quality"], number> = { EXCELLENT: 0, CORRECT: 1, DIFFICULT: 2, TOXIC: 3 };
+const TENSE = new Set<TeamRelationship["quality"]>(["DIFFICULT", "TOXIC"]);
+
+/** Un binôme et l'avis de chacun : `ab` est l'avis de A sur B, `ba` celui de B sur A. */
+export interface RelationPair { key: string; a: number; b: number; ab?: TeamRelationship["quality"]; ba?: TeamRelationship["quality"] }
+
+export function relationPairs(relationships: TeamRelationship[]): RelationPair[] {
+  const map = new Map<string, RelationPair>();
+  relationships.forEach((r) => {
+    if (r.from_user === r.to_user) return;
+    const [a, b] = r.from_user < r.to_user ? [r.from_user, r.to_user] : [r.to_user, r.from_user];
+    const key = `${a}-${b}`;
+    const pair = map.get(key) ?? { key, a, b };
+    if (r.from_user === a) pair.ab = r.quality;
+    else pair.ba = r.quality;
+    map.set(key, pair);
+  });
+  return [...map.values()];
+}
+
+/** Écart en niveaux (Excellente → Toxique) entre les deux avis ; `null` s'il en manque un, 0 s'ils concordent. */
+export function pairGap(pair: RelationPair): number | null {
+  if (!pair.ab || !pair.ba) return null;
+  return Math.abs(QUALITY_RANK[pair.ab] - QUALITY_RANK[pair.ba]);
+}
+
+/** L'un vit la relation comme positive, l'autre comme tendue. */
+export function oppositeSides(pair: RelationPair) {
+  return !!pair.ab && !!pair.ba && TENSE.has(pair.ab) !== TENSE.has(pair.ba);
+}
+
+/** Ordre de dessin : maillage neutre d'abord, tensions et divergences par-dessus. */
+function pairWeight(pair: RelationPair) {
+  const worst = Math.max(pair.ab ? QUALITY_RANK[pair.ab] : 0, pair.ba ? QUALITY_RANK[pair.ba] : 0);
+  return (pairGap(pair) ? 10 : 0) + (worst === 1 ? 0 : worst + 1);
+}
+
+function DiamondMark({ size = 10 }: { size?: number }) {
+  return (
+    <Box component="span" sx={{ display: "inline-block", width: size, height: size, transform: "rotate(45deg)", border: "1.6px solid #1f2a37", bgcolor: "#fff", flexShrink: 0 }} />
+  );
+}
+
+function AsymmetryLegend() {
+  const { t } = useTranslation();
+  return (
+    <>
+      <Stack direction="row" spacing={0.75} alignItems="center">
+        <Box sx={{ display: "flex", alignItems: "center" }}>
+          <Box sx={{ width: 10, height: 3, bgcolor: RELATION_COLORS.TOXIC }} />
+          <DiamondMark size={8} />
+          <Box sx={{ width: 10, height: 3, bgcolor: RELATION_COLORS.CORRECT }} />
+        </Box>
+        <Typography variant="caption" color="text.secondary">{t("teamBoard.asym.legend")}</Typography>
+      </Stack>
+      <Stack direction="row" spacing={0.75} alignItems="center">
+        <Box sx={{ width: 22, borderTop: `2px dashed ${UNRATED_COLOR}` }} />
+        <Typography variant="caption" color="text.secondary">{t("teamBoard.asym.unrated")}</Typography>
+      </Stack>
+    </>
+  );
+}
+
+const LIST_LIMIT = 6;
+
+/** Binômes aux avis divergents, du plus grand écart au plus petit. */
+function AsymmetryList({ pairs, nameOf }: { pairs: RelationPair[]; nameOf: (id: number) => string }) {
+  const { t } = useTranslation();
+  const [all, setAll] = useState(false);
+  // Les perceptions opposées (positive d'un côté, tendue de l'autre) passent en tête, puis les plus grands écarts.
+  const rows = pairs
+    .filter((p) => (pairGap(p) ?? 0) > 0)
+    .sort((x, y) => Number(oppositeSides(y)) - Number(oppositeSides(x)) || (pairGap(y) ?? 0) - (pairGap(x) ?? 0));
+  if (!rows.length) return null;
+  const shown = all ? rows : rows.slice(0, LIST_LIMIT);
+  const chip = (q: TeamRelationship["quality"]) => (
+    <Box component="span" sx={{ px: 0.75, py: 0.1, borderRadius: 1, bgcolor: RELATION_COLORS[q], color: "#fff", fontSize: 11, fontWeight: 700, whiteSpace: "nowrap" }}>
+      {t(`teamBoard.quality.${q}`)}
+    </Box>
+  );
+  return (
+    <Paper variant="outlined" sx={{ mt: 1.5, p: 1.25, maxWidth: 560, mx: "auto" }}>
+      <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.75 }}>
+        <DiamondMark />
+        <Typography variant="body2" fontWeight={700}>{t("teamBoard.asym.title", { count: rows.length })}</Typography>
+      </Stack>
+      <Stack spacing={0.6}>
+        {shown.map((p) => (
+          <Stack key={p.key} direction="row" spacing={0.75} alignItems="center" flexWrap="wrap" useFlexGap>
+            <Typography variant="caption" fontWeight={700}>{nameOf(p.a)}</Typography>
+            {chip(p.ab!)}
+            <Typography variant="caption" color="text.secondary">/</Typography>
+            {chip(p.ba!)}
+            <Typography variant="caption" fontWeight={700}>{nameOf(p.b)}</Typography>
+            <Typography variant="caption" color={oppositeSides(p) ? "error.main" : "text.secondary"} sx={{ ml: "auto !important" }}>
+              {t("teamBoard.asym.gap", { count: pairGap(p)! })}
+            </Typography>
+          </Stack>
+        ))}
+      </Stack>
+      {rows.length > LIST_LIMIT && (
+        <Button size="small" onClick={() => setAll((v) => !v)} sx={{ mt: 0.5, textTransform: "none", fontWeight: 700 }}>
+          {all ? t("teamBoard.asym.showLess") : t("teamBoard.asym.showAll", { count: rows.length })}
+        </Button>
+      )}
+      <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 0.75 }}>{t("teamBoard.asym.readHint")}</Typography>
+    </Paper>
+  );
+}
+
 export function TeamSpiderGraph({
   members,
   relationships,
   size = 420,
   centerId,
   showLegend = true,
+  showAsymmetries = showLegend,
 }: {
   members: UserRecord[];
+  /** Relations orientées : une ligne par personne qui qualifie (A → B), les deux sens d'un binôme pouvant différer. */
   relationships: TeamRelationship[];
   size?: number;
   /** Personne placée au centre — le responsable de l'équipe. */
   centerId?: number | null;
   showLegend?: boolean;
+  /** Liste, sous la toile, des binômes dont les deux avis diffèrent. */
+  showAsymmetries?: boolean;
 }) {
   const { t } = useTranslation();
-  const [hover, setHover] = useState<{ rel: TeamRelationship; x: number; y: number; w: number; h: number; cx: number; cy: number } | null>(null);
+  const [hover, setHover] = useState<{ pair: RelationPair; cx: number; cy: number } | null>(null);
   // Personne survolée : sa photo grossit et une bulle donne son nom, sa fonction et ses liens.
   const [hoverMember, setHoverMember] = useState<{ id: number; cx: number; cy: number } | null>(null);
   if (members.length === 0) {
@@ -250,12 +366,16 @@ export function TeamSpiderGraph({
     positions.set(m.id, { x: center + radius * Math.cos(angle), y: center + radius * Math.sin(angle) });
   });
 
-  // Tous les liens ont la même épaisseur : seule la couleur distingue leur
-  // nature. Les relations marquantes se dessinent néanmoins en dernier, pour
-  // passer au-dessus du maillage gris aux croisements.
-  const ordered = [...relationships].sort(
-    (a, b) => (a.quality === "CORRECT" ? 0 : 1) - (b.quality === "CORRECT" ? 0 : 1)
-  );
+  // Un binôme = un seul trait. Chacun colore la moitié de son côté : quand les
+  // deux avis diffèrent, le trait change de couleur au milieu, où un losange
+  // signale la divergence ; un avis manquant laisse sa moitié en pointillés.
+  // Seuls les binômes dont les deux personnes figurent sur la toile sont dessinés et listés.
+  const pairs = relationPairs(relationships).filter((p) => positions.has(p.a) && positions.has(p.b));
+  const ordered = [...pairs].sort((a, b) => pairWeight(a) - pairWeight(b));
+  const nameOf = (id: number) => {
+    const m = members.find((x) => x.id === id);
+    return m ? m.full_name || m.email : "";
+  };
 
   return (
     <Box sx={{ width: "100%", overflowX: "auto" }}>
@@ -265,36 +385,47 @@ export function TeamSpiderGraph({
         width="100%"
         style={{ display: "block", margin: "0 auto", maxWidth: size, height: "auto" }}
       >
-        {ordered.map((rel) => {
-          const from = positions.get(rel.from_user);
-          const to = positions.get(rel.to_user);
+        {ordered.map((pair) => {
+          const from = positions.get(pair.a);
+          const to = positions.get(pair.b);
           if (!from || !to) return null;
-          const strong = rel.quality !== "CORRECT";
-          const active = hover?.rel.id === rel.id;
+          const active = hover?.pair.key === pair.key;
+          const width = active ? 4.5 : 2.6;
+          const opacity = hover && !active ? 0.3 : 0.95;
+          const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
+          const half = (start: { x: number; y: number }, q: TeamRelationship["quality"] | undefined, key: string) => (
+            <line
+              key={key}
+              x1={start.x} y1={start.y} x2={mid.x} y2={mid.y}
+              stroke={q ? RELATION_COLORS[q] : UNRATED_COLOR}
+              strokeWidth={q ? width : width - 0.6}
+              strokeDasharray={q ? undefined : "4 4"}
+              opacity={opacity}
+            />
+          );
+          const angle = (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI;
           return (
-            <g key={rel.id}>
-              <line
-                x1={from.x}
-                y1={from.y}
-                x2={to.x}
-                y2={to.y}
-                stroke={RELATION_COLORS[rel.quality]}
-                strokeWidth={active ? 4.5 : 2.6}
-                opacity={hover && !active ? 0.35 : strong ? 0.95 : 0.85}
-              />
+            <g key={pair.key}>
+              {pair.ab && pair.ab === pair.ba ? (
+                <line x1={from.x} y1={from.y} x2={to.x} y2={to.y} stroke={RELATION_COLORS[pair.ab]} strokeWidth={width} opacity={opacity} />
+              ) : (
+                <>
+                  {half(from, pair.ab, "a")}
+                  {half(to, pair.ba, "b")}
+                </>
+              )}
+              {pair.ab && pair.ba && pair.ab !== pair.ba && (
+                <rect
+                  x={mid.x - 4.5} y={mid.y - 4.5} width={9} height={9}
+                  transform={`rotate(${angle + 45} ${mid.x} ${mid.y})`}
+                  fill="#fff" stroke="#1f2a37" strokeWidth={1.6} opacity={hover && !active ? 0.4 : 1}
+                />
+              )}
               {/* Zone de survol élargie : une ligne de 2,6 px est trop fine à viser. */}
               <line
-                x1={from.x}
-                y1={from.y}
-                x2={to.x}
-                y2={to.y}
-                stroke="transparent"
-                strokeWidth={14}
-                style={{ cursor: "pointer" }}
-                onMouseMove={(e) => {
-                  const box = e.currentTarget.ownerSVGElement?.parentElement?.getBoundingClientRect();
-                  if (box) setHover({ rel, x: e.clientX - box.left, y: e.clientY - box.top, w: box.width, h: box.height, cx: e.clientX, cy: e.clientY });
-                }}
+                x1={from.x} y1={from.y} x2={to.x} y2={to.y}
+                stroke="transparent" strokeWidth={14} style={{ cursor: "pointer" }}
+                onMouseMove={(e) => setHover({ pair, cx: e.clientX, cy: e.clientY })}
                 onMouseLeave={() => setHover(null)}
               />
             </g>
@@ -344,40 +475,56 @@ export function TeamSpiderGraph({
         })}
       </svg>
       {hover && (() => {
-        const a = members.find((m) => m.id === hover.rel.from_user);
-        const b = members.find((m) => m.id === hover.rel.to_user);
-        if (!a || !b) return null;
-        const q = hover.rel.quality;
-        // Le cadre s'ouvre du côté où il y a de la place : à gauche du curseur
-        // dans la moitié droite de la toile, au-dessus dans la moitié basse.
+        const { pair } = hover;
+        const a = nameOf(pair.a);
+        const b = nameOf(pair.b);
+        const first = (n: string) => n.split(" ")[0];
+        const gap = pairGap(pair);
         // Bulle posée par rapport à la fenêtre et rendue hors de la toile : une
         // carte étroite (tableau de bord) ne la coupe plus.
         const left = hover.cx > window.innerWidth / 2;
         const above = hover.cy > window.innerHeight / 2;
+        const accent = gap ? "#1f2a37" : RELATION_COLORS[(pair.ab ?? pair.ba)!];
+        const view = (who: string, other: string, q: TeamRelationship["quality"] | undefined) => (
+          <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 0.5 }}>
+            <Box sx={{ width: 16, height: 3, borderRadius: 2, flexShrink: 0, ...(q ? { bgcolor: RELATION_COLORS[q] } : { borderTop: `2px dashed ${UNRATED_COLOR}` }) }} />
+            <Typography variant="caption" sx={{ lineHeight: 1.3 }}>
+              {who} → {other} : <b style={{ color: q ? RELATION_COLORS[q] : undefined }}>{q ? t(`teamBoard.quality.${q}`) : t("teamBoard.asym.unrated")}</b>
+            </Typography>
+          </Stack>
+        );
         return (
           <Portal>
           <Paper
             elevation={8}
             sx={{
-              position: "fixed",
-              zIndex: 1500,
-              pointerEvents: "none",
-              width: 260,
-              p: 1.25,
-              borderLeft: `4px solid ${RELATION_COLORS[q]}`,
+              position: "fixed", zIndex: 1500, pointerEvents: "none", width: 280, p: 1.25,
+              borderLeft: `4px solid ${accent}`,
               ...(left ? { right: window.innerWidth - hover.cx + 14 } : { left: hover.cx + 14 }),
               ...(above ? { bottom: window.innerHeight - hover.cy + 10 } : { top: hover.cy + 10 }),
             }}
           >
-            <Typography variant="body2" fontWeight={700}>
-              {a.full_name || a.email} ↔ {b.full_name || b.email}
-            </Typography>
-            <Typography variant="caption" sx={{ color: RELATION_COLORS[q], fontWeight: 700 }}>
-              {t(`cohesion.relationQuality.${q}`)}
-            </Typography>
-            <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 0.5 }}>
-              {t(`teamBoard.relationHint.${q}`, { a: (a.full_name || a.email).split(" ")[0], b: (b.full_name || b.email).split(" ")[0] })}
-            </Typography>
+            <Typography variant="body2" fontWeight={700}>{a} ↔ {b}</Typography>
+            {pair.ab && pair.ab === pair.ba ? (
+              <>
+                <Typography variant="caption" sx={{ color: RELATION_COLORS[pair.ab], fontWeight: 700 }}>
+                  {t(`cohesion.relationQuality.${pair.ab}`)} · {t("teamBoard.asym.shared")}
+                </Typography>
+                <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 0.5 }}>
+                  {t(`teamBoard.relationHint.${pair.ab}`, { a: first(a), b: first(b) })}
+                </Typography>
+              </>
+            ) : (
+              <>
+                {view(first(a), first(b), pair.ab)}
+                {view(first(b), first(a), pair.ba)}
+                <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 0.75, lineHeight: 1.35 }}>
+                  {gap === null
+                    ? t("teamBoard.asym.oneSided", { name: first(pair.ab ? b : a) })
+                    : t(oppositeSides(pair) ? "teamBoard.asym.opposite" : "teamBoard.asym.divergent", { count: gap })}
+                </Typography>
+              </>
+            )}
           </Paper>
           </Portal>
         );
@@ -385,7 +532,9 @@ export function TeamSpiderGraph({
       {hoverMember && !hover && (() => {
         const m = members.find((x) => x.id === hoverMember.id);
         if (!m) return null;
-        const mine = relationships.filter((r) => r.from_user === m.id || r.to_user === m.id);
+        // Relations vues par la personne elle-même (ses propres avis), et nombre de binômes aux avis divergents.
+        const mine = relationships.filter((r) => r.from_user === m.id);
+        const divergent = pairs.filter((p) => (p.a === m.id || p.b === m.id) && (pairGap(p) ?? 0) > 0).length;
         const left = hoverMember.cx > window.innerWidth / 2;
         const above = hoverMember.cy > window.innerHeight / 2;
         return (
@@ -407,6 +556,7 @@ export function TeamSpiderGraph({
               </Stack>
               {mine.length > 0 && (
                 <Stack spacing={0.25} sx={{ mt: 1 }}>
+                  <Typography variant="caption" color="text.secondary">{t("teamBoard.asym.hisViews")}</Typography>
                   {(Object.keys(RELATION_COLORS) as TeamRelationship["quality"][]).map((q) => {
                     const n = mine.filter((r) => r.quality === q).length;
                     return n ? (
@@ -416,6 +566,12 @@ export function TeamSpiderGraph({
                       </Stack>
                     ) : null;
                   })}
+                </Stack>
+              )}
+              {divergent > 0 && (
+                <Stack direction="row" spacing={0.75} alignItems="center" sx={{ mt: 0.75 }}>
+                  <DiamondMark size={8} />
+                  <Typography variant="caption">{t("teamBoard.asym.memberDivergent", { count: divergent })}</Typography>
                 </Stack>
               )}
             </Paper>
@@ -433,8 +589,10 @@ export function TeamSpiderGraph({
             </Typography>
           </Stack>
         ))}
+        <AsymmetryLegend />
       </Stack>
       )}
+      {showAsymmetries && <AsymmetryList pairs={pairs} nameOf={nameOf} />}
     </Box>
   );
 }
