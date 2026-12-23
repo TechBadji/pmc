@@ -17,6 +17,7 @@ import {
   lighten,
   Alert,
   Avatar,
+  ListSubheader,
   MenuItem,
   TextField,
   Box,
@@ -64,6 +65,8 @@ interface Props {
   reports?: UserRecord[];
   /** Présent si l'utilisateur peut réaffecter ce collaborateur : nouveau département et responsable. */
   onReassign?: (member: UserRecord, department: number, manager: number | null) => Promise<void>;
+  /** Collaborateurs visibles, proposés comme chef direct dans le service choisi. */
+  colleagues?: UserRecord[];
   /** Ouvre la fiche d'un de ces collaborateurs. */
   onOpenMember?: (member: UserRecord) => void;
   onClose: () => void;
@@ -131,7 +134,7 @@ function NotesList({ notes, color, emptyLabel }: { notes: SkillNote[]; color: st
 /** Résumé de la fiche d'un collaborateur, ouvert depuis « Mon équipe » sans
  * quitter la liste, organisé en blocs : parcours, performance, compétences,
  * forces et faiblesses, historique ; la fiche complète reste à un clic. */
-export default function MemberSummaryDrawer({ member, evaluations, canEvaluate, onResetPassword, reports = [], onOpenMember, onReassign, onClose }: Props) {
+export default function MemberSummaryDrawer({ member, evaluations, canEvaluate, onResetPassword, reports = [], onOpenMember, onReassign, colleagues = [], onClose }: Props) {
   const [confirmReset, setConfirmReset] = useState(false);
   const [resetDone, setResetDone] = useState(false);
   const [resetError, setResetError] = useState<ApiErrorInfo | null>(null);
@@ -159,6 +162,13 @@ export default function MemberSummaryDrawer({ member, evaluations, canEvaluate, 
     }
     return out;
   };
+  /** Collègues du service choisi (hors la personne et hors chefs déjà proposés). */
+  const colleaguesIn = (id: number | ""): UserRecord[] =>
+    id === ""
+      ? []
+      : colleagues
+          .filter((c) => c.department === id && c.id !== member?.id && c.is_active && !headsOf(id).some((h) => h.id === c.id))
+          .sort((a, b) => (a.full_name || a.email).localeCompare(b.full_name || b.email));
   useEffect(() => {
     setReassignOpen(false);
     setTargetDept("");
@@ -456,7 +466,7 @@ export default function MemberSummaryDrawer({ member, evaluations, canEvaluate, 
                       }}
                     >
                       {departmentTree(targets).map(({ dept, level }) => (
-                        <MenuItem key={dept.id} value={dept.id} disabled={dept.id === member.department} sx={{ pl: 2 + 2 * level }}>
+                        <MenuItem key={dept.id} value={dept.id} sx={{ pl: 2 + 2 * level }}>
                           {level > 0 ? `${"— ".repeat(level)}${dept.name}` : dept.name}
                           {dept.manager_name ? ` (${dept.manager_name})` : ""}
                         </MenuItem>
@@ -474,6 +484,10 @@ export default function MemberSummaryDrawer({ member, evaluations, canEvaluate, 
                       {headsOf(targetDept).map((h) => (
                         <MenuItem key={h.id} value={h.id}>{h.name} — {h.dept}</MenuItem>
                       ))}
+                      {colleaguesIn(targetDept).length > 0 && <ListSubheader>{t("teams.summary.colleagues")}</ListSubheader>}
+                      {colleaguesIn(targetDept).map((c) => (
+                        <MenuItem key={c.id} value={c.id}>{c.full_name || c.email}{c.position ? ` — ${c.position}` : ""}</MenuItem>
+                      ))}
                     </TextField>
                     <Stack direction="row" spacing={1} justifyContent="flex-end">
                       <Button size="small" onClick={() => setReassignOpen(false)}>{t("common.cancel")}</Button>
@@ -487,7 +501,7 @@ export default function MemberSummaryDrawer({ member, evaluations, canEvaluate, 
                           try {
                             await onReassign(member, targetDept, targetManager === "" ? null : targetManager);
                             const dept = targets.find((x) => x.id === targetDept);
-                            const head = headsOf(targetDept).find((h) => h.id === targetManager);
+                            const head = headsOf(targetDept).find((h) => h.id === targetManager) ?? (() => { const c = colleagues.find((x) => x.id === targetManager); return c ? { name: c.full_name || c.email } : undefined; })();
                             setReassignDone(t("teams.summary.reassigned", { name: member.full_name || member.email, team: dept?.name ?? "", manager: head?.name ?? "—" }));
                             setReassignOpen(false);
                           } catch (err) {

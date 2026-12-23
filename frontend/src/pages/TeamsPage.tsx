@@ -955,6 +955,7 @@ export default function TeamsPage() {
         }
         reports={summaryMember ? members.filter((m) => m.manager === summaryMember.id && m.id !== summaryMember.id) : []}
         onOpenMember={setSummaryMember}
+        colleagues={members}
         onReassign={
           summaryMember && departments.some((d) => d.id === summaryMember.department && canManage(d, summaryMember))
             ? async (m, department, manager) => {

@@ -1168,6 +1168,14 @@ class UserViewSet(CompanyScopedQuerySetMixin, viewsets.ModelViewSet):
             raise ValidationError({"manager": "Le responsable choisi n'appartient pas à votre entreprise."})
         if target is not None and manager.id == target.id:
             raise ValidationError({"manager": "Un collaborateur ne peut pas être son propre responsable."})
+        if target is not None:
+            # Pas de boucle : le chef choisi ne doit pas dépendre, même de loin, du collaborateur.
+            cursor, seen = manager.manager_id, set()
+            while cursor and cursor not in seen:
+                if cursor == target.id:
+                    raise ValidationError({"manager": f"{manager.get_full_name() or manager.email} dépend déjà de {target.get_full_name() or target.email} : il ne peut pas devenir son chef direct."})
+                seen.add(cursor)
+                cursor = User.objects.filter(pk=cursor).values_list("manager_id", flat=True).first()
         scope = managed_department_ids(actor) if actor.role == User.Role.MANAGER else set()
         outside = actor.role == User.Role.MANAGER and department is not None and department.id not in scope
         if outside and (manager.id == actor.id or manager.department_id in scope):

@@ -465,3 +465,17 @@ class ReassignTests(DepartmentDepthTests):
         r = self.client.post("/api/departments/", {"name": "Z", "code": "ZZ", "company": other_co.id}, format="json", HTTP_HOST="localhost")
         self.assertEqual(r.status_code, 201, r.data)
         self.assertEqual(Department.objects.get(code="ZZ", name="Z").company_id, self.company.id)
+
+    def test_director_puts_member_under_a_colleague(self):
+        colleague = User.objects.create_user(email="co@depth.co", password="x", role=User.Role.MEMBER, company=self.company, department=self.sub, generated_login="DCO")
+        r = self.client.patch(f"/api/users/{self.member.id}/", {"department": self.sub.id, "manager": colleague.id}, format="json", HTTP_HOST="localhost")
+        self.assertEqual(r.status_code, 200, r.data)
+        self.member.refresh_from_db()
+        self.assertEqual(self.member.manager_id, colleague.id)
+        self.member.set_password("keep")
+        self.member.save()
+        # Boucle refusée : le collègue ne peut pas passer sous la personne qu'il encadre.
+        r = self.client.patch(f"/api/users/{colleague.id}/", {"manager": self.member.id}, format="json", HTTP_HOST="localhost")
+        self.assertEqual(r.status_code, 400)
+        self.member.refresh_from_db()
+        self.assertTrue(self.member.check_password("keep"))

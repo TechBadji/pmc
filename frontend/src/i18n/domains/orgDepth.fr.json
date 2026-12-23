@@ -19,11 +19,12 @@
       "resetDone": "Mot de passe réinitialisé : {{login}} se connecte avec 123456 et devra le changer.",
       "reports_one": "Sous sa responsabilité ({{count}} collaborateur)",
       "reports_other": "Sous sa responsabilité ({{count}} collaborateurs)",
-      "reassign": "Réaffecter à un autre directeur ou chef de service",
+      "reassign": "Réaffecter ou changer de chef direct",
       "reassignTo": "Nouveau service ou direction",
       "reassignConfirm": "Réaffecter",
       "noHead": "Ce département n'a pas de chef : le responsable sera celui du niveau au-dessus.",
-      "reassigned": "{{name}} est réaffecté(e) à « {{team}} », sous la responsabilité de {{manager}}. Hors de votre direction, ses sessions sont fermées et son nouveau responsable devra réinitialiser son mot de passe."
+      "reassigned": "{{name}} est réaffecté(e) à « {{team}} », sous la responsabilité de {{manager}}. Hors de votre direction, ses sessions sont fermées et son nouveau responsable devra réinitialiser son mot de passe.",
+      "colleagues": "Collaborateurs du service"
     }
   },
   "psiDepth": {
