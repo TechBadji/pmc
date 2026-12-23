@@ -1055,16 +1055,13 @@ class UserViewSet(CompanyScopedQuerySetMixin, viewsets.ModelViewSet):
         # autre service de sa direction, autre direction, autre chef de
         # service. Le contrôle d'entreprise est fait dans _checked_manager.
         moved_from = target.department
-        new_dept = serializer.validated_data.get("department", target.department)
+        # L'adresse e-mail (qui reçoit les codes de connexion) n'est modifiable que par le CEO.
         if (
             actor.role == User.Role.MANAGER
-            and new_dept is not None
-            and new_dept != target.department
-            and new_dept.id not in managed_department_ids(actor)
             and "email" in serializer.validated_data
             and serializer.validated_data["email"] != target.email
         ):
-            raise ValidationError({"email": "L'adresse e-mail ne peut pas être modifiée lors d'un transfert hors de votre direction."})
+            raise ValidationError({"email": "Seul le CEO peut modifier l'adresse e-mail d'un collaborateur."})
         extra = {}
         if "department" in serializer.validated_data or "manager" in serializer.validated_data:
             department = serializer.validated_data.get("department", target.department)
@@ -1078,11 +1075,12 @@ class UserViewSet(CompanyScopedQuerySetMixin, viewsets.ModelViewSet):
         # Transfert par un directeur hors de son périmètre : il ne doit garder
         # aucun accès au compte (mot de passe qu'il connaîtrait, session ouverte).
         # Mot de passe aléatoire inconnu de tous ; le nouveau responsable le réinitialise.
+        # Sortie du périmètre : transfert ailleurs ou retrait de l'équipe.
         if (
             actor.role == User.Role.MANAGER
-            and updated.department_id
+            and "department" in serializer.validated_data
             and updated.department_id != (moved_from.id if moved_from else None)
-            and updated.department_id not in managed_department_ids(actor)
+            and (updated.department_id is None or updated.department_id not in managed_department_ids(actor))
         ):
             import secrets
 

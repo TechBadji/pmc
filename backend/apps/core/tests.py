@@ -431,6 +431,13 @@ class ReassignTests(DepartmentDepthTests):
         self.member.refresh_from_db()
         self.assertIsNone(self.member.manager_id)
 
-    def test_email_cannot_change_during_outside_transfer(self):
-        r = self.client.patch(f"/api/users/{self.member.id}/", {"department": self.other.id, "email": "spy@x.co"}, format="json", HTTP_HOST="localhost")
+    def test_director_cannot_change_email(self):
+        r = self.client.patch(f"/api/users/{self.member.id}/", {"email": "spy@x.co"}, format="json", HTTP_HOST="localhost")
         self.assertEqual(r.status_code, 400)
+
+    def test_detach_replaces_the_password(self):
+        self.member.set_password("knownpass")
+        self.member.save()
+        self.client.patch(f"/api/users/{self.member.id}/", {"department": None}, format="json", HTTP_HOST="localhost")
+        self.member.refresh_from_db()
+        self.assertFalse(self.member.check_password("knownpass"))
