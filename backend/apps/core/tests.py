@@ -441,3 +441,13 @@ class ReassignTests(DepartmentDepthTests):
         self.client.patch(f"/api/users/{self.member.id}/", {"department": None}, format="json", HTTP_HOST="localhost")
         self.member.refresh_from_db()
         self.assertFalse(self.member.check_password("knownpass"))
+
+    def test_director_cannot_move_or_rehead_a_service(self):
+        r = self.client.patch(f"/api/departments/{self.service.id}/", {"parent": self.other.id}, format="json", HTTP_HOST="localhost")
+        self.assertEqual(r.status_code, 403)
+        r = self.client.patch(f"/api/departments/{self.service.id}/", {"manager": self.other_dir.id}, format="json", HTTP_HOST="localhost")
+        self.assertEqual(r.status_code, 403)
+
+    def test_director_creates_service_only_inside_his_direction(self):
+        r = self.client.post("/api/departments/", {"name": "X", "code": "XX", "parent": self.other.id}, format="json", HTTP_HOST="localhost")
+        self.assertEqual(r.status_code, 403)

@@ -865,6 +865,11 @@ class DepartmentViewSet(CompanyScopedQuerySetMixin, viewsets.ModelViewSet):
                 raise ValidationError({"company": "Champ requis pour le Super Admin."})
             department = serializer.save(company_id=company_id)
         else:
+            if user.role == User.Role.MANAGER:
+                # Un directeur ne crée un service qu'à l'intérieur de sa direction.
+                parent = serializer.validated_data.get("parent")
+                if parent is None or parent.id not in managed_department_ids(user):
+                    raise PermissionDenied("Vous ne pouvez créer un service qu'à l'intérieur de votre direction.")
             department = serializer.save(company=user.company)
         log_event(
             user,
@@ -875,6 +880,13 @@ class DepartmentViewSet(CompanyScopedQuerySetMixin, viewsets.ModelViewSet):
 
     def perform_update(self, serializer):
         before = {"name": serializer.instance.name, "code": serializer.instance.code, "manager_id": serializer.instance.manager_id}
+        # Structure (chef, rattachement) réservée au CEO : un directeur qui la
+        # changerait pourrait faire sortir un service, et ses membres, de sa
+        # direction tout en gardant des accès à leurs comptes.
+        if self.request.user.role == User.Role.MANAGER:
+            data, inst = serializer.validated_data, serializer.instance
+            if ("parent" in data and data["parent"] != inst.parent) or ("manager" in data and data["manager"] != inst.manager):
+                raise PermissionDenied("Seul le CEO peut changer le chef ou le rattachement d'un département.")
         department = serializer.save()
         changed = [field for field, old in before.items() if old != getattr(department, field)]
         if changed:
