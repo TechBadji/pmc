@@ -1084,6 +1084,10 @@ class UserViewSet(CompanyScopedQuerySetMixin, viewsets.ModelViewSet):
         from apps.core.models import Department
         from apps.core.scoping import ancestor_ids
 
+        if department is not None and actor.role != User.Role.SUPER_ADMIN and department.company_id != actor.company_id:
+            raise ValidationError({"department": "Ce département n'appartient pas à votre entreprise."})
+        if department is not None and target is not None and department.company_id != target.company_id:
+            raise ValidationError({"department": "Ce département n'appartient pas à l'entreprise du collaborateur."})
         if manager is None and department is not None:
             chain = [department.id] + ancestor_ids(department)
             heads = dict(Department.objects.filter(pk__in=chain).values_list("id", "manager_id"))

@@ -425,6 +425,32 @@ class PsychologicalSafetyResponseViewSet(viewsets.ModelViewSet):
         team = user.department if scope == PsychologicalSafetyResponse.Scope.TEAM else None
         serializer.save(respondent=user, company=user.company, team=team)
 
+    @staticmethod
+    def _safe_consolidation(root, scope_ids, scope_rs, subtree, children, minimum):
+        """Vrai si publier le PSI consolidé de `root` ne permet d'isoler, par
+        différence avec un autre score publié, aucun groupe de 1 à `minimum`-1
+        répondants."""
+        from collections import Counter
+
+        per_dept = Counter(r.team_id for r in scope_rs)
+
+        def residual(ids):
+            # Réponses des départements de `ids` qui ne sont pas publiés seuls.
+            return sum(n for d, n in per_dept.items() if d in ids and n < minimum)
+
+        def ok(n):
+            return n == 0 or n >= minimum
+
+        if not ok(residual(scope_ids)):
+            return False
+        # Différence avec chaque sous-périmètre consolidé publié : ce qui reste
+        # hors de lui doit lui aussi rester sous la protection du seuil.
+        for child in [d for d in scope_ids if d != root and children.get(d)]:
+            inner = subtree(child)
+            if sum(per_dept[d] for d in inner) >= minimum and not ok(residual(scope_ids - inner)):
+                return False
+        return True
+
     @action(detail=False, methods=["get"], url_path="results")
     def results(self, request):
         """Indice par département et par dimension pour une campagne ; chaque
@@ -497,8 +523,16 @@ class PsychologicalSafetyResponseViewSet(viewsets.ModelViewSet):
             # département qui porte des services.
             scope_ids = subtree(dept.id)
             if len(scope_ids) > 1:
-                consolidated = summarise([r for r in all_team_rs if r.team_id in scope_ids], sum(1 for d in active if d in scope_ids))
+                scope_rs = [r for r in all_team_rs if r.team_id in scope_ids]
+                consolidated = summarise(scope_rs, sum(1 for d in active if d in scope_ids))
                 consolidated["departments"] = len(scope_ids)
+                # Anonymat : par soustraction des scores publiés (services
+                # publiés, périmètres imbriqués), on ne doit jamais pouvoir isoler
+                # moins de `min_respondents` personnes. Sinon le consolidé est
+                # retenu, comme un département sous le seuil.
+                if consolidated["published"] and not self._safe_consolidation(dept.id, scope_ids, scope_rs, subtree, children, min_respondents):
+                    consolidated = {k: v for k, v in consolidated.items() if k not in ("dimensions", "global")}
+                    consolidated["published"] = False
                 summary["consolidated"] = consolidated
             # Profondeur dans l'organigramme (0 = direction).
             level, cursor, guard = 0, dept.parent_id, set()
