@@ -991,7 +991,7 @@ def build_global_report(company, campaign, prepared_for, data=None):
             continue
         got = sum(received[u.id] for u in members)
         rows.append([
-            ("&nbsp;&nbsp;&nbsp;&nbsp;› " if level else "<b>") + escape(dept) + ("" if level else "</b>"),
+            ("&nbsp;&nbsp;&nbsp;&nbsp;" * level + "› " if level else "<b>") + escape(dept) + ("" if level else "</b>"),
             len(members),
             fmt_pct(pct(sum(1 for u in members if received[u.id] >= 1), len(members))),
             fmt_pct(pct(sum(1 for u in members if received[u.id] >= 3), len(members))),
@@ -1195,16 +1195,26 @@ def build_global_report(company, campaign, prepared_for, data=None):
 
 
 def _team_rows(company, people):
-    """Équipes dans l'ordre de l'organigramme : chaque direction, puis ses services."""
+    """Équipes dans l'ordre de l'organigramme : chaque direction, puis ses services et sous-services."""
     depts = list(Department.objects.filter(company=company).select_related("parent"))
     members = {}
     for u in people:
         members.setdefault(u.department_id, []).append(u)
     rows = []
-    for direction in sorted([d for d in depts if d.parent_id is None], key=lambda d: d.name.casefold()):
-        rows.append((direction.name, 0, members.get(direction.id, [])))
-        for service in sorted([d for d in depts if d.parent_id == direction.id], key=lambda d: d.name.casefold()):
-            rows.append((service.name, 1, members.get(service.id, [])))
+    children = {}
+    for d in depts:
+        children.setdefault(d.parent_id, []).append(d)
+
+    def walk(parent_id, level, seen):
+        # Parcours en profondeur : chaque département, puis ceux qui en dépendent, à tous les niveaux.
+        for d in sorted(children.get(parent_id, []), key=lambda d: d.name.casefold()):
+            if d.id in seen:
+                continue
+            seen.add(d.id)
+            rows.append((d.name, level, members.get(d.id, [])))
+            walk(d.id, level + 1, seen)
+
+    walk(None, 0, set())
     if members.get(None):
         rows.append(("Sans équipe", 0, members[None]))
     return rows

@@ -333,7 +333,7 @@
     "createError": "Erreur de création.",
     "deleteError": "Suppression impossible.",
     "parent": "Rattaché à une direction",
-    "parentHelper": "Laisser vide pour créer une direction ; choisir une direction pour créer un service.",
+    "parentHelper": "Laisser vide pour créer une direction ; choisir une direction ou un service pour créer un service (ou sous-service) à l’intérieur.",
     "noParent": "Aucune — c'est une direction",
     "serviceHead": "Chef de service",
     "partOf": "Service de {{name}}",

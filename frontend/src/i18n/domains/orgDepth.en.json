@@ -1,0 +1,12 @@
+{
+  "teams": {
+    "directManager": "Direct manager",
+    "directManagerHelper": "Defaults to the head of the unit; a higher-level head or a colleague in the unit can be chosen."
+  },
+  "psiDepth": {
+    "consolidated": "Consolidated division",
+    "consolidatedHint": "Whole scope: the division and its {{count}} unit(s), at any depth",
+    "own": "Division only",
+    "global": "Organisation-wide PSI"
+  }
+}

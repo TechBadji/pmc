@@ -222,3 +222,43 @@ class CompanyBulkAccountTests(TestCase):
         self.client.force_authenticate(self.ceo)
         self.assertEqual(self.client.post(self.url("reset-passwords"), {}, format="json").status_code, 403)
         self.assertEqual(self.client.post(self.url("set-users-active"), {"is_active": False}, format="json").status_code, 403)
+
+
+class DepartmentDepthTests(TestCase):
+    """Organigramme à profondeur libre : un directeur ajoute un collaborateur
+    sous n'importe quel niveau de sa direction, rattaché par défaut au chef du
+    service ; une boucle dans l'organigramme est refusée."""
+
+    def setUp(self):
+        self.company = Company.objects.create(name="Depth Co", slug="depth-co")
+        mk = lambda login, role, **kw: User.objects.create_user(
+            email=f"{login.lower()}@depth.co", password="x", role=role, company=self.company, generated_login=login, **kw
+        )
+        self.ceo = mk("DCEO", User.Role.COMPANY_ADMIN)
+        self.director = mk("DDIR", User.Role.MANAGER)
+        self.head = mk("DHEAD", User.Role.MANAGER)
+        self.direction = Department.objects.create(company=self.company, code="DIR", name="Direction", manager=self.director)
+        self.service = Department.objects.create(company=self.company, code="SRV", name="Service", parent=self.direction, manager=self.head)
+        self.sub = Department.objects.create(company=self.company, code="SUB", name="Sous-service", parent=self.service)
+        self.client = APIClient()
+
+    def test_sub_service_under_a_service_is_accepted(self):
+        self.client.force_authenticate(self.ceo)
+        r = self.client.post("/api/departments/", {"name": "Cellule", "code": "CEL", "parent": self.sub.id}, format="json", HTTP_HOST="localhost")
+        self.assertEqual(r.status_code, 201, r.data)
+
+    def test_cycle_is_refused(self):
+        self.client.force_authenticate(self.ceo)
+        r = self.client.patch(f"/api/departments/{self.direction.id}/", {"parent": self.sub.id}, format="json", HTTP_HOST="localhost")
+        self.assertEqual(r.status_code, 400)
+
+    def test_director_adds_member_deep_down_reporting_to_service_head(self):
+        self.client.force_authenticate(self.director)
+        r = self.client.post("/api/users/", {
+            "email": "new@depth.co", "password": "longpassword", "first_name": "N", "last_name": "M",
+            "role": "MEMBER", "department": self.sub.id,
+        }, format="json", HTTP_HOST="localhost")
+        self.assertEqual(r.status_code, 201, r.data)
+        created = User.objects.get(email="new@depth.co")
+        self.assertEqual(created.department_id, self.sub.id)
+        self.assertEqual(created.manager_id, self.head.id)

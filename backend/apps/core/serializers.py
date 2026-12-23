@@ -282,11 +282,10 @@ class DepartmentSerializer(serializers.ModelSerializer):
         return value.strip().upper()
 
     def validate(self, attrs):
-        """Garde-fous de la hiérarchie : la direction de rattachement doit
-        appartenir à la même entreprise, ne pas être le département lui-même,
-        et être une direction — la profondeur s'arrête à un niveau de services.
-        Un département qui porte déjà des services ne peut pas, à l'inverse,
-        devenir lui-même un service."""
+        """Garde-fous de la hiérarchie : le département de rattachement doit
+        appartenir à la même entreprise et ne pas créer de boucle (un département
+        ne peut dépendre ni de lui-même ni de l'un de ceux qui dépendent de lui).
+        La profondeur n'est pas limitée : service, sous-service, etc."""
         request_user = self.context["request"].user
         scope_company = getattr(self.instance, "company_id", None) or self.initial_data.get("company") or getattr(request_user, "company_id", None)
         if scope_company is not None:
@@ -309,20 +308,18 @@ class DepartmentSerializer(serializers.ModelSerializer):
         if company_id is None:
             company_id = getattr(self.context["request"].user, "company_id", None)
         if company_id is not None and parent.company_id != int(company_id):
-            raise serializers.ValidationError({"parent": "La direction de rattachement choisie n'appartient pas à cette entreprise."})
+            raise serializers.ValidationError({"parent": "Le département de rattachement choisi n'appartient pas à cette entreprise."})
         if self.instance is not None:
             if parent.id == self.instance.id:
                 raise serializers.ValidationError(
                     {"parent": "Un département ne peut pas dépendre de lui-même."}
                 )
-            if self.instance.services.exists():
+            from apps.core.scoping import descendant_ids
+
+            if parent.id in descendant_ids([self.instance.id], self.instance.company_id):
                 raise serializers.ValidationError(
-                    {"parent": "Ce département porte déjà des services : il ne peut pas en devenir un."}
+                    {"parent": f"« {parent.name} » dépend déjà de « {self.instance.name} » : le rattacher en dessous créerait une boucle. Choisissez un département situé au-dessus ou à côté."}
                 )
-        if parent.parent_id is not None:
-            raise serializers.ValidationError(
-                {"parent": "Un service ne peut pas contenir de sous-service."}
-            )
         return attrs
 
 

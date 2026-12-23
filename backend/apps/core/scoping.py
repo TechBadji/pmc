@@ -1,8 +1,10 @@
 """Portée hiérarchique d'un encadrant.
 
-Une direction est composée de services (`Department.parent`). Un directeur
-encadre donc les membres de sa direction **et** ceux de ses services, tandis
-qu'un chef de service n'encadre que le sien. Toutes les vues qui bornaient leur
+Une direction est composée de services (`Department.parent`), qui peuvent
+eux-mêmes contenir des sous-services, sans limite de profondeur. Un encadrant
+couvre son département **et** tout ce qui en dépend, à tous les niveaux : le
+directeur toute sa direction, un chef de service son service et ses
+sous-services. Toutes les vues qui bornaient leur
 requête à `department__manager=user` doivent passer par ici : dupliquer la
 règle, c'est prendre le risque qu'un module l'applique et pas un autre — au
 mieux un directeur qui ne voit plus la moitié de sa direction, au pire une
@@ -11,30 +13,54 @@ fuite de portée.
 from apps.core.models import Department
 
 
+def descendant_ids(root_ids, company_id=None) -> list[int]:
+    """Départements `root_ids` et tous ceux qui en dépendent, à toute profondeur.
+    Une requête par niveau ; un ensemble « déjà vu » coupe toute boucle que des
+    données anciennes contiendraient."""
+    seen, frontier = set(), [i for i in root_ids if i is not None]
+    order = []
+    while frontier:
+        fresh = [i for i in frontier if i not in seen]
+        seen.update(fresh)
+        order.extend(fresh)
+        if not fresh:
+            break
+        qs = Department.objects.filter(parent_id__in=fresh)
+        if company_id is not None:
+            qs = qs.filter(company_id=company_id)
+        frontier = list(qs.values_list("id", flat=True))
+    return order
+
+
+def ancestor_ids(department) -> list[int]:
+    """Départements au-dessus de `department`, du parent direct à la direction."""
+    out, seen = [], set()
+    parent_id = department.parent_id
+    while parent_id and parent_id not in seen:
+        seen.add(parent_id)
+        out.append(parent_id)
+        parent_id = Department.objects.filter(pk=parent_id).values_list("parent_id", flat=True).first()
+    return out
+
+
 def managed_department_ids(user) -> list[int]:
-    """Départements encadrés par `user` : ceux dont il est le manager, plus les
-    services qui en dépendent. Une seule requête, la profondeur étant limitée à
-    un niveau par construction."""
+    """Départements encadrés par `user` : ceux dont il est le manager, plus tout
+    ce qui en dépend, à toute profondeur."""
     own = list(Department.objects.filter(manager=user).values_list("id", flat=True))
     if not own:
         return []
-    services = list(
-        Department.objects.filter(parent_id__in=own).values_list("id", flat=True)
-    )
-    return own + services
+    return descendant_ids(own, getattr(user, "company_id", None))
 
 
 def manages_department(user, department) -> bool:
     """Vrai si `user` encadre ce département — directement, ou parce qu'il
-    dirige la direction dont ce service dépend."""
+    encadre l'un des départements dont il dépend, à n'importe quel niveau."""
     if department is None:
         return False
     if department.manager_id == user.id:
         return True
-    parent_id = department.parent_id
-    if parent_id is None:
-        return False
-    return Department.objects.filter(pk=parent_id, manager=user).exists()
+    above = ancestor_ids(department)
+    return bool(above) and Department.objects.filter(pk__in=above, manager=user).exists()
 
 
 def manages_user(actor, target) -> bool:
@@ -90,5 +116,4 @@ def readable_department_ids(request, rubrics=None) -> list[int]:
     peer = _peer_direction(request, rubrics)
     if peer is None:
         return managed_department_ids(request.user)
-    services = list(Department.objects.filter(parent_id=peer.id).values_list("id", flat=True))
-    return [peer.id] + services
+    return descendant_ids([peer.id], peer.company_id)

@@ -1,3 +1,4 @@
+import { departmentTree, managedIds } from "@/utils/departments";
 import AddOutlinedIcon from "@mui/icons-material/AddOutlined";
 import BlockOutlinedIcon from "@mui/icons-material/BlockOutlined";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
@@ -59,6 +60,7 @@ export default function TeamsPage() {
   const [evaluations, setEvaluations] = useState<Evaluation[]>([]);
   const [deptDialog, setDeptDialog] = useState(false);
   const [memberDialog, setMemberDialog] = useState<Department | null>(null);
+  const [memberManager, setMemberManager] = useState<number | "">("");
   const [deptName, setDeptName] = useState("");
   const [deptCode, setDeptCode] = useState("");
   // Rattachement : vide = nouvelle direction, renseigné = service de cette direction.
@@ -107,9 +109,9 @@ export default function TeamsPage() {
   // TAP/TPR/TOPR de l'équipe du manager (rubrique "Mon équipe") — dernière
   // évaluation connue de chaque membre, même définition que côté CEO.
   /** Services de la direction que dirige le manager connecté. */
-  const managerServices = departments.filter(
-    (d) => d.parent !== null && departments.some((p) => p.id === d.parent && p.manager === user?.id)
-  );
+  // Tout ce qui dépend des départements qu'il dirige, à toute profondeur (sans ces derniers).
+  const managedScope = managedIds(departments, user?.id);
+  const managerServices = departments.filter((d) => managedScope.has(d.id) && d.manager !== user?.id);
 
   const teamKpis = useMemo(() => {
     if (user?.role !== "MANAGER") return null;
@@ -141,7 +143,6 @@ export default function TeamsPage() {
       [/[\s,;]/.test(deptCode), t("validation.departments.codeInvalidChars"), "code"],
       [code !== "" && !!sameCode, t("validation.departments.codeDuplicate", { code, owner: sameCode?.name }), "code"],
       [deptParent !== "" && !parent, t("validation.departments.parentMissing"), "parent"],
-      [!!parent && parent.parent !== null, t("validation.departments.parentIsService"), "parent"],
     ]);
     if (!ok) return;
     setSaving(true);
@@ -174,6 +175,22 @@ export default function TeamsPage() {
     memberIssues.clear();
     setSaveError(null);
     setMemberDialog(dept);
+    setMemberManager(defaultManagerFor(dept));
+  }
+
+  /** Chefs de la chaîne : celui du service, puis ceux des niveaux au-dessus. */
+  function headsAbove(dept: Department): { id: number; name: string; dept: string }[] {
+    const out: { id: number; name: string; dept: string }[] = [];
+    const seen = new Set<number>();
+    for (let d: Department | undefined = dept; d && !seen.has(d.id); d = d.parent !== null ? departments.find((x) => x.id === d!.parent) : undefined) {
+      seen.add(d.id);
+      if (d.manager !== null && !out.some((o) => o.id === d!.manager)) out.push({ id: d.manager, name: d.manager_name ?? "—", dept: d.name });
+    }
+    return out;
+  }
+
+  function defaultManagerFor(dept: Department): number | "" {
+    return headsAbove(dept)[0]?.id ?? "";
   }
 
   async function handleCreateMember() {
@@ -195,7 +212,8 @@ export default function TeamsPage() {
     try {
       await apiClient.post(
         "/users/",
-        { ...memberForm, email, role: "MEMBER", department: memberDialog.id, manager: user?.id },
+        // Responsable direct : le chef du service choisi par défaut (le serveur applique la même règle s'il est laissé vide).
+        { ...memberForm, email, role: "MEMBER", department: memberDialog.id, manager: memberManager === "" ? null : memberManager },
         { silent: true }
       );
       setMemberDialog(null);
@@ -217,18 +235,12 @@ export default function TeamsPage() {
   );
   const blockableCount = bulkScope.filter((m) => m.is_active).length;
   const unblockableCount = bulkScope.length - blockableCount;
-  const directions = useMemo(() => departments.filter((d) => d.parent === null), [departments]);
-  /** Directions dans l'ordre, chacune immédiatement suivie de ses services :
-   * la hiérarchie se lit dans la liste elle-même, sans imbriquer un accordéon
-   * dans un autre — un service reste une équipe à part entière. */
-  const orderedDepartments = useMemo(() => {
-    const services = departments.filter((d) => d.parent !== null);
-    const orphans = services.filter((s) => !directions.some((d) => d.id === s.parent));
-    return [
-      ...directions.flatMap((d) => [d, ...services.filter((s) => s.parent === d.id)]),
-      ...orphans,
-    ];
-  }, [departments, directions]);
+  /** Organigramme dans l'ordre : chaque département immédiatement suivi de ceux
+   * qui en dépendent, à toute profondeur, décalés d'un cran par niveau — la
+   * hiérarchie se lit dans la liste elle-même, sans imbriquer d'accordéons. */
+  const tree = useMemo(() => departmentTree(departments), [departments]);
+  const levelOf = useMemo(() => new Map(tree.map((x) => [x.dept.id, x.level])), [tree]);
+  const orderedDepartments = useMemo(() => tree.map((x) => x.dept), [tree]);
   // Comptes de l'entreprise détachés de toute équipe (le CEO lui-même n'a pas
   // de département : on ne garde que les rôles affectables à une équipe).
   const unassignedMembers = useMemo(
@@ -408,7 +420,8 @@ export default function TeamsPage() {
             sx={{
               border: "1px solid",
               borderColor: "divider",
-              ...(dept.parent !== null && { ml: { xs: 0, sm: 4 }, borderLeft: "3px solid", borderLeftColor: "primary.main" }),
+              ...(dept.parent !== null && { // `!important` : la pile parente remet à zéro les marges de ses enfants.
+              ml: { xs: "0 !important", sm: `${32 * Math.min(levelOf.get(dept.id) ?? 1, 6)}px !important` }, borderLeft: "3px solid", borderLeftColor: "primary.main" }),
             }}
           >
             <AccordionSummary expandIcon={<ExpandMoreIcon />}>
@@ -568,7 +581,8 @@ export default function TeamsPage() {
                   ))}
                 </TableBody>
               </Table>
-              {user?.role === "MANAGER" && dept.manager === user.id && (
+              {/* Le directeur ajoute un collaborateur dans sa direction ou dans n'importe quel service qui en dépend. */}
+              {((user?.role === "MANAGER" && managedScope.has(dept.id)) || user?.role === "COMPANY_ADMIN") && (
                 <Button
                   size="small"
                   startIcon={<AddOutlinedIcon />}
@@ -726,9 +740,9 @@ export default function TeamsPage() {
               fullWidth
             >
               <MenuItem value="">{t("departments.noParent")}</MenuItem>
-              {directions.map((d) => (
-                <MenuItem key={d.id} value={d.id}>
-                  {d.name}
+              {tree.map(({ dept: d, level }) => (
+                <MenuItem key={d.id} value={d.id} sx={{ pl: 2 + 2 * level }}>
+                  {level > 0 ? `${"— ".repeat(level)}${d.name}` : d.name}
                 </MenuItem>
               ))}
             </TextField>
@@ -805,6 +819,29 @@ export default function TeamsPage() {
               helperText={memberIssues.messageFor("password")}
               fullWidth
             />
+            {memberDialog && (
+              <TextField
+                select
+                label={t("teams.directManager")}
+                value={memberManager}
+                onChange={(e) => setMemberManager(e.target.value === "" ? "" : Number(e.target.value))}
+                helperText={t("teams.directManagerHelper")}
+                fullWidth
+              >
+                {headsAbove(memberDialog).map((h) => (
+                  <MenuItem key={h.id} value={h.id}>
+                    {h.name} — {h.dept}
+                  </MenuItem>
+                ))}
+                {members
+                  .filter((m) => m.department === memberDialog.id && m.is_active && !headsAbove(memberDialog).some((h) => h.id === m.id))
+                  .map((m) => (
+                    <MenuItem key={m.id} value={m.id}>
+                      {m.full_name || m.email}{m.position ? ` — ${m.position}` : ""}
+                    </MenuItem>
+                  ))}
+              </TextField>
+            )}
             <ValidationSummary issues={memberIssues.issues} onClose={memberIssues.clear} />
             <InlineApiError info={saveError} onClose={() => setSaveError(null)} />
           </Stack>

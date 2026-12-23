@@ -128,7 +128,9 @@ class People:
     def department_ids(self):
         if self.team is None:
             return None
-        return [self.team.id] + list(Department.objects.filter(parent_id=self.team.id).values_list("id", flat=True))
+        from apps.core.scoping import descendant_ids
+
+        return descendant_ids([self.team.id], self.team.company_id)
 
     def users(self):
         qs = User.objects.filter(company=self.company).exclude(role=User.Role.SUPER_ADMIN)

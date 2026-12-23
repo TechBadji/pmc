@@ -291,11 +291,11 @@ class Department(models.Model):
         blank=True,
         related_name="managed_departments",
     )
-    # Une direction est composée de services : le service est un département à
-    # part entière (son chef en est le manager, ses membres y sont rattachés),
-    # relié à sa direction par ce champ. Nul pour une direction. La profondeur
-    # s'arrête volontairement à un niveau — un service ne peut pas contenir de
-    # sous-service — pour interdire les cycles et les portées imprévisibles.
+    # Une direction est composée de services, eux-mêmes éventuellement de
+    # sous-services, sans limite de profondeur : chaque niveau est un
+    # département à part entière (son chef en est le manager, ses membres y sont
+    # rattachés), relié au niveau du dessus par ce champ. Nul pour une
+    # direction. Les boucles sont refusées à l'enregistrement.
     parent = models.ForeignKey(
         "self",
         verbose_name="Direction de rattachement",
@@ -303,7 +303,7 @@ class Department(models.Model):
         null=True,
         blank=True,
         related_name="services",
-        help_text="Renseigné pour un service : la direction dont il dépend. Vide pour une direction.",
+        help_text="Renseigné pour un service ou sous-service : le département dont il dépend. Vide pour une direction.",
     )
     created_at = models.DateTimeField(auto_now_add=True)
 

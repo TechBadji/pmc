@@ -1237,8 +1237,8 @@ export default function TalentsDashboardPage() {
           >
             <MenuItem value="">{t("talents.allDepartments")}</MenuItem>
             {departments.map((d) => (
-              <MenuItem key={d.name} value={d.name} sx={d.isService ? { pl: 3.5, fontSize: 13 } : undefined}>
-                {d.isService ? `— ${d.name}` : d.name}
+              <MenuItem key={d.name} value={d.name} sx={d.isService ? { pl: 2 + 1.5 * d.level, fontSize: 13 } : undefined}>
+                {d.isService ? `${"— ".repeat(d.level)}${d.name}` : d.name}
               </MenuItem>
             ))}
           </TextField>

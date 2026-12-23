@@ -1183,8 +1183,8 @@ export default function ID3AMatrixPage() {
           >
             <MenuItem value="">{t("id3aMatrix.allDepartments")}</MenuItem>
             {departmentOptions.map((d) => (
-              <MenuItem key={d.name} value={d.name} sx={d.isService ? { pl: 3.5, fontSize: 13 } : undefined}>
-                {d.isService ? `— ${d.name}` : d.name}
+              <MenuItem key={d.name} value={d.name} sx={d.isService ? { pl: 2 + 1.5 * d.level, fontSize: 13 } : undefined}>
+                {d.isService ? `${"— ".repeat(d.level)}${d.name}` : d.name}
               </MenuItem>
             ))}
           </TextField>

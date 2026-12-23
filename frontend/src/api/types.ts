@@ -578,7 +578,9 @@ export interface PsiSummary {
 }
 
 export interface PsiResults {
-  teams: (PsiSummary & { team: number; team_name: string })[];
+  /** `level` : profondeur dans l'organigramme (0 = direction) ; `consolidated` :
+   * PSI de tout le périmètre, présent pour un département qui porte des services. */
+  teams: (PsiSummary & { team: number; team_name: string; parent?: number | null; level?: number; consolidated?: PsiSummary & { departments: number } })[];
   company?: PsiSummary;
   /** Avis donnés sur l'organisation elle-même (portée ORGANISATION). */
   organisation?: PsiSummary;

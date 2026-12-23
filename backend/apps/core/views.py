@@ -715,12 +715,14 @@ class CompanyViewSet(viewsets.ModelViewSet):
                 if service is None:
                     errors.append({"row": row_number, "error": f"Service inconnu: {service_code}"})
                     continue
-                if service.parent_id != target_department.id:
+                from apps.core.scoping import descendant_ids
+
+                if service.id not in descendant_ids([target_department.id], target_department.company_id):
                     errors.append(
                         {
                             "row": row_number,
                             "error": (
-                                f"Le service {service_code} ne dépend pas de la direction {dept_code}."
+                                f"Le service {service_code} ne dépend pas de la direction {dept_code} (à aucun niveau)."
                             ),
                         }
                     )
@@ -1007,13 +1009,16 @@ class UserViewSet(CompanyScopedQuerySetMixin, viewsets.ModelViewSet):
         requested_role = serializer.validated_data.get("role")
         if requested_role not in self._assignable_roles(actor):
             raise PermissionDenied("Vous ne pouvez pas attribuer ce rôle.")
+        department = serializer.validated_data.get("department")
         if actor.role == User.Role.MANAGER:
-            department = serializer.validated_data.get("department")
-            if not department or department.manager_id != actor.id:
+            # Un encadrant crée un collaborateur dans son département ou dans
+            # n'importe quel service ou sous-service qui en dépend.
+            if not department or department.id not in managed_department_ids(actor):
                 raise PermissionDenied(
-                    "Un manager ne peut créer des membres que dans son propre département."
+                    "Vous ne pouvez créer un collaborateur que dans votre direction ou dans l'un des services qui en dépendent, à tout niveau."
                 )
-        new_user = serializer.save(company=actor.company)
+        manager = self._checked_manager(actor, serializer.validated_data.get("manager"), department)
+        new_user = serializer.save(company=actor.company, manager=manager)
         log_event(
             actor,
             "user.created",
@@ -1036,11 +1041,19 @@ class UserViewSet(CompanyScopedQuerySetMixin, viewsets.ModelViewSet):
         # aussi la porte à un déplacement vers n'importe quel département.
         if actor.role == User.Role.MANAGER and "department" in serializer.validated_data:
             new_department = serializer.validated_data["department"]
-            if new_department is not None and new_department.manager_id != actor.id:
+            if new_department is not None and new_department.id not in managed_department_ids(actor):
                 raise PermissionDenied(
-                    "Un manager ne peut affecter un membre qu'à son propre département."
+                    "Vous ne pouvez affecter un collaborateur qu'à votre direction ou à l'un des services qui en dépendent."
                 )
-        updated = serializer.save()
+        extra = {}
+        if "department" in serializer.validated_data or "manager" in serializer.validated_data:
+            department = serializer.validated_data.get("department", target.department)
+            # Changer d'affectation sans préciser de responsable : il passe sous le chef de son nouveau service.
+            wanted = serializer.validated_data.get("manager") if "manager" in serializer.validated_data else (
+                None if "department" in serializer.validated_data and department != target.department else target.manager
+            )
+            extra["manager"] = self._checked_manager(actor, wanted, department, target=target)
+        updated = serializer.save(**extra)
         if updated.role != previous_role:
             log_event(
                 actor,
@@ -1060,6 +1073,34 @@ class UserViewSet(CompanyScopedQuerySetMixin, viewsets.ModelViewSet):
             f"a supprimé le compte {full_name}.",
             company=company,
         )
+
+    @staticmethod
+    def _checked_manager(actor, manager, department, target=None):
+        """Responsable direct d'un collaborateur. Sans choix explicite, c'est le
+        chef du service où il est affecté — ou, si ce service n'a pas de chef,
+        celui du premier niveau au-dessus qui en a un. Un choix explicite doit
+        être une personne de l'entreprise, différente du collaborateur, et pour
+        un encadrant, quelqu'un de son périmètre (ou lui-même)."""
+        from apps.core.models import Department
+        from apps.core.scoping import ancestor_ids
+
+        if manager is None and department is not None:
+            chain = [department.id] + ancestor_ids(department)
+            heads = dict(Department.objects.filter(pk__in=chain).values_list("id", "manager_id"))
+            for dept_id in chain:
+                head_id = heads.get(dept_id)
+                if head_id and (target is None or head_id != target.id):
+                    return User.objects.get(pk=head_id)
+            return None
+        if manager is None:
+            return None
+        if manager.company_id != actor.company_id and actor.role != User.Role.SUPER_ADMIN:
+            raise ValidationError({"manager": "Le responsable choisi n'appartient pas à votre entreprise."})
+        if target is not None and manager.id == target.id:
+            raise ValidationError({"manager": "Un collaborateur ne peut pas être son propre responsable."})
+        if actor.role == User.Role.MANAGER and manager.id != actor.id and manager.department_id not in managed_department_ids(actor):
+            raise ValidationError({"manager": "Choisissez comme responsable vous-même ou une personne de votre périmètre."})
+        return manager
 
     @staticmethod
     def _can_manage(actor, target):

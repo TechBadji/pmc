@@ -333,7 +333,7 @@
     "createError": "Error while creating.",
     "deleteError": "Unable to delete.",
     "parent": "Reports to a division",
-    "parentHelper": "Leave empty to create a division; pick one to create a service inside it.",
+    "parentHelper": "Leave empty to create a division; pick a division or a unit to create a unit (or sub-unit) inside it.",
     "noParent": "None — this is a division",
     "serviceHead": "Service head",
     "partOf": "Service of {{name}}",

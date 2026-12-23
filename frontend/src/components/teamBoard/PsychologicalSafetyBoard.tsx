@@ -141,7 +141,13 @@ export default function PsychologicalSafetyBoard({
   // Comparaison des directions (« Tous les directeurs ») : leurs radars se
   // superposent dès que deux directions au moins sont publiées. Sinon, à
   // l'échelle de l'entreprise, c'est la lecture d'ensemble qui s'affiche.
-  const allTeams = orgView && byDirection ? data?.teams ?? [] : [];
+  // Une direction s'y lit par son PSI consolidé (services et sous-services
+  // compris, au choix de « PSI de direction = tout son périmètre ») ; les
+  // services eux-mêmes restent détaillés dans le tableau en dessous.
+  const allTeams = orgView && byDirection
+    ? (data?.teams ?? []).filter((team) => (team.level ?? 0) === 0).map((team) => (team.consolidated ? { ...team, ...team.consolidated } : team))
+    : [];
+  const hierarchy = orgView && byDirection ? psiHierarchy(data?.teams ?? []) : [];
   const stacked = allTeams.filter((team) => team.published && team.dimensions).length > 1;
   const organisation = orgView && !stacked;
   const sorted = summary?.dimensions ? [...summary.dimensions].sort((a, b) => b.score - a.score) : [];
@@ -324,6 +330,49 @@ export default function PsychologicalSafetyBoard({
             </Paper>
           </Stack>
           )}
+          {hierarchy.length > 0 && (
+            <Paper elevation={0} sx={{ p: 2, border: "1px solid", borderColor: "divider", overflowX: "auto" }}>
+              <Table size="small">
+                <TableHead>
+                  <TableRow>
+                    <TableCell sx={{ fontWeight: 800 }}>{t("common.department")}</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 800 }}>{t("reports.respondents")}</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 800 }}>{t("psiDepth.own")}</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 800 }}>{t("psiDepth.consolidated")}</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {hierarchy.map((team) => {
+                    const level = team.level ?? 0;
+                    const scope = team.consolidated;
+                    const show = (s?: PsiSummary) => (!s ? "—" : s.published && s.global != null ? fmt(s.global) : t("rubricsBoard.noData"));
+                    return (
+                      <TableRow key={team.team}>
+                        <TableCell sx={{ pl: 2 + 2.5 * Math.min(level, 6), fontWeight: level === 0 ? 700 : 400 }}>
+                          {level > 0 ? "› " : ""}{team.team_name}
+                        </TableCell>
+                        <TableCell align="right">{scope ? `${scope.respondents}/${scope.headcount}` : `${team.respondents}/${team.headcount}`}</TableCell>
+                        <TableCell align="right">{show(team)}</TableCell>
+                        <TableCell align="right" sx={{ fontWeight: 800 }}>
+                          {scope ? <span title={t("psiDepth.consolidatedHint", { count: scope.departments - 1 })}>{show(scope)}</span> : "—"}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                  {data?.company && (
+                    <TableRow sx={{ bgcolor: "action.hover" }}>
+                      <TableCell sx={{ fontWeight: 800 }}>{t("psiDepth.global")}</TableCell>
+                      <TableCell align="right" sx={{ fontWeight: 800 }}>{data.company.respondents}/{data.company.headcount}</TableCell>
+                      <TableCell />
+                      <TableCell align="right" sx={{ fontWeight: 800 }}>
+                        {data.company.published && data.company.global != null ? fmt(data.company.global) : t("rubricsBoard.noData")}
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </Paper>
+          )}
           {/* La fiche de synthèse (version 2) porte déjà sa phrase « À retenir ». */}
           {sorted.length > 1 && !scorecard && (
             <Alert severity="info">
@@ -339,4 +388,23 @@ export default function PsychologicalSafetyBoard({
       )}
     </Stack>
   );
+}
+
+/** Départements dans l'ordre de l'organigramme : chaque direction suivie de ce qui en dépend. */
+function psiHierarchy(teams: PsiResults["teams"]): PsiResults["teams"] {
+  const ids = new Set(teams.map((x) => x.team));
+  const out: PsiResults["teams"] = [];
+  const seen = new Set<number>();
+  const walk = (parent: number | null) =>
+    teams
+      .filter((x) => (x.parent != null && ids.has(x.parent) ? x.parent : null) === parent)
+      .sort((a, b) => a.team_name.localeCompare(b.team_name))
+      .forEach((x) => {
+        if (seen.has(x.team)) return;
+        seen.add(x.team);
+        out.push(x);
+        walk(x.team);
+      });
+  walk(null);
+  return out;
 }

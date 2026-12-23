@@ -1,0 +1,12 @@
+{
+  "teams": {
+    "directManager": "Responsable direct",
+    "directManagerHelper": "Par défaut le chef du service ; un chef de niveau supérieur ou un collègue du service peut être choisi."
+  },
+  "psiDepth": {
+    "consolidated": "Direction consolidée",
+    "consolidatedHint": "Tout le périmètre : la direction et ses {{count}} service(s), à toute profondeur",
+    "own": "Direction seule",
+    "global": "PSI global de l'organisation"
+  }
+}

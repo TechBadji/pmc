@@ -427,7 +427,9 @@ class PsychologicalSafetyResponseViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=["get"], url_path="results")
     def results(self, request):
-        """Indice par direction et par dimension pour une campagne. Le CEO voit
+        """Indice par département et par dimension pour une campagne ; chaque
+        département qui porte des services reçoit aussi `consolidated`, le PSI de
+        tout son périmètre (services et sous-services compris). Le CEO voit
         toutes les directions, un encadrant les siennes ; une direction n'est
         publiée qu'à partir du seuil de répondants de l'entreprise, pour que
         personne ne puisse être reconnu derrière une moyenne. Le CEO reçoit en
@@ -461,14 +463,50 @@ class PsychologicalSafetyResponseViewSet(viewsets.ModelViewSet):
                 out["global"] = round(sum(x["score"] for x in dims) / len(dims), 2)
             return out
 
+        # Arborescence de l'entreprise : un département peut porter des services,
+        # eux-mêmes des sous-services, sans limite de profondeur.
+        tree = list(Department.objects.filter(company_id=user.company_id).values_list("id", "parent_id"))
+        children = {}
+        for dept_id, parent_id in tree:
+            children.setdefault(parent_id, []).append(dept_id)
+
+        def subtree(root):
+            seen, stack = set(), [root]
+            while stack:
+                d = stack.pop()
+                if d in seen:
+                    continue
+                seen.add(d)
+                stack.extend(children.get(d, []))
+            return seen
+
+        all_team_rs = list(PsychologicalSafetyResponse.objects.filter(
+            company_id=user.company_id, campaign=campaign, scope=PsychologicalSafetyResponse.Scope.TEAM
+        ))
+        active = list(User.objects.filter(company_id=user.company_id, is_active=True).values_list("department_id", flat=True))
+        parents = dict(tree)
+
         teams, everything = [], []
         for dept in departments.order_by("name"):
-            rs = list(PsychologicalSafetyResponse.objects.filter(
-                team=dept, campaign=campaign, scope=PsychologicalSafetyResponse.Scope.TEAM
-            ))
+            rs = [r for r in all_team_rs if r.team_id == dept.id]
             everything += rs
-            summary = summarise(rs, User.objects.filter(department=dept, is_active=True).count())
-            summary.update({"team": dept.id, "team_name": dept.name})
+            summary = summarise(rs, sum(1 for d in active if d == dept.id))
+            summary.update({"team": dept.id, "team_name": dept.name, "parent": dept.parent_id})
+            # PSI consolidé : le département et tout ce qui en dépend, à tous les
+            # niveaux. C'est le PSI « de direction » ; il n'existe que pour un
+            # département qui porte des services.
+            scope_ids = subtree(dept.id)
+            if len(scope_ids) > 1:
+                consolidated = summarise([r for r in all_team_rs if r.team_id in scope_ids], sum(1 for d in active if d in scope_ids))
+                consolidated["departments"] = len(scope_ids)
+                summary["consolidated"] = consolidated
+            # Profondeur dans l'organigramme (0 = direction).
+            level, cursor, guard = 0, dept.parent_id, set()
+            while cursor and cursor not in guard:
+                guard.add(cursor)
+                level += 1
+                cursor = parents.get(cursor)
+            summary["level"] = level
             teams.append(summary)
         payload = {"teams": teams}
         if user.role in (user.Role.COMPANY_ADMIN, user.Role.SUPER_ADMIN) and not team:
