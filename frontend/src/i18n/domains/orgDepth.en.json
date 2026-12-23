@@ -23,7 +23,7 @@
       "reassignTo": "New unit or division",
       "reassignConfirm": "Reassign",
       "noHead": "This department has no head: the manager will be the next level up.",
-      "reassigned": "{{name}} now belongs to “{{team}}”, reporting to {{manager}}."
+      "reassigned": "{{name}} now belongs to “{{team}}”, reporting to {{manager}}. Outside your division, their sessions are closed and their new manager must reset their password."
     }
   },
   "psiDepth": {

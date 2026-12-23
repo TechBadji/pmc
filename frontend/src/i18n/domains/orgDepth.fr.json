@@ -23,7 +23,7 @@
       "reassignTo": "Nouveau service ou direction",
       "reassignConfirm": "Réaffecter",
       "noHead": "Ce département n'a pas de chef : le responsable sera celui du niveau au-dessus.",
-      "reassigned": "{{name}} est réaffecté(e) à « {{team}} », sous la responsabilité de {{manager}}."
+      "reassigned": "{{name}} est réaffecté(e) à « {{team}} », sous la responsabilité de {{manager}}. Hors de votre direction, ses sessions sont fermées et son nouveau responsable devra réinitialiser son mot de passe."
     }
   },
   "psiDepth": {

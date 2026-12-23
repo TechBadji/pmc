@@ -412,3 +412,15 @@ class ReassignTests(DepartmentDepthTests):
         r = self.client.get("/api/departments/reassign-targets/", HTTP_HOST="localhost")
         self.assertEqual(r.status_code, 200)
         self.assertIn(self.other.id, [d["id"] for d in r.data])
+
+    def test_director_cannot_keep_himself_as_manager_outside_scope(self):
+        r = self.client.patch(f"/api/users/{self.member.id}/", {"department": self.other.id, "manager": self.director.id}, format="json", HTTP_HOST="localhost")
+        self.assertEqual(r.status_code, 400)
+
+    def test_transfer_outside_scope_replaces_the_password(self):
+        self.member.set_password("knownpass")
+        self.member.save()
+        self.client.patch(f"/api/users/{self.member.id}/", {"department": self.other.id}, format="json", HTTP_HOST="localhost")
+        self.member.refresh_from_db()
+        self.assertFalse(self.member.check_password("knownpass"))
+        self.assertTrue(self.member.must_change_password)

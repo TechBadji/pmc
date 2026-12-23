@@ -1064,6 +1064,21 @@ class UserViewSet(CompanyScopedQuerySetMixin, viewsets.ModelViewSet):
             )
             extra["manager"] = self._checked_manager(actor, wanted, department, target=target)
         updated = serializer.save(**extra)
+        # Transfert par un directeur hors de son périmètre : il ne doit garder
+        # aucun accès au compte (mot de passe qu'il connaîtrait, session ouverte).
+        # Mot de passe aléatoire inconnu de tous ; le nouveau responsable le réinitialise.
+        if (
+            actor.role == User.Role.MANAGER
+            and updated.department_id
+            and updated.department_id != (moved_from.id if moved_from else None)
+            and updated.department_id not in managed_department_ids(actor)
+        ):
+            import secrets
+
+            updated.set_password(secrets.token_urlsafe(24))
+            updated.must_change_password = True
+            updated.save(update_fields=["password", "must_change_password"])
+            revoke_sessions([updated])
         if "department" in serializer.validated_data and updated.department_id != (moved_from.id if moved_from else None) and updated.department_id:
             log_event(
                 actor,
@@ -1128,7 +1143,10 @@ class UserViewSet(CompanyScopedQuerySetMixin, viewsets.ModelViewSet):
             raise ValidationError({"manager": "Le responsable choisi n'appartient pas à votre entreprise."})
         if target is not None and manager.id == target.id:
             raise ValidationError({"manager": "Un collaborateur ne peut pas être son propre responsable."})
-        if actor.role == User.Role.MANAGER and manager.id != actor.id and manager.department_id not in managed_department_ids(actor):
+        scope = managed_department_ids(actor) if actor.role == User.Role.MANAGER else set()
+        outside = actor.role == User.Role.MANAGER and department is not None and department.id not in scope
+        if outside or (actor.role == User.Role.MANAGER and manager.id != actor.id and manager.department_id not in scope):
+            # Destination hors de son périmètre : ni lui ni son équipe comme responsable.
             # Hors de son périmètre, seul le chef du service d'arrivée (ou d'un
             # niveau au-dessus) ou un collègue de ce service peut être choisi.
             from apps.core.models import Department as _D
