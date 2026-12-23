@@ -292,3 +292,28 @@ class PsiConsolidationAnonymityTests(TestCase):
         self.assertTrue(row["published"])
         self.assertFalse(row["consolidated"]["published"])
         self.assertNotIn("global", row["consolidated"])
+
+    def test_consolidated_withheld_when_two_sibling_scopes_isolate_a_small_group(self):
+        from apps.evaluations.models import EvaluationCampaign
+        from apps.teams.models import PsychologicalSafetyResponse
+
+        company = Company.objects.create(name="Psi Co2", slug="psi-co2")
+        ceo = User.objects.create_user(email="ceo@psi2.co", password="x", role=User.Role.COMPANY_ADMIN, company=company, generated_login="PSI2CEO")
+        direction = Department.objects.create(company=company, code="DIR", name="Direction")
+        a = Department.objects.create(company=company, code="SA", name="A", parent=direction)
+        a1 = Department.objects.create(company=company, code="SA1", name="A1", parent=a)
+        b = Department.objects.create(company=company, code="SB", name="B", parent=direction)
+        b1 = Department.objects.create(company=company, code="SB1", name="B1", parent=b)
+        campaign = EvaluationCampaign.objects.create(company=company, name="C", start_date="2026-01-01", end_date="2026-12-31")
+        # A et B : 1 réponse chacun + 1 dans leur sous-service (consolidés à 2, publiés) ;
+        # direction : 1 seule réponse, isolable en retirant A et B ensemble.
+        for i, dept in enumerate([a, a1, b, b1, direction]):
+            u = User.objects.create_user(email=f"q{i}@psi2.co", password="x", role=User.Role.MEMBER, company=company, department=dept, generated_login=f"PSI2{i}")
+            PsychologicalSafetyResponse.objects.create(
+                company=company, campaign=campaign, team=dept, respondent=u, scope=PsychologicalSafetyResponse.Scope.TEAM, scores=[3] * 15
+            )
+        client = APIClient()
+        client.force_authenticate(ceo)
+        r = client.get("/api/psychological-safety-responses/results/", {"campaign": campaign.id}, HTTP_HOST="localhost")
+        row = next(t for t in r.data["teams"] if t["team"] == direction.id)
+        self.assertFalse(row["consolidated"]["published"])

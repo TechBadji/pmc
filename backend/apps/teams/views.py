@@ -445,9 +445,23 @@ class PsychologicalSafetyResponseViewSet(viewsets.ModelViewSet):
             return False
         # Différence avec chaque sous-périmètre consolidé publié : ce qui reste
         # hors de lui doit lui aussi rester sous la protection du seuil.
-        for child in [d for d in scope_ids if d != root and children.get(d)]:
+        # Un sous-périmètre est considéré publié dès qu'il atteint le seuil
+        # (hypothèse prudente). On contrôle chacun seul, puis leur réunion :
+        # soustraire ensemble des services voisins ne doit rien isoler non plus.
+        published = []
+        for child in [d for d in scope_ids if d != root]:
             inner = subtree(child)
-            if sum(per_dept[d] for d in inner) >= minimum and not ok(residual(scope_ids - inner)):
+            if sum(per_dept[d] for d in inner) >= minimum:
+                published.append(inner)
+                if not ok(residual(scope_ids - inner)):
+                    return False
+        union = set().union(*published) if published else set()
+        if not ok(residual(scope_ids - union)):
+            return False
+        # Et chaque réunion « tous sauf un » : on peut aussi ne retirer qu'une partie d'entre eux.
+        for skip in published:
+            rest = set().union(*[x for x in published if x is not skip]) if len(published) > 1 else set()
+            if not ok(residual(scope_ids - rest)):
                 return False
         return True
 
