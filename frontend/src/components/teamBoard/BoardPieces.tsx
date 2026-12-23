@@ -1,6 +1,6 @@
 import AddOutlinedIcon from "@mui/icons-material/AddOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
-import { Box, Button, IconButton, InputBase, MenuItem, Paper, Stack, TextField, Typography } from "@mui/material";
+import { Avatar, Box, Button, IconButton, InputBase, MenuItem, Paper, Portal, Stack, TextField, Typography } from "@mui/material";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TeamRelationship, UserRecord } from "@/api/types";
@@ -225,7 +225,9 @@ export function TeamSpiderGraph({
   showLegend?: boolean;
 }) {
   const { t } = useTranslation();
-  const [hover, setHover] = useState<{ rel: TeamRelationship; x: number; y: number; w: number; h: number } | null>(null);
+  const [hover, setHover] = useState<{ rel: TeamRelationship; x: number; y: number; w: number; h: number; cx: number; cy: number } | null>(null);
+  // Personne survolée : sa photo grossit et une bulle donne son nom, sa fonction et ses liens.
+  const [hoverMember, setHoverMember] = useState<{ id: number; cx: number; cy: number } | null>(null);
   if (members.length === 0) {
     return (
       <Typography variant="body2" color="text.secondary" sx={{ p: 2, textAlign: "center" }}>
@@ -291,18 +293,26 @@ export function TeamSpiderGraph({
                 style={{ cursor: "pointer" }}
                 onMouseMove={(e) => {
                   const box = e.currentTarget.ownerSVGElement?.parentElement?.getBoundingClientRect();
-                  if (box) setHover({ rel, x: e.clientX - box.left, y: e.clientY - box.top, w: box.width, h: box.height });
+                  if (box) setHover({ rel, x: e.clientX - box.left, y: e.clientY - box.top, w: box.width, h: box.height, cx: e.clientX, cy: e.clientY });
                 }}
                 onMouseLeave={() => setHover(null)}
               />
             </g>
           );
         })}
-        {members.map((m) => {
+        {/* La personne survolée se dessine en dernier, pour passer au-dessus de ses voisins. */}
+        {[...members].sort((a, b) => (a.id === hoverMember?.id ? 1 : 0) - (b.id === hoverMember?.id ? 1 : 0)).map((m) => {
           const p = positions.get(m.id)!;
           const name = m.full_name || m.email;
+          const zoomed = hoverMember?.id === m.id;
           return (
-            <g key={m.id}>
+            <g
+              key={m.id}
+              style={{ cursor: "pointer", transformOrigin: `${p.x}px ${p.y}px`, transformBox: "view-box", transform: zoomed ? "scale(1.9)" : "scale(1)", transition: "transform 180ms cubic-bezier(0.2, 0, 0, 1)" }}
+              onMouseEnter={(e) => setHoverMember({ id: m.id, cx: e.clientX, cy: e.clientY })}
+              onMouseMove={(e) => setHoverMember({ id: m.id, cx: e.clientX, cy: e.clientY })}
+              onMouseLeave={() => setHoverMember(null)}
+            >
               <circle cx={p.x} cy={p.y} r={22} fill="#e9edf4" stroke="#8a95a3" strokeWidth={2} />
               {m.avatar && (
                 <>
@@ -340,20 +350,23 @@ export function TeamSpiderGraph({
         const q = hover.rel.quality;
         // Le cadre s'ouvre du côté où il y a de la place : à gauche du curseur
         // dans la moitié droite de la toile, au-dessus dans la moitié basse.
-        const left = hover.x > hover.w / 2;
-        const above = hover.y > hover.h / 2;
+        // Bulle posée par rapport à la fenêtre et rendue hors de la toile : une
+        // carte étroite (tableau de bord) ne la coupe plus.
+        const left = hover.cx > window.innerWidth / 2;
+        const above = hover.cy > window.innerHeight / 2;
         return (
+          <Portal>
           <Paper
-            elevation={6}
+            elevation={8}
             sx={{
-              position: "absolute",
-              zIndex: 5,
+              position: "fixed",
+              zIndex: 1500,
               pointerEvents: "none",
-              width: 250,
+              width: 260,
               p: 1.25,
               borderLeft: `4px solid ${RELATION_COLORS[q]}`,
-              ...(left ? { right: hover.w - hover.x + 14 } : { left: hover.x + 14 }),
-              ...(above ? { bottom: hover.h - hover.y + 10 } : { top: hover.y + 10 }),
+              ...(left ? { right: window.innerWidth - hover.cx + 14 } : { left: hover.cx + 14 }),
+              ...(above ? { bottom: window.innerHeight - hover.cy + 10 } : { top: hover.cy + 10 }),
             }}
           >
             <Typography variant="body2" fontWeight={700}>
@@ -366,6 +379,47 @@ export function TeamSpiderGraph({
               {t(`teamBoard.relationHint.${q}`, { a: (a.full_name || a.email).split(" ")[0], b: (b.full_name || b.email).split(" ")[0] })}
             </Typography>
           </Paper>
+          </Portal>
+        );
+      })()}
+      {hoverMember && !hover && (() => {
+        const m = members.find((x) => x.id === hoverMember.id);
+        if (!m) return null;
+        const mine = relationships.filter((r) => r.from_user === m.id || r.to_user === m.id);
+        const left = hoverMember.cx > window.innerWidth / 2;
+        const above = hoverMember.cy > window.innerHeight / 2;
+        return (
+          <Portal>
+            <Paper
+              elevation={8}
+              sx={{
+                position: "fixed", zIndex: 1500, pointerEvents: "none", width: 240, p: 1.25,
+                ...(left ? { right: window.innerWidth - hoverMember.cx + 44 } : { left: hoverMember.cx + 44 }),
+                ...(above ? { bottom: window.innerHeight - hoverMember.cy + 30 } : { top: hoverMember.cy + 30 }),
+              }}
+            >
+              <Stack direction="row" spacing={1.25} alignItems="center">
+                <Avatar src={m.avatar ?? undefined} sx={{ width: 56, height: 56 }}>{(m.full_name || m.email).charAt(0)}</Avatar>
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography variant="body2" fontWeight={700}>{m.full_name || m.email}</Typography>
+                  {m.position && <Typography variant="caption" color="text.secondary" display="block">{m.position}</Typography>}
+                </Box>
+              </Stack>
+              {mine.length > 0 && (
+                <Stack spacing={0.25} sx={{ mt: 1 }}>
+                  {(Object.keys(RELATION_COLORS) as TeamRelationship["quality"][]).map((q) => {
+                    const n = mine.filter((r) => r.quality === q).length;
+                    return n ? (
+                      <Stack key={q} direction="row" spacing={0.75} alignItems="center">
+                        <Box sx={{ width: 14, height: 3, bgcolor: RELATION_COLORS[q], borderRadius: 2 }} />
+                        <Typography variant="caption">{t(`cohesion.relationQuality.${q}`)} : {n}</Typography>
+                      </Stack>
+                    ) : null;
+                  })}
+                </Stack>
+              )}
+            </Paper>
+          </Portal>
         );
       })()}
       </Box>

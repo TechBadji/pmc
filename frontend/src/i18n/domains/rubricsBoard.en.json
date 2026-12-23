@@ -36,8 +36,15 @@
       "survive": "Survive",
       "hint": "Effectiveness: average performance (Altitude). Efficiency: average skill level (HSI and SSI)."
     },
-    "cohesion": { "title": "Team Cohesion Index", "global": "Cohesion index", "byDirection": "By department" },
-    "relationship": { "title": "Relationship Dynamic", "empty": "No relationship rated in the leadership team." },
+    "cohesion": {
+      "title": "Team Cohesion Index",
+      "global": "Cohesion index",
+      "byDirection": "By department"
+    },
+    "relationship": {
+      "title": "Relationship Dynamic",
+      "empty": "No relationship rated in the leadership team."
+    },
     "psi": {
       "title": "Psychological Safety",
       "global": "Global PSI",
@@ -45,7 +52,11 @@
       "participation": "Participation",
       "respondents": "{{n}} respondent(s) out of {{total}}",
       "vs": "vs {{campaign}}",
-      "reading": { "solid": "Solid", "improvable": "Improvable", "fragile": "Fragile" }
+      "reading": {
+        "solid": "Solid",
+        "improvable": "Improvable",
+        "fragile": "Fragile"
+      }
     },
     "enps": {
       "title": "eNPS",
@@ -54,10 +65,35 @@
       "detractors": "Detractors",
       "distribution": "Score distribution",
       "summary": "{{n}} respondent(s) out of {{total}} · average {{avg}} / 10",
-      "reading": { "excellent": "Excellent", "good": "Good", "fragile": "Fragile", "critical": "Critical" }
+      "reading": {
+        "excellent": "Excellent",
+        "good": "Good",
+        "fragile": "Fragile",
+        "critical": "Critical"
+      }
     },
-    "id3a": { "title": "ID-3A", "aptitudes": "Aptitudes (hard skills)", "attitudes": "Attitudes (soft skills)" },
-    "tpd": { "title": "ID-TPD", "performance": "Performance / objectives", "progression": "± vs previous period" },
-    "ninebox": { "title": "ID-9 Box Matrix", "performance": "Performance", "progression": "Progression" }
+    "id3a": {
+      "title": "ID-3A",
+      "aptitudes": "Aptitudes (hard skills)",
+      "attitudes": "Attitudes (soft skills)"
+    },
+    "tpd": {
+      "title": "ID-TPD",
+      "performance": "Performance / objectives",
+      "progression": "± vs previous period"
+    },
+    "ninebox": {
+      "title": "ID-9 Box Matrix",
+      "performance": "Performance",
+      "progression": "Progression"
+    },
+    "layout": {
+      "move": "Drag to move",
+      "expand": "Expand",
+      "shrink": "Shrink",
+      "close": "Close",
+      "closedTiles": "Closed tiles:",
+      "reset": "Default layout"
+    }
   }
 }

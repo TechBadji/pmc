@@ -52,7 +52,11 @@
       "participation": "Participation",
       "respondents": "{{n}} répondant(s) sur {{total}}",
       "vs": "vs {{campaign}}",
-      "reading": { "solid": "Solide", "improvable": "Perfectible", "fragile": "Fragile" }
+      "reading": {
+        "solid": "Solide",
+        "improvable": "Perfectible",
+        "fragile": "Fragile"
+      }
     },
     "enps": {
       "title": "eNPS",
@@ -61,10 +65,35 @@
       "detractors": "Détracteurs",
       "distribution": "Répartition des notes",
       "summary": "{{n}} répondant(s) sur {{total}} · note moyenne {{avg}} / 10",
-      "reading": { "excellent": "Excellent", "good": "Bon", "fragile": "Fragile", "critical": "Critique" }
+      "reading": {
+        "excellent": "Excellent",
+        "good": "Bon",
+        "fragile": "Fragile",
+        "critical": "Critique"
+      }
     },
-    "id3a": { "title": "ID-3A", "aptitudes": "Aptitudes (hard skills)", "attitudes": "Attitudes (soft skills)" },
-    "tpd": { "title": "ID-TPD", "performance": "Performance / objectifs", "progression": "± vs période précédente" },
-    "ninebox": { "title": "ID-9 Box Matrix", "performance": "Performance", "progression": "Progression" }
+    "id3a": {
+      "title": "ID-3A",
+      "aptitudes": "Aptitudes (hard skills)",
+      "attitudes": "Attitudes (soft skills)"
+    },
+    "tpd": {
+      "title": "ID-TPD",
+      "performance": "Performance / objectifs",
+      "progression": "± vs période précédente"
+    },
+    "ninebox": {
+      "title": "ID-9 Box Matrix",
+      "performance": "Performance",
+      "progression": "Progression"
+    },
+    "layout": {
+      "move": "Glisser pour déplacer",
+      "expand": "Agrandir",
+      "shrink": "Réduire",
+      "close": "Fermer",
+      "closedTiles": "Rubriques fermées :",
+      "reset": "Disposition d'origine"
+    }
   }
 }
