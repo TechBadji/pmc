@@ -1065,8 +1065,16 @@ class UserViewSet(CompanyScopedQuerySetMixin, viewsets.ModelViewSet):
     def perform_destroy(self, instance):
         if not self._can_manage(self.request.user, instance):
             raise PermissionDenied("Vous ne pouvez pas supprimer ce compte.")
+        from django.db.models.deletion import ProtectedError
+
         full_name, company = instance.get_full_name(), instance.company
-        instance.delete()
+        try:
+            instance.delete()
+        except ProtectedError:
+            raise ValidationError({"detail": (
+                f"Le compte de {full_name or instance.email} ne peut pas être supprimé : des données "
+                "protégées y sont rattachées. Bloquez plutôt le compte ou retirez-le de l'équipe."
+            )})
         log_event(
             self.request.user,
             "user.deleted",

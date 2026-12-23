@@ -5,6 +5,7 @@ import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import LockResetOutlinedIcon from "@mui/icons-material/LockResetOutlined";
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import PersonRemoveOutlinedIcon from "@mui/icons-material/PersonRemoveOutlined";
 import {
   Accordion,
@@ -61,6 +62,11 @@ export default function TeamsPage() {
   const [deptDialog, setDeptDialog] = useState(false);
   const [memberDialog, setMemberDialog] = useState<Department | null>(null);
   const [memberManager, setMemberManager] = useState<number | "">("");
+  const [memberToDelete, setMemberToDelete] = useState<UserRecord | null>(null);
+  const [deleteError, setDeleteError] = useState<ApiErrorInfo | null>(null);
+  const [memberPhoto, setMemberPhoto] = useState<File | null>(null);
+  const photoPreview = useMemo(() => (memberPhoto ? URL.createObjectURL(memberPhoto) : null), [memberPhoto]);
+  useEffect(() => () => { if (photoPreview) URL.revokeObjectURL(photoPreview); }, [photoPreview]);
   const [deptName, setDeptName] = useState("");
   const [deptCode, setDeptCode] = useState("");
   // Rattachement : vide = nouvelle direction, renseigné = service de cette direction.
@@ -176,6 +182,7 @@ export default function TeamsPage() {
     setSaveError(null);
     setMemberDialog(dept);
     setMemberManager(defaultManagerFor(dept));
+    setMemberPhoto(null);
   }
 
   /** Chefs de la chaîne : celui du service, puis ceux des niveaux au-dessus. */
@@ -210,12 +217,14 @@ export default function TeamsPage() {
     setSaving(true);
     setSaveError(null);
     try {
-      await apiClient.post(
-        "/users/",
-        // Responsable direct : le chef du service choisi par défaut (le serveur applique la même règle s'il est laissé vide).
-        { ...memberForm, email, role: "MEMBER", department: memberDialog.id, manager: memberManager === "" ? null : memberManager },
-        { silent: true }
-      );
+      // Envoi en formulaire multipart : il porte la vignette avec les autres champs.
+      const body = new FormData();
+      Object.entries({ ...memberForm, email, role: "MEMBER", department: String(memberDialog.id) }).forEach(([k, v]) => body.append(k, v));
+      // Responsable direct : sans choix, le serveur prend le chef du service.
+      if (memberManager !== "") body.append("manager", String(memberManager));
+      if (memberPhoto) body.append("avatar", memberPhoto);
+      await apiClient.post("/users/", body, { silent: true });
+      setMemberPhoto(null);
       setMemberDialog(null);
       setMemberForm({ email: "", password: "", first_name: "", last_name: "", position: "" });
       load();
@@ -252,7 +261,8 @@ export default function TeamsPage() {
   function canManage(dept: Department, member: UserRecord) {
     if (!user || member.id === user.id) return false;
     if (user.role === "COMPANY_ADMIN") return member.role === "MANAGER" || member.role === "MEMBER";
-    if (user.role === "MANAGER") return member.role === "MEMBER" && dept.manager === user.id;
+    // Un directeur gère les collaborateurs de sa direction et de tous les services qui en dépendent.
+    if (user.role === "MANAGER") return member.role === "MEMBER" && managedScope.has(dept.id);
     return false;
   }
 
@@ -275,6 +285,20 @@ export default function TeamsPage() {
     setMemberToRemove(null);
     setActionMessage(t("teams.removedMessage", { name: member.full_name || member.email }));
     load();
+  }
+
+  /** Suppression définitive du compte, après confirmation. */
+  async function handleDeleteMember() {
+    if (!memberToDelete) return;
+    const name = memberToDelete.full_name || memberToDelete.email;
+    try {
+      await apiClient.delete(`/users/${memberToDelete.id}/`, { silent: true });
+      setMemberToDelete(null);
+      setActionMessage(t("teams.deletedMessage", { name }));
+      load();
+    } catch (err) {
+      setDeleteError(describeApiError(err));
+    }
   }
 
   async function handleAssignToTeam(member: UserRecord, dept: Department) {
@@ -559,6 +583,20 @@ export default function TeamsPage() {
                                 <PersonRemoveOutlinedIcon fontSize="small" />
                               </IconButton>
                             </Tooltip>
+                            <Tooltip title={t("teams.deleteMember")}>
+                              <IconButton
+                                size="small"
+                                color="error"
+                                aria-label={t("teams.deleteMember")}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setDeleteError(null);
+                                  setMemberToDelete(m);
+                                }}
+                              >
+                                <DeleteOutlineIcon fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
                             <Tooltip title={m.is_active ? t("teams.block") : t("teams.unblock")}>
                               <IconButton
                                 size="small"
@@ -680,6 +718,21 @@ export default function TeamsPage() {
         </DialogActions>
       </Dialog>
 
+      <Dialog open={memberToDelete !== null} onClose={() => setMemberToDelete(null)} fullWidth maxWidth="xs">
+        <DialogTitle>{t("teams.deleteMember")}</DialogTitle>
+        <DialogContent>
+          <Stack spacing={2}>
+            <Typography>{t("teams.deleteConfirm", { name: memberToDelete?.full_name || memberToDelete?.email })}</Typography>
+            <Alert severity="warning">{t("teams.deleteWarning")}</Alert>
+            <InlineApiError info={deleteError} onClose={() => setDeleteError(null)} />
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setMemberToDelete(null)}>{t("common.cancel")}</Button>
+          <Button color="error" variant="contained" onClick={handleDeleteMember}>{t("teams.deleteMember")}</Button>
+        </DialogActions>
+      </Dialog>
+
       <Dialog open={memberToRemove !== null} onClose={() => setMemberToRemove(null)} fullWidth maxWidth="xs">
         <DialogTitle>{t("teams.removeConfirmTitle")}</DialogTitle>
         <DialogContent>
@@ -764,6 +817,39 @@ export default function TeamsPage() {
         </DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
+            {/* Vignette : photo affichée partout où apparaît le collaborateur. */}
+            <Stack direction="row" spacing={2} alignItems="center">
+              <Avatar src={photoPreview ?? undefined} sx={{ width: 64, height: 64 }} />
+              <Stack spacing={0.5} alignItems="flex-start">
+                <Button component="label" size="small" variant="outlined">
+                  {t(memberPhoto ? "teams.photoChange" : "teams.photoAdd")}
+                  <input
+                    hidden
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0] ?? null;
+                      e.target.value = "";
+                      memberIssues.clear();
+                      if (file && !/^image\/(jpeg|png|webp)$/.test(file.type)) {
+                        memberIssues.check([[true, t("teams.photoType", { name: file.name }), "avatar"]]);
+                        return;
+                      }
+                      if (file && file.size > 5 * 1024 * 1024) {
+                        memberIssues.check([[true, t("teams.photoSize", { size: (file.size / 1024 / 1024).toFixed(1) }), "avatar"]]);
+                        return;
+                      }
+                      setMemberPhoto(file);
+                    }}
+                  />
+                </Button>
+                {memberPhoto ? (
+                  <Button size="small" color="inherit" onClick={() => setMemberPhoto(null)}>{t("teams.photoRemove")}</Button>
+                ) : (
+                  <Typography variant="caption" color="text.secondary">{t("teams.photoHelper")}</Typography>
+                )}
+              </Stack>
+            </Stack>
             <TextField
               label={t("common.firstName")}
               value={memberForm.first_name}

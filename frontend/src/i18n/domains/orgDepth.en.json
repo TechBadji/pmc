@@ -1,7 +1,17 @@
 {
   "teams": {
     "directManager": "Direct manager",
-    "directManagerHelper": "Defaults to the head of the unit; a higher-level head or a colleague in the unit can be chosen."
+    "directManagerHelper": "Defaults to the head of the unit; a higher-level head or a colleague in the unit can be chosen.",
+    "photoAdd": "Add a photo",
+    "photoChange": "Change photo",
+    "photoRemove": "Remove",
+    "photoHelper": "Optional thumbnail: JPEG, PNG or WebP, 5 MB max.",
+    "photoType": "“{{name}}” is not a JPEG, PNG or WebP image.",
+    "photoSize": "The photo is {{size}} MB: choose an image of 5 MB or less.",
+    "deleteMember": "Delete team member",
+    "deleteConfirm": "Permanently delete {{name}}'s account?",
+    "deleteWarning": "Their evaluations and answers are deleted with the account, with no way back. To keep the history, remove them from the team or block the account instead.",
+    "deletedMessage": "{{name}}'s account has been deleted."
   },
   "psiDepth": {
     "consolidated": "Consolidated division",

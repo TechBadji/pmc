@@ -398,8 +398,19 @@ class UserCreateSerializer(serializers.ModelSerializer):
         model = User
         fields = [
             "id", "email", "password", "first_name", "last_name",
-            "role", "position", "department", "manager",
+            "role", "position", "department", "manager", "avatar",
         ]
+        extra_kwargs = {"avatar": {"required": False, "allow_null": True, "error_messages": {
+            "invalid_image": "Le fichier choisi n'est pas une image lisible (JPEG, PNG ou WebP).",
+        }}}
+
+    def validate_avatar(self, image):
+        """Vignette du collaborateur : image de 5 Mo au plus."""
+        if image and image.size > 5 * 1024 * 1024:
+            raise serializers.ValidationError(
+                f"La photo pèse {image.size / 1024 / 1024:.1f} Mo : choisissez une image de 5 Mo au plus."
+            )
+        return image
 
     def create(self, validated_data):
         password = validated_data.pop("password")

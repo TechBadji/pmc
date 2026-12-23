@@ -342,3 +342,43 @@ class PsiConsolidationAnonymityTests(TestCase):
         rows = {t["team"]: t for t in r.data["teams"]}
         for dept in (root, a, a2):
             self.assertFalse(rows[dept.id]["consolidated"]["published"], dept.name)
+
+
+class MemberPhotoTests(DepartmentDepthTests):
+    def test_director_adds_member_with_a_photo(self):
+        import io
+        from PIL import Image
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        buf = io.BytesIO()
+        Image.new("RGB", (20, 20), "red").save(buf, "PNG")
+        self.client.force_authenticate(self.director)
+        r = self.client.post("/api/users/", {
+            "email": "pic@depth.co", "password": "longpassword", "first_name": "P", "last_name": "Q",
+            "role": "MEMBER", "department": self.sub.id,
+            "avatar": SimpleUploadedFile("p.png", buf.getvalue(), content_type="image/png"),
+        }, format="multipart", HTTP_HOST="localhost")
+        self.assertEqual(r.status_code, 201, r.data)
+        self.assertTrue(User.objects.get(email="pic@depth.co").avatar)
+
+    def test_non_image_is_refused(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        self.client.force_authenticate(self.director)
+        r = self.client.post("/api/users/", {
+            "email": "bad@depth.co", "password": "longpassword", "first_name": "P", "last_name": "Q",
+            "role": "MEMBER", "department": self.sub.id,
+            "avatar": SimpleUploadedFile("p.png", b"not an image", content_type="image/png"),
+        }, format="multipart", HTTP_HOST="localhost")
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("avatar", r.data)
+
+    def test_director_deletes_member_deep_in_his_scope_but_not_outside(self):
+        inside = User.objects.create_user(email="in@depth.co", password="x", role=User.Role.MEMBER, company=self.company, department=self.sub, generated_login="DIN")
+        other = Department.objects.create(company=self.company, code="OTH", name="Autre")
+        outside = User.objects.create_user(email="out@depth.co", password="x", role=User.Role.MEMBER, company=self.company, department=other, generated_login="DOUT")
+        self.client.force_authenticate(self.director)
+        self.assertEqual(self.client.delete(f"/api/users/{inside.id}/", HTTP_HOST="localhost").status_code, 204)
+        self.assertFalse(User.objects.filter(id=inside.id).exists())
+        self.assertIn(self.client.delete(f"/api/users/{outside.id}/", HTTP_HOST="localhost").status_code, (403, 404))
+        self.assertTrue(User.objects.filter(id=outside.id).exists())
