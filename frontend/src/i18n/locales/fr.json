@@ -936,7 +936,7 @@
     "pair": "Binôme",
     "relationQuality": "Nature de la relation",
     "toQualify": "À qualifier",
-    "matrixProgress": "{{done}} / {{total}} binômes qualifiés dans l'équipe",
+    "matrixProgress": "{{done}} / {{total}} avis donnés dans l'équipe (chacun sur chacun)",
     "relationHint": {
       "EXCELLENT": "{{a}} et {{b}} s'appuient l'un sur l'autre : confiance, entraide et collaboration fluide.",
       "CORRECT": "{{a}} et {{b}} travaillent ensemble sans difficulté particulière, sans lien marquant.",

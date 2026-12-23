@@ -936,7 +936,7 @@
     "pair": "Pair",
     "relationQuality": "Relationship type",
     "toQualify": "To qualify",
-    "matrixProgress": "{{done}} / {{total}} pairs qualified in the team",
+    "matrixProgress": "{{done}} / {{total}} ratings given in the team (everyone on everyone)",
     "relationHint": {
       "EXCELLENT": "{{a}} and {{b}} rely on each other: trust, mutual help and smooth collaboration.",
       "CORRECT": "{{a}} and {{b}} work together without particular difficulty, with no standout bond.",

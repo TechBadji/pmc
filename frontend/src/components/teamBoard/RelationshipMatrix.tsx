@@ -26,9 +26,11 @@ import { useIssues } from "@/utils/validation";
 
 const QUALITIES: TeamRelationship["quality"][] = ["EXCELLENT", "CORRECT", "DIFFICULT", "TOXIC"];
 
-/** Clé d'un binôme, indépendante du sens : la relation est réciproque. */
-function pairKey(a: number, b: number) {
-  return a < b ? `${a}-${b}` : `${b}-${a}`;
+/** Clé d'un avis orienté : ce que `from` pense de sa relation avec `to`. Les
+ * deux personnes d'un binôme peuvent la vivre différemment ; la toile colore
+ * chaque moitié du lien avec l'avis de la personne de ce côté. */
+function viewKey(from: number, to: number) {
+  return `${from}>${to}`;
 }
 
 /**
@@ -41,8 +43,9 @@ function pairKey(a: number, b: number) {
  * d'une équipe de six oblige à chercher les siens ; ici, on qualifie les cinq
  * relations d'une personne, puis on passe à la suivante.
  *
- * Un binôme reste unique : qualifié depuis l'un ou l'autre de ses membres,
- * c'est la même relation qui est mise à jour.
+ * Chaque avis est orienté : la personne choisie donne SON avis sur chacun des
+ * autres. L'avis inverse (celui de l'autre personne) se saisit en la
+ * choisissant à son tour ; il est rappelé sous le nom pour comparaison.
  */
 export default function RelationshipMatrix({
   teamId,
@@ -63,32 +66,32 @@ export default function RelationshipMatrix({
   const [focusId, setFocusId] = useState<number | "">("");
   const { issues, check, clear } = useIssues();
 
-  const byPair = useMemo(() => {
+  const byView = useMemo(() => {
     const map = new Map<string, TeamRelationship>();
-    relationships.forEach((r) => map.set(pairKey(r.from_user, r.to_user), r));
+    relationships.forEach((r) => map.set(viewKey(r.from_user, r.to_user), r));
     return map;
   }, [relationships]);
 
-  const pairs = useMemo(() => {
+  // Avis attendus : chacun sur chacun des autres.
+  const views = useMemo(() => {
     const list: { a: UserRecord; b: UserRecord; relation: TeamRelationship | undefined }[] = [];
-    for (let i = 0; i < members.length; i += 1) {
-      for (let j = i + 1; j < members.length; j += 1) {
-        list.push({ a: members[i], b: members[j], relation: byPair.get(pairKey(members[i].id, members[j].id)) });
-      }
-    }
+    members.forEach((a) => members.forEach((b) => {
+      if (a.id !== b.id) list.push({ a, b, relation: byView.get(viewKey(a.id, b.id)) });
+    }));
     return list;
-  }, [members, byPair]);
-
-  const missing = pairs.filter((p) => !p.relation);
+  }, [members, byView]);
 
   // Personne dont on qualifie les liens : le responsable d'abord, c'est par
   // lui qu'on commence naturellement une revue d'équipe.
   const manager = members.find((m) => m.role === "MANAGER") ?? members[0];
   const focus = members.find((m) => m.id === focusId) ?? manager;
   const others = members.filter((m) => m.id !== focus?.id);
+  // « Poser les manquants » ne remplit que les avis de la personne choisie : on n'invente pas l'avis des autres.
+  const missing = views.filter((v) => !v.relation && v.a.id === focus?.id);
+  const done = views.filter((v) => v.relation).length;
 
   async function setQuality(a: UserRecord, b: UserRecord, quality: TeamRelationship["quality"]) {
-    const existing = byPair.get(pairKey(a.id, b.id));
+    const existing = byView.get(viewKey(a.id, b.id));
     const memberIds = new Set(members.map((m) => m.id));
     const proceed = check([
       [a.id === b.id, t("validation.relationship.samePerson")],
@@ -121,7 +124,7 @@ export default function RelationshipMatrix({
 
   /** Remet un binôme « à qualifier » : la relation est supprimée, puis peut être redéfinie. */
   async function resetQuality(a: UserRecord, b: UserRecord) {
-    const existing = byPair.get(pairKey(a.id, b.id));
+    const existing = byView.get(viewKey(a.id, b.id));
     if (!existing) return;
     setBusy(true);
     setError(null);
@@ -138,18 +141,18 @@ export default function RelationshipMatrix({
 
   /** Pose en une fois les binômes non encore qualifiés, en « correcte ». */
   async function fillMissing() {
-    const proceed = check([[missing.some((p) => p.a.id === p.b.id), t("validation.relationship.samePerson")]]);
+    const proceed = check([[missing.some((v) => v.a.id === v.b.id), t("validation.relationship.samePerson")]]);
     if (!proceed) return;
     setBusy(true);
     setError(null);
     try {
       // En série plutôt qu'en parallèle : la contrainte d'unicité porte sur le
       // couple, deux écritures simultanées sur le même binôme se percuteraient.
-      for (const pair of missing) {
+      for (const view of missing) {
         await apiClient.post("/team-relationships/", {
           team: teamId,
-          from_user: pair.a.id,
-          to_user: pair.b.id,
+          from_user: view.a.id,
+          to_user: view.b.id,
           quality: "CORRECT",
         });
       }
@@ -197,7 +200,7 @@ export default function RelationshipMatrix({
         </Select>
 
         <Typography variant="caption" color="text.secondary">
-          {t("teamBoard.matrixProgress", { done: pairs.length - missing.length, total: pairs.length })}
+          {t("teamBoard.matrixProgress", { done, total: views.length })}
         </Typography>
 
         {missing.length > 0 && !readOnly && (
@@ -223,14 +226,15 @@ export default function RelationshipMatrix({
           <TableHead>
             <TableRow>
               <TableCell sx={{ fontWeight: 700 }}>
-                {t("teamBoard.relationWith", { name: focus?.full_name || focus?.email || "" })}
+                {t("teamBoard.relationViewOf", { name: focus?.full_name || focus?.email || "" })}
               </TableCell>
-              <TableCell sx={{ fontWeight: 700, width: 230 }}>{t("teamBoard.relationQuality")}</TableCell>
+              <TableCell sx={{ fontWeight: 700, width: 230 }}>{t("teamBoard.relationQualityOwn", { name: (focus?.full_name || focus?.email || "").split(" ")[0] })}</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
             {others.map((other) => {
-              const relation = focus ? byPair.get(pairKey(focus.id, other.id)) : undefined;
+              const relation = focus ? byView.get(viewKey(focus.id, other.id)) : undefined;
+              const back = focus ? byView.get(viewKey(other.id, focus.id)) : undefined;
               const quality: TeamRelationship["quality"] | "" = relation?.quality ?? "";
               return (
                 <TableRow key={other.id} hover>
@@ -245,6 +249,12 @@ export default function RelationshipMatrix({
                         </Typography>
                         <Typography variant="caption" color="text.secondary" noWrap>
                           {other.position}
+                        </Typography>
+                        <Typography variant="caption" noWrap sx={{ color: back && back.quality !== quality && quality ? "error.main" : "text.secondary" }}>
+                          {t("teamBoard.matrixBackView", { name: (other.full_name || other.email).split(" ")[0] })}{" "}
+                          <b style={{ color: back ? RELATION_COLORS[back.quality] : undefined }}>
+                            {back ? t(`teamBoard.quality.${back.quality}`) : t("teamBoard.asym.unrated").toLowerCase()}
+                          </b>
                         </Typography>
                       </Stack>
                     </Stack>

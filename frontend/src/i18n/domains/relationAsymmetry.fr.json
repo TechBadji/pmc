@@ -26,6 +26,9 @@
       "legendShort": "Avis divergents",
       "showAll": "Voir les {{count}} relations",
       "showLess": "Réduire la liste"
-    }
+    },
+    "matrixBackView": "Avis de {{name}} :",
+    "relationViewOf": "Ce que pense {{name}} de sa relation avec",
+    "relationQualityOwn": "Avis de {{name}}"
   }
 }

@@ -26,6 +26,9 @@
       "legendShort": "Diverging views",
       "showAll": "Show all {{count}}",
       "showLess": "Show less"
-    }
+    },
+    "matrixBackView": "{{name}}'s view:",
+    "relationViewOf": "How {{name}} sees the relationship with",
+    "relationQualityOwn": "{{name}}'s view"
   }
 }
