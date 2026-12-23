@@ -583,20 +583,6 @@ export default function TeamsPage() {
                                 <PersonRemoveOutlinedIcon fontSize="small" />
                               </IconButton>
                             </Tooltip>
-                            <Tooltip title={t("teams.deleteMember")}>
-                              <IconButton
-                                size="small"
-                                color="error"
-                                aria-label={t("teams.deleteMember")}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setDeleteError(null);
-                                  setMemberToDelete(m);
-                                }}
-                              >
-                                <DeleteOutlineIcon fontSize="small" />
-                              </IconButton>
-                            </Tooltip>
                             <Tooltip title={m.is_active ? t("teams.block") : t("teams.unblock")}>
                               <IconButton
                                 size="small"
@@ -610,6 +596,20 @@ export default function TeamsPage() {
                                 ) : (
                                   <CheckCircleOutlineIcon fontSize="small" color="success" />
                                 )}
+                              </IconButton>
+                            </Tooltip>
+                            <Tooltip title={t("teams.deleteMember")}>
+                              <IconButton
+                                size="small"
+                                color="error"
+                                aria-label={t("teams.deleteMember")}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setDeleteError(null);
+                                  setMemberToDelete(m);
+                                }}
+                              >
+                                <DeleteOutlineIcon fontSize="small" />
                               </IconButton>
                             </Tooltip>
                           </Stack>
