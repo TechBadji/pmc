@@ -61,10 +61,18 @@ class ApiMessagesTests(TestCase):
         self.assertIn("deux personnes différentes", str(response.data["to_user"]))
         self.assertEqual(TeamRelationship.objects.count(), 0)
 
-    def test_reverse_duplicate_relationship_is_refused(self):
+    def test_reverse_view_of_a_relationship_is_accepted(self):
+        # Relations asymétriques : B peut juger la relation autrement que A.
         TeamRelationship.objects.create(team=self.dept, from_user=self.a, to_user=self.b, quality="CORRECT")
         response = self.post("team-relationships", {"team": self.dept.pk, "from_user": self.b.pk, "to_user": self.a.pk, "quality": "TOXIC"})
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(TeamRelationship.objects.count(), 2)
+
+    def test_same_view_twice_is_refused(self):
+        TeamRelationship.objects.create(team=self.dept, from_user=self.a, to_user=self.b, quality="CORRECT")
+        response = self.post("team-relationships", {"team": self.dept.pk, "from_user": self.a.pk, "to_user": self.b.pk, "quality": "TOXIC"})
         self.assertEqual(response.status_code, 400)
+        self.assertEqual(TeamRelationship.objects.count(), 1)
 
     def test_cohesion_answer_in_the_future_is_refused(self):
         tomorrow = str(date.today() + timedelta(days=1))

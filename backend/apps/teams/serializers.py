@@ -125,8 +125,10 @@ class TeamRelationshipSerializer(serializers.ModelSerializer):
         if from_user and to_user and from_user.pk == to_user.pk:
             raise serializers.ValidationError({"to_user": "Choisissez deux personnes différentes : une relation lie deux collaborateurs."})
         if team and from_user and to_user and self.instance is None:
-            if TeamRelationship.objects.filter(team=team, from_user=from_user, to_user=to_user).exists() or TeamRelationship.objects.filter(team=team, from_user=to_user, to_user=from_user).exists():
-                raise serializers.ValidationError({"to_user": "La relation entre ces deux personnes existe déjà dans cette équipe : modifiez sa qualité au lieu d'en créer une seconde."})
+            # Chaque avis est orienté : l'avis de B sur A peut exister à côté de celui de A sur B
+            # (relations asymétriques). Seul le même avis, dans le même sens, ne se crée pas deux fois.
+            if TeamRelationship.objects.filter(team=team, from_user=from_user, to_user=to_user).exists():
+                raise serializers.ValidationError({"to_user": "Cette personne a déjà donné son avis sur cette relation dans cette équipe : modifiez sa qualité au lieu d'en créer un second."})
         for field_name, member in (("from_user", from_user), ("to_user", to_user)):
             if team and member and member.company_id != team.company_id:
                 raise serializers.ValidationError(
