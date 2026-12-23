@@ -451,3 +451,17 @@ class ReassignTests(DepartmentDepthTests):
     def test_director_creates_service_only_inside_his_direction(self):
         r = self.client.post("/api/departments/", {"name": "X", "code": "XX", "parent": self.other.id}, format="json", HTTP_HOST="localhost")
         self.assertEqual(r.status_code, 403)
+
+    def test_department_head_from_another_company_is_refused(self):
+        other_co = Company.objects.create(name="Other Co", slug="other-co")
+        foreign = User.objects.create_user(email="f@o.co", password="x", role=User.Role.MANAGER, company=other_co, generated_login="FOREIGN")
+        self.client.force_authenticate(self.ceo)
+        r = self.client.post("/api/departments/", {"name": "Y", "code": "YY", "manager": foreign.id}, format="json", HTTP_HOST="localhost")
+        self.assertEqual(r.status_code, 400)
+
+    def test_company_in_request_is_ignored_for_a_ceo(self):
+        other_co = Company.objects.create(name="Other Co2", slug="other-co2")
+        self.client.force_authenticate(self.ceo)
+        r = self.client.post("/api/departments/", {"name": "Z", "code": "ZZ", "company": other_co.id}, format="json", HTTP_HOST="localhost")
+        self.assertEqual(r.status_code, 201, r.data)
+        self.assertEqual(Department.objects.get(code="ZZ", name="Z").company_id, self.company.id)

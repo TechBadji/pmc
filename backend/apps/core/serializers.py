@@ -281,13 +281,23 @@ class DepartmentSerializer(serializers.ModelSerializer):
     def validate_code(self, value):
         return value.strip().upper()
 
+    def _company_id(self):
+        """Entreprise du département : la sienne en modification ; à la création,
+        celle de l'utilisateur, ou celle indiquée par le super admin seul."""
+        if self.instance is not None:
+            return self.instance.company_id
+        user = self.context["request"].user
+        if user.role == user.Role.SUPER_ADMIN and self.initial_data.get("company"):
+            return int(self.initial_data.get("company"))
+        return getattr(user, "company_id", None)
+
     def validate(self, attrs):
         """Garde-fous de la hiérarchie : le département de rattachement doit
         appartenir à la même entreprise et ne pas créer de boucle (un département
         ne peut dépendre ni de lui-même ni de l'un de ceux qui dépendent de lui).
         La profondeur n'est pas limitée : service, sous-service, etc."""
         request_user = self.context["request"].user
-        scope_company = getattr(self.instance, "company_id", None) or self.initial_data.get("company") or getattr(request_user, "company_id", None)
+        scope_company = self._company_id()
         if scope_company is not None:
             siblings = Department.objects.filter(company_id=scope_company)
             if self.instance is not None:
@@ -298,15 +308,16 @@ class DepartmentSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({"name": f"Une direction ou un service nommé « {name} » existe déjà dans votre entreprise. Choisissez un autre nom."})
             if code and siblings.filter(code=code).exists():
                 raise serializers.ValidationError({"code": f"Le code « {code} » est déjà utilisé par un autre département. Choisissez un code unique (par exemple {code}2)."})
+        manager = attrs.get("manager")
+        if manager is not None and scope_company is not None and manager.company_id != int(scope_company):
+            raise serializers.ValidationError({"manager": "Le chef choisi n'appartient pas à l'entreprise de ce département."})
         parent = attrs.get("parent", getattr(self.instance, "parent", None))
         if parent is None:
             return attrs
         # L'entreprise vient de l'objet modifié, sinon du payload — c'est le
         # Super Admin qui la fournit ainsi, n'étant lui-même rattaché à
         # aucune entreprise (son `company_id` est nul).
-        company_id = getattr(self.instance, "company_id", None) or self.initial_data.get("company")
-        if company_id is None:
-            company_id = getattr(self.context["request"].user, "company_id", None)
+        company_id = self._company_id()
         if company_id is not None and parent.company_id != int(company_id):
             raise serializers.ValidationError({"parent": "Le département de rattachement choisi n'appartient pas à cette entreprise."})
         if self.instance is not None:

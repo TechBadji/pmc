@@ -870,6 +870,9 @@ class DepartmentViewSet(CompanyScopedQuerySetMixin, viewsets.ModelViewSet):
                 parent = serializer.validated_data.get("parent")
                 if parent is None or parent.id not in managed_department_ids(user):
                     raise PermissionDenied("Vous ne pouvez créer un service qu'à l'intérieur de votre direction.")
+                head = serializer.validated_data.get("manager")
+                if head is not None and head.id != user.id and head.department_id not in managed_department_ids(user):
+                    raise PermissionDenied("Choisissez comme chef du service vous-même ou une personne de votre direction.")
             department = serializer.save(company=user.company)
         log_event(
             user,
