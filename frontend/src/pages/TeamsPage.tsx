@@ -13,6 +13,7 @@ import {
   AccordionSummary,
   Alert,
   Avatar,
+  Box,
   Button,
   Chip,
   Dialog,
@@ -425,10 +426,11 @@ export default function TeamsPage() {
         // du tableau de bord), même s'il n'est pas rattaché au département.
         const headRecord =
           user?.role === "MANAGER" && dept.manager === user.id ? members.find((m) => m.id === user.id) : undefined;
-        const teamMembers = [
+        const teamMembers = byReportingLine([
           ...(headRecord ? [headRecord] : []),
           ...members.filter((m) => m.department === dept.id && m.id !== headRecord?.id),
-        ];
+        ]);
+        const levels = new Map(teamMembers.map((m) => [m.id, m.level]));
         const services = departments.filter((d) => d.parent === dept.id);
         return (
           // Côté manager, l'API ne renvoie que son propre département :
@@ -505,7 +507,9 @@ export default function TeamsPage() {
                       }}
                     >
                       <TableCell>
-                        <Stack direction="row" spacing={1.5} alignItems="center">
+                        {/* Décalé sous son chef direct quand celui-ci est dans le même service. */}
+                        <Stack direction="row" spacing={1.5} alignItems="center" sx={{ pl: `${Math.min(levels.get(m.id) ?? 0, 6) * 28}px` }}>
+                          {(levels.get(m.id) ?? 0) > 0 && <Box component="span" sx={{ color: "text.disabled", mr: -0.5 }}>↳</Box>}
                           <Avatar src={m.avatar ?? undefined} sx={{ width: 32, height: 32, fontSize: 14, bgcolor: "primary.main" }}>
                             {(m.full_name || m.email).charAt(0).toUpperCase()}
                           </Avatar>
@@ -968,4 +972,32 @@ export default function TeamsPage() {
       />
     </Stack>
   );
+}
+
+/**
+ * Membres d'un service rangés selon la ligne hiérarchique : chacun juste sous
+ * son chef direct quand ce chef est dans la liste, avec son niveau (0 = rattaché
+ * au chef du service ou à quelqu'un d'ailleurs). Une promotion se lit ainsi
+ * dans la liste : d'anciens collègues passent sous la personne promue.
+ */
+function byReportingLine<T extends { id: number; manager: number | null; full_name: string; email: string }>(people: T[]): (T & { level: number })[] {
+  const ids = new Set(people.map((p) => p.id));
+  const children = new Map<number | null, T[]>();
+  people.forEach((p) => {
+    const key = p.manager !== null && ids.has(p.manager) && p.manager !== p.id ? p.manager : null;
+    children.set(key, [...(children.get(key) ?? []), p]);
+  });
+  const out: (T & { level: number })[] = [];
+  const seen = new Set<number>();
+  const walk = (key: number | null, level: number) => {
+    (children.get(key) ?? []).forEach((p) => {
+      if (seen.has(p.id)) return;
+      seen.add(p.id);
+      out.push({ ...p, level });
+      walk(p.id, level + 1);
+    });
+  };
+  walk(null, 0);
+  people.forEach((p) => { if (!seen.has(p.id)) out.push({ ...p, level: 0 }); });
+  return out;
 }
