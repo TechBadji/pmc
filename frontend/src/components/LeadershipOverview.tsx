@@ -218,7 +218,8 @@ export default function LeadershipOverview({
           {directors.map((d) => (
             <Stack key={d.id} alignItems="center" spacing={0} sx={{ px: 0.75, pt: 0.25 }}>
               <KeyboardArrowDownRoundedIcon fontSize="small" sx={{ color: "divider" }} />
-              {index ? (
+              {/* Personne sans rattachement : rien à dérouler, pas de panneau vide. */}
+              {index && (index.get(d.id) ?? []).length > 0 ? (
                 // Un clic déroule toute la ligne hiérarchique de la personne ; un second clic la replie.
                 <ButtonBase
                   onClick={() => setOpenId((cur) => (cur === d.id ? null : d.id))}
