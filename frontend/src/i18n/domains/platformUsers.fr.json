@@ -73,6 +73,13 @@
     "passwordOk": "Choisi par l'utilisateur",
     "block": "Bloquer ce compte",
     "unblock": "Débloquer ce compte",
-    "close": "Fermer"
+    "close": "Fermer",
+    "resetOne": "Réinitialiser le mot de passe (123456)",
+    "resetConfirm": "Remettre le mot de passe par défaut 123456 au compte {{login}} ({{name}}, {{company}}) ? La personne devra le changer à sa prochaine connexion et ses sessions ouvertes seront fermées.",
+    "resetDone": "Mot de passe réinitialisé : {{login}} ({{name}}) se connecte avec 123456 et devra le changer.",
+    "deleteOne": "Supprimer le compte",
+    "deleteConfirm": "Supprimer définitivement le compte {{login}} ({{name}}, {{company}}) ?",
+    "deleteWarning": "Ses évaluations et réponses sont supprimées avec le compte, sans retour possible. Pour garder l'historique, bloquez-le plutôt.",
+    "deleteDone": "Le compte de {{name}} a été supprimé."
   }
 }

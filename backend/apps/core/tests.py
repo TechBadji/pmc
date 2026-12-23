@@ -479,3 +479,29 @@ class ReassignTests(DepartmentDepthTests):
         self.assertEqual(r.status_code, 400)
         self.member.refresh_from_db()
         self.assertTrue(self.member.check_password("keep"))
+
+
+class PlatformUserActionsTests(TestCase):
+    def setUp(self):
+        self.company = Company.objects.create(name="Plat Co", slug="plat-co")
+        self.su = User.objects.create_user(email="su@plat.co", password="x", role=User.Role.SUPER_ADMIN, generated_login="PSU")
+        self.u = User.objects.create_user(email="u@plat.co", password="old-pass", role=User.Role.MEMBER, company=self.company, generated_login="PU")
+        self.ceo = User.objects.create_user(email="c@plat.co", password="x", role=User.Role.COMPANY_ADMIN, company=self.company, generated_login="PC")
+        self.client = APIClient()
+
+    def test_super_admin_resets_to_default_and_deletes(self):
+        self.client.force_authenticate(self.su)
+        r = self.client.post(f"/api/platform-users/{self.u.id}/reset-password/", HTTP_HOST="localhost")
+        self.assertEqual(r.status_code, 200, r.data)
+        self.u.refresh_from_db()
+        self.assertTrue(self.u.check_password("123456"))
+        self.assertTrue(self.u.must_change_password)
+        r = self.client.delete(f"/api/platform-users/{self.u.id}/", HTTP_HOST="localhost")
+        self.assertEqual(r.status_code, 204)
+        self.assertFalse(User.objects.filter(id=self.u.id).exists())
+
+    def test_others_cannot_and_super_admin_is_untouchable(self):
+        self.client.force_authenticate(self.ceo)
+        self.assertEqual(self.client.delete(f"/api/platform-users/{self.u.id}/", HTTP_HOST="localhost").status_code, 403)
+        self.client.force_authenticate(self.su)
+        self.assertEqual(self.client.delete(f"/api/platform-users/{self.su.id}/", HTTP_HOST="localhost").status_code, 404)

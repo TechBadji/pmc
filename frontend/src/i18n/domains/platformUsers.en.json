@@ -73,6 +73,13 @@
     "passwordOk": "Chosen by the user",
     "block": "Block this account",
     "unblock": "Unblock this account",
-    "close": "Close"
+    "close": "Close",
+    "resetOne": "Reset password (123456)",
+    "resetConfirm": "Reset account {{login}} ({{name}}, {{company}}) to the default password 123456? They will have to change it at next sign-in and their open sessions will be closed.",
+    "resetDone": "Password reset: {{login}} ({{name}}) signs in with 123456 and will have to change it.",
+    "deleteOne": "Delete account",
+    "deleteConfirm": "Permanently delete account {{login}} ({{name}}, {{company}})?",
+    "deleteWarning": "Their evaluations and answers are deleted with the account, with no way back. To keep the history, block it instead.",
+    "deleteDone": "{{name}}'s account has been deleted."
   }
 }

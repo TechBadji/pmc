@@ -154,3 +154,42 @@ class PlatformUserViewSet(viewsets.ViewSet):
             company=user.company,
         )
         return Response(_row(user))
+
+    @action(detail=True, methods=["post"], url_path="reset-password")
+    def reset_password(self, request, pk=None):
+        """Remet le mot de passe par défaut (123456) à un compte ; la personne
+        devra le changer à sa prochaine connexion, ses sessions sont fermées."""
+        user = self._users().filter(pk=pk).first()
+        if user is None:
+            raise NotFound("Utilisateur introuvable.")
+        user.set_password(DEFAULT_PASSWORD)
+        user.must_change_password = True
+        user.save(update_fields=["password", "must_change_password"])
+        revoke_sessions([user])
+        log_event(
+            request.user,
+            "user.password_reset",
+            f"a remis le mot de passe par défaut au compte {user.generated_login or user.email}.",
+            company=user.company,
+        )
+        return Response(_row(user))
+
+    def destroy(self, request, pk=None):
+        """Suppression définitive d'un compte (jamais un Super Admin)."""
+        from django.db.models.deletion import ProtectedError
+
+        user = self._users().filter(pk=pk).first()
+        if user is None:
+            raise NotFound("Utilisateur introuvable.")
+        label, company = user.generated_login or user.email, user.company
+        name = user.get_full_name() or label
+        try:
+            with transaction.atomic():
+                user.delete()
+        except ProtectedError:
+            raise ValidationError({"detail": (
+                f"Le compte de {name} ne peut pas être supprimé : des données protégées y sont rattachées. "
+                "Bloquez-le plutôt."
+            )})
+        log_event(request.user, "user.deleted", f"a supprimé le compte {label} ({name}).", company=company)
+        return Response(status=204)

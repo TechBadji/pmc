@@ -1,5 +1,6 @@
 import BlockOutlinedIcon from "@mui/icons-material/BlockOutlined";
 import ContentCopyOutlinedIcon from "@mui/icons-material/ContentCopyOutlined";
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import LockOpenOutlinedIcon from "@mui/icons-material/LockOpenOutlined";
 import LockResetOutlinedIcon from "@mui/icons-material/LockResetOutlined";
@@ -38,6 +39,7 @@ import {
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { apiClient } from "@/api/client";
+import { describeApiError } from "@/utils/apiError";
 import { useAppSelector } from "@/app/hooks";
 
 interface Row {
@@ -90,6 +92,10 @@ export default function PlatformUsersPage() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [profileBusy, setProfileBusy] = useState(false);
   const [copied, setCopied] = useState<number | null>(null);
+  // Action sur un compte : remise du mot de passe par défaut ou suppression, après confirmation.
+  const [rowAction, setRowAction] = useState<{ kind: "reset" | "delete"; user: Row } | null>(null);
+  const [rowBusy, setRowBusy] = useState(false);
+  const [rowError, setRowError] = useState<string | null>(null);
 
   const load = useCallback(() => {
     apiClient
@@ -182,6 +188,30 @@ export default function PlatformUsersPage() {
       setUsers((prev) => prev?.map((u) => (u.id === r.data.id ? r.data : u)) ?? prev);
     } finally {
       setProfileBusy(false);
+    }
+  }
+
+  async function runRowAction() {
+    if (!rowAction) return;
+    const { kind, user } = rowAction;
+    const who = user.full_name || user.login;
+    setRowBusy(true);
+    setRowError(null);
+    try {
+      if (kind === "reset") {
+        const r = await apiClient.post<Row>(`/platform-users/${user.id}/reset-password/`, undefined, { silent: true });
+        setUsers((prev) => prev?.map((u) => (u.id === r.data.id ? r.data : u)) ?? prev);
+        setNotice({ severity: "success", text: t("platformUsers.resetDone", { name: who, login: user.login }) });
+      } else {
+        await apiClient.delete(`/platform-users/${user.id}/`, { silent: true });
+        setUsers((prev) => prev?.filter((u) => u.id !== user.id) ?? prev);
+        setNotice({ severity: "success", text: t("platformUsers.deleteDone", { name: who }) });
+      }
+      setRowAction(null);
+    } catch (err) {
+      { const e = describeApiError(err); setRowError([e.title, ...e.reasons].join(" — ")); }
+    } finally {
+      setRowBusy(false);
     }
   }
 
@@ -339,6 +369,16 @@ export default function PlatformUsersPage() {
                               <VisibilityOutlinedIcon fontSize="small" />
                             </IconButton>
                           </Tooltip>
+                          <Tooltip title={t("platformUsers.resetOne")}>
+                            <IconButton size="small" color="warning" onClick={(e) => { e.stopPropagation(); setRowError(null); setRowAction({ kind: "reset", user: u }); }}>
+                              <LockResetOutlinedIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                          <Tooltip title={t("platformUsers.deleteOne")}>
+                            <IconButton size="small" color="error" onClick={(e) => { e.stopPropagation(); setRowError(null); setRowAction({ kind: "delete", user: u }); }}>
+                              <DeleteOutlineIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
                         </TableCell>
                       </TableRow>
                     ))}
@@ -349,6 +389,29 @@ export default function PlatformUsersPage() {
           </Accordion>
         );
       })}
+
+      <Dialog open={rowAction !== null} onClose={() => !rowBusy && setRowAction(null)} maxWidth="xs" fullWidth>
+        <DialogTitle>{t(rowAction?.kind === "delete" ? "platformUsers.deleteOne" : "platformUsers.resetOne")}</DialogTitle>
+        <DialogContent>
+          <Stack spacing={2}>
+            <Typography>
+              {t(rowAction?.kind === "delete" ? "platformUsers.deleteConfirm" : "platformUsers.resetConfirm", {
+                name: rowAction?.user.full_name || rowAction?.user.login,
+                login: rowAction?.user.login,
+                company: rowAction?.user.company_name ?? "—",
+              })}
+            </Typography>
+            {rowAction?.kind === "delete" && <Alert severity="warning">{t("platformUsers.deleteWarning")}</Alert>}
+            {rowError && <Alert severity="error">{rowError}</Alert>}
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setRowAction(null)} disabled={rowBusy}>{t("common.cancel")}</Button>
+          <Button variant="contained" color={rowAction?.kind === "delete" ? "error" : "warning"} onClick={runRowAction} disabled={rowBusy}>
+            {t(rowAction?.kind === "delete" ? "platformUsers.deleteOne" : "platformUsers.resetOne")}
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       <Dialog open={bulk !== null} onClose={() => !running && setBulk(null)} maxWidth="sm" fullWidth>
         <DialogTitle>
