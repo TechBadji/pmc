@@ -953,6 +953,8 @@ export default function TeamsPage() {
               }
             : undefined
         }
+        reports={summaryMember ? members.filter((m) => m.manager === summaryMember.id && m.id !== summaryMember.id) : []}
+        onOpenMember={setSummaryMember}
         onClose={() => setSummaryMember(null)}
       />
     </Stack>

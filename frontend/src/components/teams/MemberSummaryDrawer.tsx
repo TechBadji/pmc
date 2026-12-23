@@ -2,6 +2,7 @@ import LockResetOutlinedIcon from "@mui/icons-material/LockResetOutlined";
 import InlineApiError from "@/components/feedback/InlineApiError";
 import { describeApiError, type ApiErrorInfo } from "@/utils/apiError";
 import AutoGraphOutlinedIcon from "@mui/icons-material/AutoGraphOutlined";
+import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
 import BadgeOutlinedIcon from "@mui/icons-material/BadgeOutlined";
 import CloseIcon from "@mui/icons-material/Close";
 import FitnessCenterOutlinedIcon from "@mui/icons-material/FitnessCenterOutlined";
@@ -47,6 +48,10 @@ interface Props {
   canEvaluate: boolean;
   /** Présent seulement si l'utilisateur peut gérer ce compte : remet le mot de passe par défaut (123456). */
   onResetPassword?: (member: UserRecord) => Promise<void>;
+  /** Collaborateurs dont la personne est le responsable direct. */
+  reports?: UserRecord[];
+  /** Ouvre la fiche d'un de ces collaborateurs. */
+  onOpenMember?: (member: UserRecord) => void;
   onClose: () => void;
 }
 
@@ -112,7 +117,7 @@ function NotesList({ notes, color, emptyLabel }: { notes: SkillNote[]; color: st
 /** Résumé de la fiche d'un collaborateur, ouvert depuis « Mon équipe » sans
  * quitter la liste, organisé en blocs : parcours, performance, compétences,
  * forces et faiblesses, historique ; la fiche complète reste à un clic. */
-export default function MemberSummaryDrawer({ member, evaluations, canEvaluate, onResetPassword, onClose }: Props) {
+export default function MemberSummaryDrawer({ member, evaluations, canEvaluate, onResetPassword, reports = [], onOpenMember, onClose }: Props) {
   const [confirmReset, setConfirmReset] = useState(false);
   const [resetDone, setResetDone] = useState(false);
   const [resetError, setResetError] = useState<ApiErrorInfo | null>(null);
@@ -234,6 +239,33 @@ export default function MemberSummaryDrawer({ member, evaluations, canEvaluate, 
           </Box>
 
           <Stack spacing={2} sx={{ p: 2, flex: 1 }}>
+            {reports.length > 0 && (
+              <Block icon={<GroupsOutlinedIcon fontSize="small" />} title={t("teams.summary.reports", { count: reports.length })} color={tone("#1F7A6D")}>
+                <Stack divider={<Box sx={{ borderTop: "1px solid", borderColor: "divider" }} />}>
+                  {[...reports].sort((a, b) => (a.full_name || a.email).localeCompare(b.full_name || b.email)).map((r) => (
+                    <Stack
+                      key={r.id}
+                      direction="row"
+                      spacing={1.5}
+                      alignItems="center"
+                      onClick={onOpenMember ? () => onOpenMember(r) : undefined}
+                      sx={{ py: 1, px: 0.5, borderRadius: 1, cursor: onOpenMember ? "pointer" : "default", "&:hover": onOpenMember ? { bgcolor: "action.hover" } : undefined }}
+                    >
+                      <Avatar src={r.avatar ?? undefined} sx={{ width: 36, height: 36, fontSize: 15 }}>
+                        {(r.full_name || r.email).charAt(0).toUpperCase()}
+                      </Avatar>
+                      <Box sx={{ minWidth: 0, flex: 1 }}>
+                        <Typography variant="body2" fontWeight={700} noWrap>{r.full_name || r.email}</Typography>
+                        <Typography variant="caption" color="text.secondary" noWrap component="div">
+                          {[r.position, r.department_name].filter(Boolean).join(" · ") || "—"}
+                        </Typography>
+                      </Box>
+                      {!r.is_active && <Chip size="small" label={t("common.blocked")} />}
+                    </Stack>
+                  ))}
+                </Stack>
+              </Block>
+            )}
             <Block icon={<BadgeOutlinedIcon fontSize="small" />} title={t("teams.summary.career")} color={tone("#2E5AAC")}>
               <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, 1fr)", sm: "repeat(4, 1fr)" }, gap: 1 }}>
                 <Tile label={t("teams.age")} value={member.age == null ? "—" : String(member.age)} />

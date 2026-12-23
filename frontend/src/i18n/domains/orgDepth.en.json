@@ -16,7 +16,9 @@
       "login": "Login",
       "resetPassword": "Reset password (123456)",
       "resetConfirm": "Reset the password to 123456? They will have to change it at next sign-in.",
-      "resetDone": "Password reset: {{login}} signs in with 123456 and will have to change it."
+      "resetDone": "Password reset: {{login}} signs in with 123456 and will have to change it.",
+      "reports_one": "Reports to them ({{count}} person)",
+      "reports_other": "Reports to them ({{count}} people)"
     }
   },
   "psiDepth": {
