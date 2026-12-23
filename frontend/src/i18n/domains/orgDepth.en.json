@@ -11,7 +11,13 @@
     "deleteMember": "Delete team member",
     "deleteConfirm": "Permanently delete {{name}}'s account?",
     "deleteWarning": "Their evaluations and answers are deleted with the account, with no way back. To keep the history, remove them from the team or block the account instead.",
-    "deletedMessage": "{{name}}'s account has been deleted."
+    "deletedMessage": "{{name}}'s account has been deleted.",
+    "summary": {
+      "login": "Login",
+      "resetPassword": "Reset password (123456)",
+      "resetConfirm": "Reset the password to 123456? They will have to change it at next sign-in.",
+      "resetDone": "Password reset: {{login}} signs in with 123456 and will have to change it."
+    }
   },
   "psiDepth": {
     "consolidated": "Consolidated division",

@@ -945,6 +945,14 @@ export default function TeamsPage() {
         canEvaluate={
           (user?.role === "MANAGER" || user?.role === "COMPANY_ADMIN") && summaryMember?.id !== user?.id
         }
+        onResetPassword={
+          summaryMember && departments.some((d) => d.id === summaryMember.department && canManage(d, summaryMember))
+            ? async (m) => {
+                await apiClient.post(`/users/${m.id}/reset-password/`, undefined, { silent: true });
+                load();
+              }
+            : undefined
+        }
         onClose={() => setSummaryMember(null)}
       />
     </Stack>

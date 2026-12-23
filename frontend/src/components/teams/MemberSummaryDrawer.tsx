@@ -1,3 +1,6 @@
+import LockResetOutlinedIcon from "@mui/icons-material/LockResetOutlined";
+import InlineApiError from "@/components/feedback/InlineApiError";
+import { describeApiError, type ApiErrorInfo } from "@/utils/apiError";
 import AutoGraphOutlinedIcon from "@mui/icons-material/AutoGraphOutlined";
 import BadgeOutlinedIcon from "@mui/icons-material/BadgeOutlined";
 import CloseIcon from "@mui/icons-material/Close";
@@ -9,6 +12,7 @@ import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import {
   alpha,
   lighten,
+  Alert,
   Avatar,
   Box,
   Button,
@@ -41,6 +45,8 @@ interface Props {
   /** Toutes les évaluations chargées par la page ; le panneau garde celles du membre. */
   evaluations: Evaluation[];
   canEvaluate: boolean;
+  /** Présent seulement si l'utilisateur peut gérer ce compte : remet le mot de passe par défaut (123456). */
+  onResetPassword?: (member: UserRecord) => Promise<void>;
   onClose: () => void;
 }
 
@@ -106,7 +112,15 @@ function NotesList({ notes, color, emptyLabel }: { notes: SkillNote[]; color: st
 /** Résumé de la fiche d'un collaborateur, ouvert depuis « Mon équipe » sans
  * quitter la liste, organisé en blocs : parcours, performance, compétences,
  * forces et faiblesses, historique ; la fiche complète reste à un clic. */
-export default function MemberSummaryDrawer({ member, evaluations, canEvaluate, onClose }: Props) {
+export default function MemberSummaryDrawer({ member, evaluations, canEvaluate, onResetPassword, onClose }: Props) {
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [resetDone, setResetDone] = useState(false);
+  const [resetError, setResetError] = useState<ApiErrorInfo | null>(null);
+  useEffect(() => {
+    setConfirmReset(false);
+    setResetDone(false);
+    setResetError(null);
+  }, [member?.id]);
   const { t } = useTranslation();
   const navigate = useNavigate();
   // En thème sombre, les teintes foncées des titres sont éclaircies pour rester lisibles.
@@ -196,7 +210,7 @@ export default function MemberSummaryDrawer({ member, evaluations, canEvaluate, 
             <Stack direction="row" spacing={2} alignItems="center">
               <Avatar
                 src={member.avatar ?? undefined}
-                sx={{ width: 76, height: 76, border: "3px solid rgba(255,255,255,0.85)", bgcolor: "rgba(255,255,255,0.25)", fontSize: 28 }}
+                sx={{ width: 96, height: 96, border: "3px solid rgba(255,255,255,0.85)", bgcolor: "rgba(255,255,255,0.25)", fontSize: 34 }}
               >
                 {(member.full_name || member.email).charAt(0).toUpperCase()}
               </Avatar>
@@ -204,6 +218,10 @@ export default function MemberSummaryDrawer({ member, evaluations, canEvaluate, 
                 <Typography variant="h6" fontWeight={800} noWrap>{member.full_name || member.email}</Typography>
                 <Typography sx={{ opacity: 0.92 }} noWrap>{member.position || "—"}</Typography>
                 <Typography variant="body2" sx={{ opacity: 0.8 }} noWrap>{member.department_name ?? ""}</Typography>
+                {/* Identifiant de connexion : celui que la personne saisit sur la page de connexion. */}
+                <Typography variant="body2" sx={{ mt: 0.5, fontWeight: 700 }} noWrap>
+                  {t("teams.summary.login")} : <Box component="span" sx={{ fontFamily: "monospace", fontSize: 15 }}>{member.generated_login || member.email}</Box>
+                </Typography>
                 {last && (
                   <Chip
                     size="small"
@@ -343,6 +361,39 @@ export default function MemberSummaryDrawer({ member, evaluations, canEvaluate, 
             </Button>
             {/* Rapport individuel Performance ID de la personne ouverte dans le panneau. */}
             <ReportButton kinds={["person_id"]} defaultSubject={member.id} />
+            {onResetPassword && (
+              <Stack spacing={1} sx={{ width: "100%" }}>
+                {resetDone && <Alert severity="success">{t("teams.summary.resetDone", { login: member.generated_login || member.email })}</Alert>}
+                <InlineApiError info={resetError} onClose={() => setResetError(null)} />
+                {confirmReset ? (
+                  <Stack direction="row" spacing={1} alignItems="center">
+                    <Typography variant="body2" sx={{ flex: 1 }}>{t("teams.summary.resetConfirm")}</Typography>
+                    <Button size="small" onClick={() => setConfirmReset(false)}>{t("common.cancel")}</Button>
+                    <Button
+                      size="small"
+                      variant="contained"
+                      color="warning"
+                      onClick={async () => {
+                        try {
+                          await onResetPassword(member);
+                          setResetDone(true);
+                        } catch (err) {
+                          setResetError(describeApiError(err));
+                        } finally {
+                          setConfirmReset(false);
+                        }
+                      }}
+                    >
+                      {t("common.confirm")}
+                    </Button>
+                  </Stack>
+                ) : (
+                  <Button fullWidth variant="outlined" color="warning" startIcon={<LockResetOutlinedIcon />} onClick={() => { setResetDone(false); setConfirmReset(true); }}>
+                    {t("teams.summary.resetPassword")}
+                  </Button>
+                )}
+              </Stack>
+            )}
             {canEvaluate && (
               <Button fullWidth variant="outlined" onClick={() => navigate(`/evaluations/new?user=${member.id}`)}>
                 {t("teams.summary.newEvaluation")}

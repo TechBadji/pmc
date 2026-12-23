@@ -11,7 +11,13 @@
     "deleteMember": "Supprimer le collaborateur",
     "deleteConfirm": "Supprimer définitivement le compte de {{name}} ?",
     "deleteWarning": "Ses évaluations et réponses sont supprimées avec le compte, sans retour possible. Pour garder l'historique, retirez-le plutôt de l'équipe ou bloquez son compte.",
-    "deletedMessage": "Le compte de {{name}} a été supprimé."
+    "deletedMessage": "Le compte de {{name}} a été supprimé.",
+    "summary": {
+      "login": "Identifiant",
+      "resetPassword": "Réinitialiser le mot de passe (123456)",
+      "resetConfirm": "Remettre le mot de passe à 123456 ? La personne devra le changer à sa prochaine connexion.",
+      "resetDone": "Mot de passe réinitialisé : {{login}} se connecte avec 123456 et devra le changer."
+    }
   },
   "psiDepth": {
     "consolidated": "Direction consolidée",
