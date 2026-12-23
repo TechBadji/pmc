@@ -7,6 +7,7 @@ import { apiClient } from "@/api/client";
 import { useAppSelector } from "@/app/hooks";
 import type { Department, Evaluation, Paginated, UserRecord } from "@/api/types";
 import LeadershipOverview from "@/components/LeadershipOverview";
+import { directReportsIndex } from "@/components/ReportsCascade";
 import ManagerTeamIndicators from "@/components/dashboard/ManagerTeamIndicators";
 import { SUPPORT_THRESHOLD, lastEvaluationByUser } from "@/utils/performance";
 
@@ -54,11 +55,19 @@ export default function ManagerDashboard() {
    * directs dès qu'il existe des services — sinon toute l'équipe, comme
    * aujourd'hui. C'est la même lecture que chez le CEO, qui montre ses
    * directeurs et non l'ensemble des collaborateurs. */
-  const serviceHeadIds = new Set(services.map((s) => s.manager).filter((id): id is number => id !== null));
-  const overviewPeople =
-    services.length === 0
-      ? directReports
-      : directReports.filter((m) => serviceHeadIds.has(m.id) || m.department === myDirection?.id);
+  // Seuls ceux qui relèvent directement du directeur (chef direct, ou chef de
+  // leur service quand aucun n'est désigné) : une personne placée sous un
+  // collègue (promotion) apparaît dans l'équipe de ce collègue, pas à son niveau.
+  const reportsIndex = useMemo(() => directReportsIndex(members, departments), [members, departments]);
+  // Les chefs des services de sa direction y figurent toujours, même quand leur
+  // responsable enregistré est ailleurs : ce sont ses colonnes.
+  const serviceHeadIds = new Set(services.map((s) => s.manager).filter((id): id is number => id !== null && id !== user?.id));
+  const overviewPeople = user
+    ? [
+        ...members.filter((m) => serviceHeadIds.has(m.id)),
+        ...(reportsIndex.get(user.id) ?? []).filter((m) => !serviceHeadIds.has(m.id)),
+      ]
+    : [];
   /** Effectif encadré par chaque chef de service : remplit la dernière ligne
    * du tableau des parcours, vide en l'absence de service. */
   const headcountByHead = new Map<number, number>();
