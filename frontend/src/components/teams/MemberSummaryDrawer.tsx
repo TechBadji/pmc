@@ -1,3 +1,5 @@
+import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
+import { departmentTree } from "@/utils/departments";
 import LockResetOutlinedIcon from "@mui/icons-material/LockResetOutlined";
 import InlineApiError from "@/components/feedback/InlineApiError";
 import { describeApiError, type ApiErrorInfo } from "@/utils/apiError";
@@ -15,6 +17,8 @@ import {
   lighten,
   Alert,
   Avatar,
+  MenuItem,
+  TextField,
   Box,
   Button,
   Chip,
@@ -41,6 +45,14 @@ import { scaleKindOf, skillScoreDescription, skillScoreLabel } from "@/utils/ski
 const STRENGTH = "#3F9142";
 const WEAKNESS = "#8B2E2E";
 
+interface ReassignTarget {
+  id: number;
+  name: string;
+  parent: number | null;
+  manager: number | null;
+  manager_name: string | null;
+}
+
 interface Props {
   member: UserRecord | null;
   /** Toutes les évaluations chargées par la page ; le panneau garde celles du membre. */
@@ -50,6 +62,8 @@ interface Props {
   onResetPassword?: (member: UserRecord) => Promise<void>;
   /** Collaborateurs dont la personne est le responsable direct. */
   reports?: UserRecord[];
+  /** Présent si l'utilisateur peut réaffecter ce collaborateur : nouveau département et responsable. */
+  onReassign?: (member: UserRecord, department: number, manager: number | null) => Promise<void>;
   /** Ouvre la fiche d'un de ces collaborateurs. */
   onOpenMember?: (member: UserRecord) => void;
   onClose: () => void;
@@ -117,10 +131,41 @@ function NotesList({ notes, color, emptyLabel }: { notes: SkillNote[]; color: st
 /** Résumé de la fiche d'un collaborateur, ouvert depuis « Mon équipe » sans
  * quitter la liste, organisé en blocs : parcours, performance, compétences,
  * forces et faiblesses, historique ; la fiche complète reste à un clic. */
-export default function MemberSummaryDrawer({ member, evaluations, canEvaluate, onResetPassword, reports = [], onOpenMember, onClose }: Props) {
+export default function MemberSummaryDrawer({ member, evaluations, canEvaluate, onResetPassword, reports = [], onOpenMember, onReassign, onClose }: Props) {
   const [confirmReset, setConfirmReset] = useState(false);
   const [resetDone, setResetDone] = useState(false);
   const [resetError, setResetError] = useState<ApiErrorInfo | null>(null);
+  // Réaffectation : départements de toute l'entreprise, chargés à l'ouverture du volet.
+  const [reassignOpen, setReassignOpen] = useState(false);
+  const [targets, setTargets] = useState<ReassignTarget[]>([]);
+  const [targetDept, setTargetDept] = useState<number | "">("");
+  const [targetManager, setTargetManager] = useState<number | "">("");
+  const [reassignError, setReassignError] = useState<ApiErrorInfo | null>(null);
+  const [reassignDone, setReassignDone] = useState<string | null>(null);
+  useEffect(() => {
+    if (!reassignOpen || targets.length) return;
+    apiClient
+      .get<ReassignTarget[]>("/departments/reassign-targets/", { silent: true })
+      .then((r) => setTargets(r.data))
+      .catch((err) => setReassignError(describeApiError(err)));
+  }, [reassignOpen, targets.length]);
+  /** Chefs du département choisi puis des niveaux au-dessus : le premier est proposé par défaut. */
+  const headsOf = (id: number | ""): { id: number; name: string; dept: string }[] => {
+    const out: { id: number; name: string; dept: string }[] = [];
+    const seen = new Set<number>();
+    for (let d = targets.find((x) => x.id === id); d && !seen.has(d.id); d = targets.find((x) => x.id === d!.parent)) {
+      seen.add(d.id);
+      if (d.manager !== null && d.manager !== member?.id && !out.some((o) => o.id === d!.manager)) out.push({ id: d.manager, name: d.manager_name ?? "—", dept: d.name });
+    }
+    return out;
+  };
+  useEffect(() => {
+    setReassignOpen(false);
+    setTargetDept("");
+    setTargetManager("");
+    setReassignError(null);
+    setReassignDone(null);
+  }, [member?.id]);
   useEffect(() => {
     setConfirmReset(false);
     setResetDone(false);
@@ -393,6 +438,74 @@ export default function MemberSummaryDrawer({ member, evaluations, canEvaluate, 
             </Button>
             {/* Rapport individuel Performance ID de la personne ouverte dans le panneau. */}
             <ReportButton kinds={["person_id"]} defaultSubject={member.id} />
+            {onReassign && (
+              <Stack spacing={1} sx={{ width: "100%" }}>
+                {reassignDone && <Alert severity="success">{reassignDone}</Alert>}
+                <InlineApiError info={reassignError} onClose={() => setReassignError(null)} />
+                {reassignOpen ? (
+                  <Stack spacing={1.5} sx={{ p: 1.5, border: "1px solid", borderColor: "divider", borderRadius: 2 }}>
+                    <TextField
+                      select
+                      size="small"
+                      label={t("teams.summary.reassignTo")}
+                      value={targetDept}
+                      onChange={(e) => {
+                        const id = Number(e.target.value);
+                        setTargetDept(id);
+                        setTargetManager(headsOf(id)[0]?.id ?? "");
+                      }}
+                    >
+                      {departmentTree(targets).map(({ dept, level }) => (
+                        <MenuItem key={dept.id} value={dept.id} disabled={dept.id === member.department} sx={{ pl: 2 + 2 * level }}>
+                          {level > 0 ? `${"— ".repeat(level)}${dept.name}` : dept.name}
+                          {dept.manager_name ? ` (${dept.manager_name})` : ""}
+                        </MenuItem>
+                      ))}
+                    </TextField>
+                    <TextField
+                      select
+                      size="small"
+                      label={t("teams.directManager")}
+                      value={targetManager}
+                      disabled={targetDept === ""}
+                      onChange={(e) => setTargetManager(e.target.value === "" ? "" : Number(e.target.value))}
+                      helperText={targetDept !== "" && headsOf(targetDept).length === 0 ? t("teams.summary.noHead") : undefined}
+                    >
+                      {headsOf(targetDept).map((h) => (
+                        <MenuItem key={h.id} value={h.id}>{h.name} — {h.dept}</MenuItem>
+                      ))}
+                    </TextField>
+                    <Stack direction="row" spacing={1} justifyContent="flex-end">
+                      <Button size="small" onClick={() => setReassignOpen(false)}>{t("common.cancel")}</Button>
+                      <Button
+                        size="small"
+                        variant="contained"
+                        disabled={targetDept === ""}
+                        onClick={async () => {
+                          if (targetDept === "") return;
+                          setReassignError(null);
+                          try {
+                            await onReassign(member, targetDept, targetManager === "" ? null : targetManager);
+                            const dept = targets.find((x) => x.id === targetDept);
+                            const head = headsOf(targetDept).find((h) => h.id === targetManager);
+                            setReassignDone(t("teams.summary.reassigned", { name: member.full_name || member.email, team: dept?.name ?? "", manager: head?.name ?? "—" }));
+                            setReassignOpen(false);
+                          } catch (err) {
+                            setReassignError(describeApiError(err));
+                          }
+                        }}
+                      >
+                        {t("teams.summary.reassignConfirm")}
+                      </Button>
+                    </Stack>
+                  </Stack>
+                ) : (
+                  <Button fullWidth variant="outlined" startIcon={<SwapHorizIcon />} onClick={() => { setReassignDone(null); setReassignOpen(true); }}>
+                    {t("teams.summary.reassign")}
+                  </Button>
+                )}
+              </Stack>
+            )}
             {onResetPassword && (
               <Stack spacing={1} sx={{ width: "100%" }}>
                 {resetDone && <Alert severity="success">{t("teams.summary.resetDone", { login: member.generated_login || member.email })}</Alert>}

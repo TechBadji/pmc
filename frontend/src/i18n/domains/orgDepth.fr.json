@@ -18,7 +18,12 @@
       "resetConfirm": "Remettre le mot de passe à 123456 ? La personne devra le changer à sa prochaine connexion.",
       "resetDone": "Mot de passe réinitialisé : {{login}} se connecte avec 123456 et devra le changer.",
       "reports_one": "Sous sa responsabilité ({{count}} collaborateur)",
-      "reports_other": "Sous sa responsabilité ({{count}} collaborateurs)"
+      "reports_other": "Sous sa responsabilité ({{count}} collaborateurs)",
+      "reassign": "Réaffecter à un autre directeur ou chef de service",
+      "reassignTo": "Nouveau service ou direction",
+      "reassignConfirm": "Réaffecter",
+      "noHead": "Ce département n'a pas de chef : le responsable sera celui du niveau au-dessus.",
+      "reassigned": "{{name}} est réaffecté(e) à « {{team}} », sous la responsabilité de {{manager}}."
     }
   },
   "psiDepth": {

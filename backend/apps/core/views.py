@@ -820,6 +820,21 @@ class DepartmentViewSet(CompanyScopedQuerySetMixin, viewsets.ModelViewSet):
             qs = qs.filter(id__in=readable_department_ids(self.request))
         return qs
 
+    @action(detail=False, methods=["get"], url_path="reassign-targets")
+    def reassign_targets(self, request):
+        """Départements de l'entreprise vers lesquels un encadrant peut
+        réaffecter un de ses collaborateurs (autre direction, autre service) :
+        nom, rattachement et chef seulement, rien de leurs données."""
+        user = request.user
+        if user.role not in (User.Role.MANAGER, User.Role.COMPANY_ADMIN, User.Role.SUPER_ADMIN) or not user.company_id:
+            raise PermissionDenied("Réservé à l'encadrement.")
+        rows = Department.objects.filter(company_id=user.company_id).select_related("manager").order_by("name")
+        return Response([
+            {"id": d.id, "name": d.name, "parent": d.parent_id, "manager": d.manager_id,
+             "manager_name": d.manager.get_full_name() if d.manager else None}
+            for d in rows
+        ])
+
     @action(detail=False, methods=["get"], url_path="peers")
     def peers(self, request):
         """Autres directions que le CEO autorise ce directeur à consulter en
@@ -1035,16 +1050,11 @@ class UserViewSet(CompanyScopedQuerySetMixin, viewsets.ModelViewSet):
         new_role = serializer.validated_data.get("role", target.role)
         if new_role != target.role and new_role not in self._assignable_roles(actor):
             raise PermissionDenied("Vous ne pouvez pas attribuer ce rôle.")
-        # Un manager peut retirer un membre de son équipe (department=None),
-        # jamais le transférer dans une autre équipe : seul un Company Admin
-        # réaffecte. Sans ce garde-fou, "retirer de l'équipe" côté UI ouvrirait
-        # aussi la porte à un déplacement vers n'importe quel département.
-        if actor.role == User.Role.MANAGER and "department" in serializer.validated_data:
-            new_department = serializer.validated_data["department"]
-            if new_department is not None and new_department.id not in managed_department_ids(actor):
-                raise PermissionDenied(
-                    "Vous ne pouvez affecter un collaborateur qu'à votre direction ou à l'un des services qui en dépendent."
-                )
+        # Un directeur réaffecte un collaborateur de son périmètre (déjà vérifié
+        # par _can_manage) vers n'importe quel département de l'entreprise :
+        # autre service de sa direction, autre direction, autre chef de
+        # service. Le contrôle d'entreprise est fait dans _checked_manager.
+        moved_from = target.department
         extra = {}
         if "department" in serializer.validated_data or "manager" in serializer.validated_data:
             department = serializer.validated_data.get("department", target.department)
@@ -1054,6 +1064,14 @@ class UserViewSet(CompanyScopedQuerySetMixin, viewsets.ModelViewSet):
             )
             extra["manager"] = self._checked_manager(actor, wanted, department, target=target)
         updated = serializer.save(**extra)
+        if "department" in serializer.validated_data and updated.department_id != (moved_from.id if moved_from else None) and updated.department_id:
+            log_event(
+                actor,
+                "user.reassigned",
+                f"a réaffecté {updated.get_full_name()} de « {moved_from.name if moved_from else '—'} » à « {updated.department.name} »"
+                f" (responsable : {updated.manager.get_full_name() if updated.manager else '—'}).",
+                company=updated.company,
+            )
         if updated.role != previous_role:
             log_event(
                 actor,
@@ -1111,7 +1129,13 @@ class UserViewSet(CompanyScopedQuerySetMixin, viewsets.ModelViewSet):
         if target is not None and manager.id == target.id:
             raise ValidationError({"manager": "Un collaborateur ne peut pas être son propre responsable."})
         if actor.role == User.Role.MANAGER and manager.id != actor.id and manager.department_id not in managed_department_ids(actor):
-            raise ValidationError({"manager": "Choisissez comme responsable vous-même ou une personne de votre périmètre."})
+            # Hors de son périmètre, seul le chef du service d'arrivée (ou d'un
+            # niveau au-dessus) ou un collègue de ce service peut être choisi.
+            from apps.core.models import Department as _D
+            chain = ([department.id] + ancestor_ids(department)) if department is not None else []
+            heads = set(_D.objects.filter(pk__in=chain).exclude(manager=None).values_list("manager_id", flat=True))
+            if manager.id not in heads and not (department is not None and manager.department_id == department.id):
+                raise ValidationError({"manager": "Choisissez comme responsable le chef du service d'arrivée, un chef au-dessus, ou un collègue de ce service."})
         return manager
 
     @staticmethod

@@ -955,6 +955,14 @@ export default function TeamsPage() {
         }
         reports={summaryMember ? members.filter((m) => m.manager === summaryMember.id && m.id !== summaryMember.id) : []}
         onOpenMember={setSummaryMember}
+        onReassign={
+          summaryMember && departments.some((d) => d.id === summaryMember.department && canManage(d, summaryMember))
+            ? async (m, department, manager) => {
+                await apiClient.patch(`/users/${m.id}/`, { department, ...(manager !== null && { manager }) }, { silent: true });
+                load();
+              }
+            : undefined
+        }
         onClose={() => setSummaryMember(null)}
       />
     </Stack>

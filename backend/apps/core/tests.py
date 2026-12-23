@@ -382,3 +382,33 @@ class MemberPhotoTests(DepartmentDepthTests):
         self.assertFalse(User.objects.filter(id=inside.id).exists())
         self.assertIn(self.client.delete(f"/api/users/{outside.id}/", HTTP_HOST="localhost").status_code, (403, 404))
         self.assertTrue(User.objects.filter(id=outside.id).exists())
+
+
+class ReassignTests(DepartmentDepthTests):
+    def setUp(self):
+        super().setUp()
+        self.other_dir = User.objects.create_user(email="odir@depth.co", password="x", role=User.Role.MANAGER, company=self.company, generated_login="ODIR")
+        self.other = Department.objects.create(company=self.company, code="OTH", name="Autre direction", manager=self.other_dir)
+        self.member = User.objects.create_user(email="mv@depth.co", password="x", role=User.Role.MEMBER, company=self.company, department=self.sub, generated_login="DMV")
+        self.client.force_authenticate(self.director)
+
+    def test_director_reassigns_to_another_director(self):
+        r = self.client.patch(f"/api/users/{self.member.id}/", {"department": self.other.id}, format="json", HTTP_HOST="localhost")
+        self.assertEqual(r.status_code, 200, r.data)
+        self.member.refresh_from_db()
+        self.assertEqual((self.member.department_id, self.member.manager_id), (self.other.id, self.other_dir.id))
+
+    def test_unrelated_manager_is_refused(self):
+        stranger = User.objects.create_user(email="st@depth.co", password="x", role=User.Role.MEMBER, company=self.company, generated_login="DST")
+        r = self.client.patch(f"/api/users/{self.member.id}/", {"department": self.other.id, "manager": stranger.id}, format="json", HTTP_HOST="localhost")
+        self.assertEqual(r.status_code, 400)
+
+    def test_cannot_move_someone_outside_his_scope(self):
+        outsider = User.objects.create_user(email="ou@depth.co", password="x", role=User.Role.MEMBER, company=self.company, department=self.other, generated_login="DOU")
+        r = self.client.patch(f"/api/users/{outsider.id}/", {"department": self.sub.id}, format="json", HTTP_HOST="localhost")
+        self.assertIn(r.status_code, (403, 404))
+
+    def test_targets_list_whole_company(self):
+        r = self.client.get("/api/departments/reassign-targets/", HTTP_HOST="localhost")
+        self.assertEqual(r.status_code, 200)
+        self.assertIn(self.other.id, [d["id"] for d in r.data])
