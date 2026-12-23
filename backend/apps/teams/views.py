@@ -427,43 +427,17 @@ class PsychologicalSafetyResponseViewSet(viewsets.ModelViewSet):
 
     @staticmethod
     def _safe_consolidation(root, scope_ids, scope_rs, subtree, children, minimum):
-        """Vrai si publier le PSI consolidé de `root` ne permet d'isoler, par
-        différence avec un autre score publié, aucun groupe de 1 à `minimum`-1
-        répondants."""
+        """Vrai si le PSI consolidé de `root` peut être publié sans permettre,
+        par différence entre scores publiés (quelles qu'en soient les
+        combinaisons), d'isoler moins de `minimum` répondants.
+
+        Règle stricte : aucun département du périmètre ne doit compter entre 1
+        et `minimum`-1 réponses. Toute différence entre deux agrégats réunit
+        alors des départements entiers, chacun vide ou au-dessus du seuil."""
         from collections import Counter
 
         per_dept = Counter(r.team_id for r in scope_rs)
-
-        def residual(ids):
-            # Réponses des départements de `ids` qui ne sont pas publiés seuls.
-            return sum(n for d, n in per_dept.items() if d in ids and n < minimum)
-
-        def ok(n):
-            return n == 0 or n >= minimum
-
-        if not ok(residual(scope_ids)):
-            return False
-        # Différence avec chaque sous-périmètre consolidé publié : ce qui reste
-        # hors de lui doit lui aussi rester sous la protection du seuil.
-        # Un sous-périmètre est considéré publié dès qu'il atteint le seuil
-        # (hypothèse prudente). On contrôle chacun seul, puis leur réunion :
-        # soustraire ensemble des services voisins ne doit rien isoler non plus.
-        published = []
-        for child in [d for d in scope_ids if d != root]:
-            inner = subtree(child)
-            if sum(per_dept[d] for d in inner) >= minimum:
-                published.append(inner)
-                if not ok(residual(scope_ids - inner)):
-                    return False
-        union = set().union(*published) if published else set()
-        if not ok(residual(scope_ids - union)):
-            return False
-        # Et chaque réunion « tous sauf un » : on peut aussi ne retirer qu'une partie d'entre eux.
-        for skip in published:
-            rest = set().union(*[x for x in published if x is not skip]) if len(published) > 1 else set()
-            if not ok(residual(scope_ids - rest)):
-                return False
-        return True
+        return all(n == 0 or n >= minimum for d, n in per_dept.items() if d in scope_ids)
 
     @action(detail=False, methods=["get"], url_path="results")
     def results(self, request):

@@ -317,3 +317,28 @@ class PsiConsolidationAnonymityTests(TestCase):
         r = client.get("/api/psychological-safety-responses/results/", {"campaign": campaign.id}, HTTP_HOST="localhost")
         row = next(t for t in r.data["teams"] if t["team"] == direction.id)
         self.assertFalse(row["consolidated"]["published"])
+
+    def test_consolidated_withheld_for_nested_and_sibling_combinations(self):
+        from apps.evaluations.models import EvaluationCampaign
+        from apps.teams.models import PsychologicalSafetyResponse
+
+        company = Company.objects.create(name="Psi Co3", slug="psi-co3")
+        ceo = User.objects.create_user(email="ceo@psi3.co", password="x", role=User.Role.COMPANY_ADMIN, company=company, generated_login="PSI3CEO")
+        root = Department.objects.create(company=company, code="R", name="R")
+        a = Department.objects.create(company=company, code="A", name="A", parent=root)
+        a2 = Department.objects.create(company=company, code="A2", name="A2", parent=a)
+        c = Department.objects.create(company=company, code="C", name="c", parent=a2)
+        b = Department.objects.create(company=company, code="B", name="B", parent=root)
+        cc = Department.objects.create(company=company, code="CC", name="C", parent=root)
+        campaign = EvaluationCampaign.objects.create(company=company, name="C", start_date="2026-01-01", end_date="2026-12-31")
+        for i, dept in enumerate([a, a2, c, b, b, cc, cc]):
+            u = User.objects.create_user(email=f"z{i}@psi3.co", password="x", role=User.Role.MEMBER, company=company, department=dept, generated_login=f"PSI3{i}")
+            PsychologicalSafetyResponse.objects.create(
+                company=company, campaign=campaign, team=dept, respondent=u, scope=PsychologicalSafetyResponse.Scope.TEAM, scores=[3] * 15
+            )
+        client = APIClient()
+        client.force_authenticate(ceo)
+        r = client.get("/api/psychological-safety-responses/results/", {"campaign": campaign.id}, HTTP_HOST="localhost")
+        rows = {t["team"]: t for t in r.data["teams"]}
+        for dept in (root, a, a2):
+            self.assertFalse(rows[dept.id]["consolidated"]["published"], dept.name)
