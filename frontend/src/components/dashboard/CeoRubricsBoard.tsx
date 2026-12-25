@@ -27,6 +27,7 @@ import { performanceColors } from "@/theme";
 import { ENPS_COLORS, enpsCategory, enpsReading, type EnpsResults } from "@/utils/enps";
 import { GLOBAL_READING_COLORS, globalReading } from "@/utils/psychologicalSafety";
 import { average, ratingForAltitude } from "@/utils/performance";
+import { leadershipLine } from "@/utils/leadership";
 
 /* Planche de synthèse du dirigeant : une tuile par rubrique, dans l'ordre de la
  * maquette (équipe, performance, efficacité, puis climat, puis talents). Style
@@ -465,12 +466,17 @@ export default function CeoRubricsBoard({ members, evaluations }: { departments?
   const distMax = Math.max(1, ...dist);
 
   // --- Talents : progression relative vs campagne précédente de la même personne ---
-  const talents = now.map((e) => {
+  // ID-3A, ID-TPD et 9 Box : sur le tableau de bord, seuls les directeurs (même ligne que l'Aperçu de l'Équipe Dirigeante).
+  const directorIds = new Set(
+    leadershipLine(members.filter((m) => m.is_active), members.find((m) => m.role === "COMPANY_ADMIN")?.id).directors.map((m) => m.id)
+  );
+  const nowDirectors = now.filter((e) => directorIds.has(e.user));
+  const talents = nowDirectors.map((e) => {
     const perf = Number(e.altitude_percentage);
     const prev = beforeByUser.get(e.user);
     return { e, perf, prog: prev ? Math.round(((perf - prev) / prev) * 1000) / 10 : null };
   });
-  const id3a: Placed[] = now.map((e) => ({
+  const id3a: Placed[] = nowDirectors.map((e) => ({
     id: e.user, name: e.user_name, avatar: e.user_avatar,
     x: clamp01((Number(e.ssi) - 1) / 4), y: clamp01((Number(e.hsi) - 1) / 4),
     color: performanceColors[ratingForAltitude(Number(e.altitude_percentage))],
@@ -779,7 +785,7 @@ export default function CeoRubricsBoard({ members, evaluations }: { departments?
 
       {/* ID-3A */}
       <Tile id="id3a" title={t("rubricsBoard.id3a.title")} to="/id3a-matrix" span={{ md: 6, lg: 4 }} show={shows("/id3a-matrix", "matrix.matrix")}>
-        {!hasEvals ? (
+        {id3a.length === 0 ? (
           <Empty text={noData} />
         ) : (
           <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: "minmax(0, 1fr) auto", alignItems: "center" }}>
