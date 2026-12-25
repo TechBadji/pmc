@@ -29,6 +29,7 @@ import { GLOBAL_READING_COLORS, globalReading } from "@/utils/psychologicalSafet
 import { average, ratingForAltitude } from "@/utils/performance";
 import { leadershipLine } from "@/utils/leadership";
 import NineBoxMiniBoard from "@/components/talents/NineBoxMiniBoard";
+import TpdMiniBoard from "@/components/talents/TpdMiniBoard";
 
 /* Planche de synthèse du dirigeant : une tuile par rubrique, dans l'ordre de la
  * maquette (équipe, performance, efficacité, puis climat, puis talents). Style
@@ -798,7 +799,10 @@ export default function CeoRubricsBoard({ members, evaluations }: { departments?
         {tpd.length === 0 ? (
           <Empty text={noData} />
         ) : (
-          <Scatter people={tpd} xLabel={t("rubricsBoard.tpd.performance").toUpperCase()} yLabel={t("rubricsBoard.tpd.progression").toUpperCase()} splitX={(90 - 50) / 75} splitY={0.5} height={wide("tpd") ? 440 : 190} avatar={wide("tpd") ? 34 : 22} />
+          <TpdMiniBoard
+            large={wide("tpd")}
+            people={talents.filter((x) => x.prog !== null).map((x) => ({ id: x.e.user, name: x.e.user_name, avatar: x.e.user_avatar, perf: x.perf, prog: x.prog! }))}
+          />
         )}
       </Tile>
 
