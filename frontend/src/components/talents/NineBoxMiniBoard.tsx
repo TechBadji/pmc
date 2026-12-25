@@ -100,7 +100,7 @@ export default function NineBoxMiniBoard({ people, large = false }: { people: Ni
             })}
             {sorted.map((p) => {
               const on = hover === p.id;
-              const rr = on ? r * 1.6 : r;
+              const rr = on ? r * (large ? 2.4 : 3.4) : r;
               const cx = X(xPos(p.perf, (r + 4) / (pw / 3)));
               const cy = Y(yPos(p.prog, (r + 6) / (ph / 3)));
               const color = performanceColors[ratingForAltitude(p.perf)];
