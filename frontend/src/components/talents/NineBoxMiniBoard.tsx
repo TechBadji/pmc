@@ -43,7 +43,7 @@ export default function NineBoxMiniBoard({ people, large = false }: { people: Ni
   const ph = H - MT - MB;
   const X = (v: number) => ML + (v / 3) * pw;
   const Y = (v: number) => MT + ph - (v / 3) * ph;
-  const r = large ? 24 : 13;
+  const r = large ? 34 : 19;
   const fs = large ? 1 : 0.62;
   const marker = (cx: number, cy: number, v: number) => (
     <g key={`m${v}-${cx}-${cy}`}>
@@ -100,7 +100,7 @@ export default function NineBoxMiniBoard({ people, large = false }: { people: Ni
             })}
             {sorted.map((p) => {
               const on = hover === p.id;
-              const rr = on ? r * (large ? 2.4 : 3.4) : r;
+              const rr = on ? r * (large ? 1.8 : 2.5) : r;
               const cx = X(xPos(p.perf, (r + 4) / (pw / 3)));
               const cy = Y(yPos(p.prog, (r + 6) / (ph / 3)));
               const color = performanceColors[ratingForAltitude(p.perf)];
