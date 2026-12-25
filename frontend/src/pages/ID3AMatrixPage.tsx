@@ -73,15 +73,6 @@ const AXIS_MAX_Y = 6;
 const AXIS_MIN = 1;
 /** Niveau moyen d'une compétence (3 sur 5, Hard comme Soft Skills) : il sépare les quadrants. */
 const ID3A_MID = 3;
-// Hauteur du tracé. Relevée une première fois de 480 à 640 avec la taille
-// des vignettes (des pastilles presque doublées se seraient recouvertes dès
-// que deux personnes partagent un cadran), puis à 880 : le pas entre deux
-// graduations de 0,5 sur l'ordonnée Aptitudes était encore trop petit pour
-// séparer deux vignettes voisines. Tout ce que dessine `MatrixBackground` se
-// déduit des axes, la hauteur se change donc ici seule.
-const MATRIX_HEIGHT = 880;
-// Quadrillage secondaire (pas de 0.25) — lecture plus fine entre les
-// graduations principales de 0.5, sans les dupliquer.
 
 type Domain = [number, number];
 const FULL_DOMAIN: Domain = [AXIS_MIN, AXIS_MAX];
@@ -110,11 +101,6 @@ function ticksFor([lo, hi]: Domain, step: number, offset = 0) {
   return out;
 }
 
-/** Hauteur du tracé selon l'étendue des Aptitudes : 880 px pour l'échelle
- *  complète (1 à 6), moins quand le cadrage se resserre. */
-function matrixHeight([lo, hi]: Domain) {
-  return Math.round(Math.max(520, Math.min(MATRIX_HEIGHT, 140 + (hi - lo) * 148)));
-}
 
 const ALL_RATINGS: PerformanceRating[] = ["VERY_LOW", "LOW", "AVERAGE", "GOOD", "OUTSTANDING"];
 
@@ -992,7 +978,20 @@ export default function ID3AMatrixPage() {
   const [xDomain, yDomain] = useMemo<[Domain, Domain]>(() => {
     if (!fitToData) return [FULL_DOMAIN, FULL_DOMAIN];
     const shown = [...currentPoints, ...comparePoints, ...personTrail];
-    return [fitDomain(shown.map((p) => p.x)), fitDomain(shown.map((p) => p.y))];
+    // Même écart sur les deux axes : le repère reste carré, comme dans le rapport PDF.
+    const fx = fitDomain(shown.map((p) => p.x));
+    const fy = fitDomain(shown.map((p) => p.y));
+    const span = Math.max(fx[1] - fx[0], fy[1] - fy[0]);
+    const widen = ([lo, hi]: Domain): Domain => {
+      let a = lo;
+      let b = hi;
+      while (b - a < span - 1e-9) {
+        if (b < AXIS_MAX) b += 0.5;
+        if (b - a < span - 1e-9 && a > AXIS_MIN) a -= 0.5;
+      }
+      return [a, b];
+    };
+    return [widen(fx), widen(fy)];
   }, [fitToData, currentPoints, comparePoints, personTrail]);
 
   const objectivePairs = useMemo<ObjectivePair[]>(() => {
@@ -1311,8 +1310,10 @@ export default function ID3AMatrixPage() {
           {/* Échelle des abscisses réduite de 20 % pour les vues Manager et
               CEO (Admin Entreprise) — seule la vue Super Admin garde la
               pleine largeur. */}
-          <ResponsiveContainer width={isManager || isCompanyAdmin ? "80%" : "100%"} height={matrixHeight(yDomain)}>
-            <ScatterChart margin={{ top: 20, right: 30, bottom: 20, left: 10 }}>
+          <Box sx={{ width: "100%", maxWidth: 940, mx: "auto" }}>
+          {/* Repère carré : marges verticales (20 + 50 + axe X 30) = horizontales (10 + axe Y 60 + 30). */}
+          <ResponsiveContainer width="100%" aspect={1}>
+            <ScatterChart margin={{ top: 20, right: 30, bottom: 50, left: 10 }}>
               <Customized component={<MatrixBackground enabled={matrixBackground} xDomain={xDomain} yDomain={yDomain} />} />
               <CartesianGrid stroke="#D5DBE3" />
               <XAxis
@@ -1377,6 +1378,7 @@ export default function ID3AMatrixPage() {
               )}
             </ScatterChart>
           </ResponsiveContainer>
+          </Box>
 
           <Stack direction="row" spacing={3} flexWrap="wrap" justifyContent="center" sx={{ mt: 1 }}>
             <Stack direction="row" spacing={2} flexWrap="wrap" justifyContent="center">
