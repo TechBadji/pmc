@@ -84,6 +84,15 @@
     "sunuAttitude": "SUNU Attitude score",
     "sunuValues": "The five values",
     "rubricsNav": "Sections",
-    "stepOf": "Step {{n}} of {{total}}"
+    "stepOf": "Step {{n}} of {{total}}",
+    "picksIntro": "Pick the {{n}} behaviours that best describe their strengths, then the {{n}} where they would gain most by improving. A behaviour can appear in one column only.",
+    "pickTitle": {
+      "strengths": "Key strengths",
+      "improvements": "Priority development areas"
+    },
+    "pickEmpty": "Select from the grid below",
+    "pickBehaviour": "Behaviour",
+    "pickStrength": "Strength",
+    "pickImprovement": "Area"
   }
 }

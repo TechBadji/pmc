@@ -164,6 +164,7 @@ export default function Feedback360Panel() {
   const viewItems = useMemo(() => (shownFw ? shownFw.groups.flatMap((g) => g.items) : []), [shownFw]);
   const labelOf = (key: string) => viewItems.find((i) => i.key === key)?.label ?? key;
   const picks = fw?.picks ?? 3;
+  const labelOfForm = (key: string) => allItems.find((i) => i.key === key)?.label ?? key;
   const readOnly = !!campaign?.is_closed;
   const isSelf = subjectId === user?.id;
   // Étapes : contexte (sauf auto-évaluation), instantané, une par rubrique, la rubrique CAP (SUNU) d'un seul tenant, atouts/axes, commentaires.
@@ -928,44 +929,144 @@ export default function Feedback360Panel() {
                 </Stack>
               ))}
               {current?.kind === "picks" && (
-                <Stack spacing={2}>
-                  {(
-                    [
-                      ["strengths", strengths, setStrengths, improvements, "success"],
-                      ["improvements", improvements, setImprovements, strengths, "warning"],
-                    ] as const
-                  ).map(([field, list, setList, other, color]) => (
-                    <Paper key={field} variant="outlined" sx={{ p: 2, borderColor: showMissing && list.length !== picks ? "error.main" : undefined }}>
-                      <Typography fontWeight={800}>{t(`feedback360.pick.${field}`, { n: picks })}</Typography>
-                      <Typography variant="caption" color="text.secondary">
-                        {t("feedback360.pickCount", { done: list.length, n: picks })}
+                <Stack spacing={2.5}>
+                  <Typography variant="body2" color="text.secondary">
+                    {t("feedback360.picksIntro", { n: picks })}
+                  </Typography>
+                  <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 2 }}>
+                    {(
+                      [
+                        ["strengths", strengths, setStrengths, improvements, "#169B48"],
+                        ["improvements", improvements, setImprovements, strengths, "#D9822B"],
+                      ] as const
+                    ).map(([field, list, setList, other, accent]) => (
+                      <Paper
+                        key={field}
+                        variant="outlined"
+                        sx={{ p: 2, borderTop: `4px solid ${accent}`, borderColor: showMissing && list.length !== picks ? "error.main" : undefined, borderTopColor: accent }}
+                      >
+                        <Stack direction="row" justifyContent="space-between" alignItems="baseline" sx={{ mb: 1.5 }}>
+                          <Typography fontWeight={800} sx={{ textTransform: "uppercase", letterSpacing: 0.6, fontSize: 13 }}>
+                            {t(`feedback360.pickTitle.${field}`)}
+                          </Typography>
+                          <Typography variant="caption" fontWeight={800} sx={{ color: list.length === picks ? accent : "text.secondary", fontVariantNumeric: "tabular-nums" }}>
+                            {list.length}/{picks}
+                          </Typography>
+                        </Stack>
+                        <Stack spacing={1}>
+                          {Array.from({ length: picks }).map((_, idx) => {
+                            const key = list[idx];
+                            return (
+                              <Box
+                                key={idx}
+                                sx={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: 1.25,
+                                  minHeight: 44,
+                                  px: 1.25,
+                                  borderRadius: 1,
+                                  border: "1px",
+                                  borderStyle: key ? "solid" : "dashed",
+                                  borderColor: key ? accent : "divider",
+                                  bgcolor: key ? `${accent}14` : "transparent",
+                                }}
+                              >
+                                <Typography sx={{ fontWeight: 800, fontSize: 20, color: key ? accent : "text.disabled", width: 22, fontVariantNumeric: "tabular-nums" }}>{idx + 1}</Typography>
+                                <Typography variant="body2" sx={{ flex: 1, fontWeight: key ? 700 : 400, color: key ? "text.primary" : "text.disabled" }}>
+                                  {key ? labelOfForm(key) : t("feedback360.pickEmpty")}
+                                </Typography>
+                                {key && !readOnly && (
+                                  <Button size="small" color="inherit" sx={{ minWidth: 0, px: 1, color: "text.secondary" }} onClick={() => togglePick([...list], setList as (v: string[]) => void, [...other], key)}>
+                                    ✕
+                                  </Button>
+                                )}
+                              </Box>
+                            );
+                          })}
+                        </Stack>
+                      </Paper>
+                    ))}
+                  </Box>
+
+                  <Paper variant="outlined" sx={{ overflow: "hidden" }}>
+                    <Box sx={{ display: "grid", gridTemplateColumns: "1fr 96px 96px", alignItems: "center", px: 2, py: 1, bgcolor: "#1F2A44", color: "#fff" }}>
+                      <Typography variant="caption" fontWeight={800} sx={{ textTransform: "uppercase", letterSpacing: 0.6 }}>
+                        {t("feedback360.pickBehaviour")}
                       </Typography>
-                      {fw.groups.map((fg) => (
-                        <Box key={fg.key} sx={{ mt: 1.25 }}>
-                          <Typography variant="caption" fontWeight={800} color="text.secondary" sx={{ textTransform: "uppercase" }}>
+                      <Typography variant="caption" fontWeight={800} textAlign="center" sx={{ textTransform: "uppercase", letterSpacing: 0.6 }}>
+                        {t("feedback360.pickStrength")}
+                      </Typography>
+                      <Typography variant="caption" fontWeight={800} textAlign="center" sx={{ textTransform: "uppercase", letterSpacing: 0.6 }}>
+                        {t("feedback360.pickImprovement")}
+                      </Typography>
+                    </Box>
+                    {fw.groups.map((fg) => (
+                      <Box key={fg.key}>
+                        <Box sx={{ px: 2, py: 0.75, bgcolor: "action.hover", borderTop: "1px solid", borderColor: "divider" }}>
+                          <Typography variant="caption" fontWeight={800} color="text.secondary" sx={{ textTransform: "uppercase", letterSpacing: 0.6 }}>
                             {fg.label}
                           </Typography>
-                          <Stack direction="row" flexWrap="wrap" gap={0.75} sx={{ mt: 0.5 }}>
-                            {fg.items.map((it) => {
-                              const on = list.includes(it.key);
-                              const blocked = !on && (other.includes(it.key) || list.length >= picks);
-                              return (
-                                <Chip
-                                  key={it.key}
-                                  label={it.label}
-                                  size="small"
-                                  color={on ? color : "default"}
-                                  variant={on ? "filled" : "outlined"}
-                                  disabled={readOnly || blocked}
-                                  onClick={() => togglePick([...list], setList as (v: string[]) => void, [...other], it.key)}
-                                />
-                              );
-                            })}
-                          </Stack>
                         </Box>
-                      ))}
-                    </Paper>
-                  ))}
+                        {fg.items.map((it) => {
+                          const isS = strengths.includes(it.key);
+                          const isI = improvements.includes(it.key);
+                          const cell = (on: boolean, field: "s" | "i") => {
+                            const accent = field === "s" ? "#169B48" : "#D9822B";
+                            const list = field === "s" ? strengths : improvements;
+                            const other = field === "s" ? improvements : strengths;
+                            const blocked = !on && (other.includes(it.key) || list.length >= picks);
+                            return (
+                              <Box sx={{ display: "flex", justifyContent: "center" }}>
+                                <Button
+                                  size="small"
+                                  variant={on ? "contained" : "outlined"}
+                                  disabled={readOnly || blocked}
+                                  onClick={() =>
+                                    field === "s"
+                                      ? togglePick([...strengths], setStrengths, [...improvements], it.key)
+                                      : togglePick([...improvements], setImprovements, [...strengths], it.key)
+                                  }
+                                  sx={{
+                                    minWidth: 64,
+                                    textTransform: "none",
+                                    fontWeight: 700,
+                                    borderColor: on ? accent : "divider",
+                                    color: on ? "#fff" : "text.secondary",
+                                    bgcolor: on ? accent : "transparent",
+                                    "&:hover": { bgcolor: on ? accent : `${accent}14`, borderColor: accent },
+                                  }}
+                                >
+                                  {on ? `#${list.indexOf(it.key) + 1}` : "+"}
+                                </Button>
+                              </Box>
+                            );
+                          };
+                          return (
+                            <Box
+                              key={it.key}
+                              sx={{
+                                display: "grid",
+                                gridTemplateColumns: "1fr 96px 96px",
+                                alignItems: "center",
+                                px: 2,
+                                py: 0.75,
+                                borderTop: "1px solid",
+                                borderColor: "divider",
+                                bgcolor: isS ? "#169B480D" : isI ? "#D9822B0D" : undefined,
+                              }}
+                            >
+                              <Typography variant="body2" fontWeight={isS || isI ? 700 : 400}>
+                                {it.label}
+                              </Typography>
+                              {cell(isS, "s")}
+                              {cell(isI, "i")}
+                            </Box>
+                          );
+                        })}
+                      </Box>
+                    ))}
+                  </Paper>
                 </Stack>
               )}
               {current?.kind === "comments" &&

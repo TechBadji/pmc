@@ -84,6 +84,15 @@
     "sunuAttitude": "Note SUNU Attitude",
     "sunuValues": "Les cinq valeurs",
     "rubricsNav": "Rubriques",
-    "stepOf": "Étape {{n}} sur {{total}}"
+    "stepOf": "Étape {{n}} sur {{total}}",
+    "picksIntro": "Retenez les {{n}} comportements qui caractérisent le mieux ses forces, puis les {{n}} sur lesquels il ou elle gagnerait le plus à progresser. Un comportement ne peut figurer que dans une seule colonne.",
+    "pickTitle": {
+      "strengths": "Atouts majeurs",
+      "improvements": "Axes de progrès prioritaires"
+    },
+    "pickEmpty": "À sélectionner dans la grille ci-dessous",
+    "pickBehaviour": "Comportement",
+    "pickStrength": "Atout",
+    "pickImprovement": "Axe"
   }
 }
