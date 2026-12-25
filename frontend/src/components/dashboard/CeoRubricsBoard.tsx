@@ -28,6 +28,7 @@ import { ENPS_COLORS, enpsCategory, enpsReading, type EnpsResults } from "@/util
 import { GLOBAL_READING_COLORS, globalReading } from "@/utils/psychologicalSafety";
 import { average, ratingForAltitude } from "@/utils/performance";
 import { leadershipLine } from "@/utils/leadership";
+import NineBoxMiniBoard from "@/components/talents/NineBoxMiniBoard";
 
 /* Planche de synthèse du dirigeant : une tuile par rubrique, dans l'ordre de la
  * maquette (équipe, performance, efficacité, puis climat, puis talents). Style
@@ -45,10 +46,6 @@ const GOOD = "#2E9E44";
 const WARN = "#E3A008";
 const BAD = "#D7263D";
 
-const NINE_BOX_COLOR: Record<string, string> = {
-  "22": "#4A9A52", "21": "#17A89E", "12": "#17A89E", "20": "#D9B42C", "11": "#2E7FC1",
-  "02": "#2E7FC1", "10": "#F28C28", "01": "#F28C28", "00": "#B23F3F",
-};
 
 type Quality = TeamRelationship["quality"];
 interface CommitteePayload {
@@ -490,12 +487,6 @@ export default function CeoRubricsBoard({ members, evaluations }: { departments?
       color: performanceColors[ratingForAltitude(x.perf)],
       detail: `${x.perf.toFixed(0)} % · ${x.prog! >= 0 ? "+" : ""}${fmt(x.prog!)} %`,
     }));
-  const boxOf = (perf: number, prog: number) => `${perf < 75 ? 0 : perf < 90 ? 1 : 2}${prog <= 0 ? 0 : prog < 6 ? 1 : 2}`;
-  const boxes = new Map<string, typeof talents>();
-  talents.filter((x) => x.prog !== null).forEach((x) => {
-    const k = boxOf(x.perf, x.prog!);
-    boxes.set(k, [...(boxes.get(k) ?? []), x]);
-  });
 
   const hasEvals = now.length > 0;
   const noData = t("rubricsBoard.noData");
@@ -816,47 +807,10 @@ export default function CeoRubricsBoard({ members, evaluations }: { departments?
         {tpd.length === 0 ? (
           <Empty text={noData} />
         ) : (
-          <Stack direction="row" spacing={0.5}>
-            <Typography sx={{ writingMode: "vertical-rl", transform: "rotate(180deg)", fontSize: 10, fontWeight: 700, color: MUTED, textAlign: "center", letterSpacing: "0.04em" }}>
-              {t("rubricsBoard.ninebox.progression").toUpperCase()}
-            </Typography>
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Box sx={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "3px" }}>
-                {["2", "1", "0"].flatMap((row) =>
-                  ["0", "1", "2"].map((col) => {
-                    const k = `${col}${row}`;
-                    const list = boxes.get(k) ?? [];
-                    const color = NINE_BOX_COLOR[k];
-                    return (
-                      <Box key={k}>
-                        <Box sx={{ position: "relative", minHeight: wide("ninebox") ? 96 : 58, borderRadius: 1, bgcolor: `${color}1A`, borderTop: `3px solid ${color}`, p: 0.5, "&:hover": { zIndex: 5 } }}>
-                          <Typography sx={{ fontSize: 9, fontWeight: 700, color: INK, lineHeight: 1.15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                            {t(`talents.box.${k}.title`)}
-                          </Typography>
-                          <Stack direction="row" flexWrap="wrap" sx={{ mt: 0.5, pr: 2.5, rowGap: "2px", "& > * + *": { ml: "-6px" } }}>
-                            {list.slice(0, wide("ninebox") ? 14 : 4).map((x) => (
-                              <Tooltip key={x.e.user} title={<PersonTip name={x.e.user_name} detail={`${x.perf.toFixed(0)} % · ${x.prog! >= 0 ? "+" : ""}${fmt(x.prog!)} %`} />} placement="top" arrow>
-                                <Avatar
-                                  src={x.e.user_avatar ?? undefined}
-                                  sx={{ ...ZOOM_ON_HOVER, position: "relative", width: wide("ninebox") ? 30 : 18, height: wide("ninebox") ? 30 : 18, fontSize: 9, border: "1.5px solid #fff", "&:hover": { transform: `scale(${wide("ninebox") ? 2.8 : 4.6})`, zIndex: 30, borderWidth: "0.5px", boxShadow: "0 0 0 1px #fff, 0 10px 28px rgba(0,0,0,0.4)" } }}
-                                >
-                                  {x.e.user_name.slice(0, 1)}
-                                </Avatar>
-                              </Tooltip>
-                            ))}
-                          </Stack>
-                          <Typography sx={{ position: "absolute", right: 5, bottom: 2, fontSize: 14, fontWeight: 800, color, ...NUM }}>{list.length}</Typography>
-                        </Box>
-                      </Box>
-                    );
-                  })
-                )}
-              </Box>
-              <Typography sx={{ fontSize: 10, fontWeight: 700, color: MUTED, textAlign: "center", mt: 0.5, letterSpacing: "0.04em" }}>
-                {t("rubricsBoard.ninebox.performance").toUpperCase()}
-              </Typography>
-            </Box>
-          </Stack>
+          <NineBoxMiniBoard
+            large={wide("ninebox")}
+            people={talents.filter((x) => x.prog !== null).map((x) => ({ id: x.e.user, name: x.e.user_name, avatar: x.e.user_avatar, perf: x.perf, prog: x.prog! }))}
+          />
         )}
       </Tile>
     </Box>
