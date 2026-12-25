@@ -335,7 +335,7 @@ function PhotoDot({ cx, cy, payload, dimmed, onSelect }: any) {
         x={cx}
         y={cy - r - 6}
         textAnchor="middle"
-        fontSize={hovered ? 13 : 10}
+        fontSize={hovered ? 15 : 13}
         fontWeight={700}
         fill={color}
         stroke={CHART_NEUTRALS.halo}
@@ -374,11 +374,11 @@ function StartDot({ cx, cy, payload, onSelect }: any) {
     >
       <circle cx={cx} cy={cy} r={START_R + 1.5} fill={CHART_NEUTRALS.halo} />
       <circle cx={cx} cy={cy} r={START_R} fill={color} />
-      <text x={cx} y={cy - START_R - 5} textAnchor="middle" fontSize={10} fontWeight={700} fill={color}
+      <text x={cx} y={cy - START_R - 7} textAnchor="middle" fontSize={13} fontWeight={700} fill={color}
         stroke={CHART_NEUTRALS.halo} strokeWidth={3} paintOrder="stroke">
         {p.altitude}%
       </text>
-      <text x={cx} y={cy + START_R + 11} textAnchor="middle" fontSize={9} fontWeight={600} fill={CHART_NEUTRALS.axisTitle}
+      <text x={cx} y={cy + START_R + 16} textAnchor="middle" fontSize={11} fontWeight={600} fill="#5A6170"
         stroke={CHART_NEUTRALS.halo} strokeWidth={3} paintOrder="stroke">
         HSI {fmt(p.hsi)} · SSI {fmt(p.ssi)}
       </text>
@@ -404,7 +404,7 @@ function shrinkLine(x1: number, y1: number, x2: number, y2: number, startR: numb
   };
 }
 
-const START_R = 6;
+const START_R = 9;
 // Rayons réels des extrémités : vignette photo d'arrivée (PhotoDot, 28) et point de départ (StartDot).
 const DOT_RADIUS = { full: 28, dimmed: START_R };
 // Écart entre la pointe d'une flèche et la vignette qu'elle vise. À 3 px, la
@@ -532,20 +532,31 @@ function MatrixBackground({ xAxisMap, yAxisMap, enabled, xDomain = FULL_DOMAIN, 
   const xAxis = xAxisMap?.[0];
   const yAxis = yAxisMap?.[0];
   if (!xAxis || !yAxis) return null;
-  const x0 = xAxis.scale(xDomain[0]);
-  const x5 = xAxis.scale(xDomain[1]);
-  const y0 = yAxis.scale(yDomain[0]);
-  const y5 = yAxis.scale(yDomain[1]);
+  // Cadrans teintés, comme dans le rapport PDF ID-3A.
+  const xl = xAxis.scale(xDomain[0]);
+  const xh = xAxis.scale(xDomain[1]);
+  const yl = yAxis.scale(yDomain[0]);
+  const yh = yAxis.scale(yDomain[1]);
+  const xm = xAxis.scale(Math.min(Math.max(ID3A_MID, xDomain[0]), xDomain[1]));
+  const ym = yAxis.scale(Math.min(Math.max(ID3A_MID, yDomain[0]), yDomain[1]));
+  const rect = (x1: number, y1: number, x2: number, y2: number, fill: string) => (
+    <rect x={Math.min(x1, x2)} y={Math.min(y1, y2)} width={Math.abs(x2 - x1)} height={Math.abs(y2 - y1)} fill={fill} />
+  );
   return (
-    <rect
-      x={Math.min(x0, x5)}
-      y={Math.min(y0, y5)}
-      width={Math.abs(x5 - x0)}
-      height={Math.abs(y0 - y5)}
-      fill="#f3f2ee"
-    />
+    <g>
+      {rect(xl, ym, xm, yl, QUAD_TINTS.watch)}
+      {rect(xm, ym, xh, yl, QUAD_TINTS.relational)}
+      {rect(xl, yh, xm, ym, QUAD_TINTS.experts)}
+      {rect(xm, yh, xh, ym, QUAD_TINTS.talents)}
+    </g>
   );
 }
+
+const QUAD_TINTS = { watch: "#FBECEC", relational: "#E7F6F4", experts: "#EAF2FA", talents: "#E9F4EA" };
+const QUAD_NAVY = "#1F2A44";
+const HIGH_GREEN = "#4A9A52";
+/** Niveau élevé d'une compétence (4 sur 5). */
+const ID3A_HIGH = 4;
 
 function MatrixQuadrants({ xAxisMap, yAxisMap, xDomain = FULL_DOMAIN, yDomain = FULL_DOMAIN }: any) {
   const { t } = useTranslation();
@@ -558,27 +569,39 @@ function MatrixQuadrants({ xAxisMap, yAxisMap, xDomain = FULL_DOMAIN, yDomain = 
   const y0 = yAxis.scale(yDomain[0]);
   const y5 = yAxis.scale(yDomain[1]);
   const yMid = yAxis.scale(ID3A_MID);
-  const labelStyle = {
-    fontSize: 10,
-    fontWeight: 700,
-    letterSpacing: 0.6,
-    fill: CHART_NEUTRALS.quadrantLabel,
-  } as const;
+  const inX = (v: number) => v > xDomain[0] && v < xDomain[1];
+  const inY = (v: number) => v > yDomain[0] && v < yDomain[1];
+  const hx = xAxis.scale(ID3A_HIGH);
+  const hy = yAxis.scale(ID3A_HIGH);
+  const labelStyle = { fontSize: 13, fontWeight: 600, letterSpacing: 0.3, fill: QUAD_NAVY } as const;
+  const highStyle = { fontSize: 11, fontWeight: 600, fill: HIGH_GREEN } as const;
 
   return (
     <g>
-      <line x1={xMid} y1={y5} x2={xMid} y2={y0} stroke="#e1e0d9" strokeWidth={1} strokeDasharray="3 3" />
-      <line x1={x0} y1={yMid} x2={x5} y2={yMid} stroke="#e1e0d9" strokeWidth={1} strokeDasharray="3 3" />
-      <text x={x0 + 8} y={y5 + 14} textAnchor="start" style={labelStyle}>
+      {inX(ID3A_MID) && <line x1={xMid} y1={y5} x2={xMid} y2={y0} stroke={QUAD_NAVY} strokeWidth={2} strokeDasharray="6 4" />}
+      {inY(ID3A_MID) && <line x1={x0} y1={yMid} x2={x5} y2={yMid} stroke={QUAD_NAVY} strokeWidth={2} strokeDasharray="6 4" />}
+      {inX(ID3A_HIGH) && (
+        <>
+          <line x1={hx} y1={y5} x2={hx} y2={y0} stroke={HIGH_GREEN} strokeWidth={1.75} strokeDasharray="4 4" />
+          <text x={hx + 6} y={y0 - 26} style={highStyle}>4 · élevé</text>
+        </>
+      )}
+      {inY(ID3A_HIGH) && (
+        <>
+          <line x1={x0} y1={hy} x2={x5} y2={hy} stroke={HIGH_GREEN} strokeWidth={1.75} strokeDasharray="4 4" />
+          <text x={x5 - 6} y={hy - 6} textAnchor="end" style={highStyle}>4 · élevé</text>
+        </>
+      )}
+      <text x={x0 + 12} y={y5 + 22} textAnchor="start" style={labelStyle}>
         {t("id3aMatrix.quadrantExperts").toUpperCase()}
       </text>
-      <text x={x5 - 8} y={y5 + 14} textAnchor="end" style={labelStyle}>
+      <text x={x5 - 12} y={y5 + 22} textAnchor="end" style={labelStyle}>
         {t("id3aMatrix.quadrantTalents").toUpperCase()}
       </text>
-      <text x={x0 + 8} y={y0 - 8} textAnchor="start" style={labelStyle}>
+      <text x={x0 + 12} y={y0 - 10} textAnchor="start" style={labelStyle}>
         {t("id3aMatrix.quadrantWatch").toUpperCase()}
       </text>
-      <text x={x5 - 8} y={y0 - 8} textAnchor="end" style={labelStyle}>
+      <text x={x5 - 12} y={y0 - 10} textAnchor="end" style={labelStyle}>
         {t("id3aMatrix.quadrantRelational").toUpperCase()}
       </text>
     </g>
@@ -783,7 +806,7 @@ export default function ID3AMatrixPage() {
   ].join(" · ");
   const displayScope = useDisplayScope();
   const [viewMode, setViewMode] = useState<"matrix" | "objectives">(() => displayScope.firstShown("matrix", ["matrix", "objectives"] as const));
-  const [matrixBackground, setMatrixBackground] = useState(false);
+  const [matrixBackground, setMatrixBackground] = useState(true);
   /** Axes ajustés aux notes affichées (par défaut) ou échelle complète 1-6. */
   const [fitToData, setFitToData] = useState(true);
   const [loading, setLoading] = useState(true);
@@ -1291,8 +1314,7 @@ export default function ID3AMatrixPage() {
           <ResponsiveContainer width={isManager || isCompanyAdmin ? "80%" : "100%"} height={matrixHeight(yDomain)}>
             <ScatterChart margin={{ top: 20, right: 30, bottom: 20, left: 10 }}>
               <Customized component={<MatrixBackground enabled={matrixBackground} xDomain={xDomain} yDomain={yDomain} />} />
-              <CartesianGrid horizontalValues={ticksFor(yDomain, 0.5, 0.25)} verticalValues={ticksFor(xDomain, 0.5, 0.25)} stroke="#e1e0d9" strokeDasharray="2 3" strokeOpacity={0.6} />
-              <CartesianGrid stroke="#e1e0d9" />
+              <CartesianGrid stroke="#D5DBE3" />
               <XAxis
                 type="number"
                 dataKey="x"
@@ -1300,7 +1322,7 @@ export default function ID3AMatrixPage() {
                 domain={xDomain}
                 ticks={ticksFor(xDomain, 0.5)}
                 tick={{ fill: "#898781", fontSize: 12 }}
-                label={{ value: "ATTITUDE (SOFT SKILLS)", position: "insideBottom", offset: -10, fill: CHART_NEUTRALS.axisTitle }}
+                label={{ value: "ATTITUDES — SSI (Soft Skills)", position: "insideBottom", offset: -10, fill: QUAD_NAVY, fontSize: 15, fontWeight: 600 }}
               />
               <YAxis
                 type="number"
@@ -1309,7 +1331,7 @@ export default function ID3AMatrixPage() {
                 domain={yDomain}
                 ticks={ticksFor(yDomain, 0.5)}
                 tick={{ fill: "#898781", fontSize: 12 }}
-                label={{ value: "APTITUDES (HARD SKILLS)", angle: -90, position: "insideLeft", fill: CHART_NEUTRALS.axisTitle }}
+                label={{ value: "APTITUDES — HSI (Hard Skills)", angle: -90, position: "insideLeft", fill: QUAD_NAVY, fontSize: 15, fontWeight: 600, style: { textAnchor: "middle" } }}
               />
               <ZAxis type="number" dataKey="z" range={[120, 120]} />
               <Customized component={<MatrixQuadrants xDomain={xDomain} yDomain={yDomain} />} />
