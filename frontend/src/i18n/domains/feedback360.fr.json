@@ -82,6 +82,8 @@
     "sunuTitle": "SUNU Attitude",
     "sunuIntro": "En % de la grille NP 707 (80 à 120 %, 100 % = aligné aux attentes). Les cinq valeurs se lisent dans les comportements du référentiel général.",
     "sunuAttitude": "Note SUNU Attitude",
-    "sunuValues": "Les cinq valeurs"
+    "sunuValues": "Les cinq valeurs",
+    "rubricsNav": "Rubriques",
+    "stepOf": "Étape {{n}} sur {{total}}"
   }
 }

@@ -82,6 +82,8 @@
     "sunuTitle": "SUNU Attitude",
     "sunuIntro": "As a % of the NP 707 grid (80 to 120%, 100% = meets expectations). The five values are read from behaviours in the general framework.",
     "sunuAttitude": "SUNU Attitude score",
-    "sunuValues": "The five values"
+    "sunuValues": "The five values",
+    "rubricsNav": "Sections",
+    "stepOf": "Step {{n}} of {{total}}"
   }
 }

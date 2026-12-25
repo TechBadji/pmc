@@ -22,6 +22,7 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import KeyboardArrowRightIcon from "@mui/icons-material/KeyboardArrowRight";
 import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf";
@@ -185,6 +186,19 @@ export default function Feedback360Panel() {
     if (st.kind === "group") return st.groups!.every((g) => !!directions[g.key] && g.items.every((it) => ratings[it.key] !== undefined));
     if (st.kind === "picks") return strengths.length === picks && improvements.length === picks;
     return true;
+  };
+  const stepCount = (i: number): [number, number] => {
+    const st = steps[i];
+    if (!fw || !st) return [0, 0];
+    if (st.kind === "context") return [fw.context.filter((c) => !!context[c.key]).length, fw.context.length];
+    if (st.kind === "snapshot") return [fw.snapshot.filter((q) => snapshot[q.key] !== undefined).length, fw.snapshot.length];
+    if (st.kind === "group") {
+      const gs = st.groups!;
+      const done = gs.reduce((n, g) => n + g.items.filter((it) => ratings[it.key] !== undefined).length + (directions[g.key] ? 1 : 0), 0);
+      return [done, gs.reduce((n, g) => n + g.items.length + 1, 0)];
+    }
+    if (st.kind === "picks") return [strengths.length + improvements.length, 2 * picks];
+    return [fw.questions.filter((q) => (texts[q.key] ?? "").trim()).length, fw.questions.length];
   };
   const current = steps[step];
   const capStep = current?.groups?.[0]?.rubric === "cap";
@@ -654,7 +668,7 @@ export default function Feedback360Panel() {
       )}
 
       {tab === 1 && fw && (
-        <Stack spacing={2} maxWidth={980}>
+        <Stack spacing={2} maxWidth={1180}>
           <TextField select size="small" label={t("feedback360.person")} value={subjectId} onChange={(e) => setSubjectId(Number(e.target.value))} sx={{ width: 320 }}>
             {user && <MenuItem value={user.id}>{t("feedback360.me")}</MenuItem>}
             {people
@@ -692,18 +706,89 @@ export default function Feedback360Panel() {
                 </Paper>
               )}
 
-              <Stack direction="row" flexWrap="wrap" gap={1}>
-                {steps.map((st, i) => (
-                  <Chip
-                    key={`${st.kind}-${st.label}`}
-                    label={`${i + 1}. ${st.label}`}
-                    onClick={() => setStep(i)}
-                    color={step === i ? "primary" : stepDone(i) ? "success" : showMissing ? "error" : "default"}
-                    variant={step === i ? "filled" : "outlined"}
-                  />
-                ))}
-              </Stack>
+              <Box sx={{ display: "flex", flexDirection: { xs: "column", md: "row" }, gap: 2.5, alignItems: "flex-start" }}>
+              <Paper
+                variant="outlined"
+                component="nav"
+                sx={{ width: { xs: "100%", md: 280 }, flexShrink: 0, position: { md: "sticky" }, top: { md: 80 }, p: 1, maxHeight: { md: "calc(100vh - 100px)" }, overflowY: "auto" }}
+              >
+                <Typography variant="caption" fontWeight={800} color="text.secondary" sx={{ px: 1, textTransform: "uppercase", letterSpacing: 0.5 }}>
+                  {t("feedback360.rubricsNav")}
+                </Typography>
+                {steps.map((st, i) => {
+                  const [d, n] = stepCount(i);
+                  const done = stepDone(i);
+                  const active = step === i;
+                  const late = showMissing && !done;
+                  return (
+                    <Box
+                      key={`${st.kind}-${st.label}`}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setStep(i)}
+                      onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && setStep(i)}
+                      sx={{
+                        mt: 0.5,
+                        px: 1,
+                        py: 0.9,
+                        borderRadius: 1.5,
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 1.25,
+                        bgcolor: active ? "primary.main" : "transparent",
+                        color: active ? "primary.contrastText" : late ? "error.main" : "text.primary",
+                        "&:hover": { bgcolor: active ? "primary.main" : "action.hover" },
+                        transition: "background-color 150ms ease-out",
+                      }}
+                    >
+                      {done && !active ? (
+                        <CheckCircleIcon sx={{ fontSize: 24, color: "success.main" }} />
+                      ) : (
+                        <Box
+                          sx={{
+                            width: 24,
+                            height: 24,
+                            borderRadius: "50%",
+                            flexShrink: 0,
+                            display: "grid",
+                            placeItems: "center",
+                            fontSize: 12,
+                            fontWeight: 800,
+                            border: "2px solid",
+                            borderColor: active ? "primary.contrastText" : late ? "error.main" : "divider",
+                          }}
+                        >
+                          {i + 1}
+                        </Box>
+                      )}
+                      <Box sx={{ flex: 1, minWidth: 0 }}>
+                        <Typography variant="body2" fontWeight={active ? 800 : 600} sx={{ lineHeight: 1.25 }}>
+                          {st.label}
+                        </Typography>
+                        {n > 0 && st.kind !== "comments" && (
+                          <LinearProgress
+                            variant="determinate"
+                            value={(100 * d) / n}
+                            color={done ? "success" : "primary"}
+                            sx={{ mt: 0.5, height: 3, borderRadius: 2, bgcolor: active ? "rgba(255,255,255,0.3)" : undefined }}
+                          />
+                        )}
+                      </Box>
+                      {n > 0 && (
+                        <Typography variant="caption" fontWeight={700} sx={{ opacity: 0.8, fontVariantNumeric: "tabular-nums" }}>
+                          {d}/{n}
+                        </Typography>
+                      )}
+                    </Box>
+                  );
+                })}
+              </Paper>
 
+              <Stack spacing={2} sx={{ flex: 1, minWidth: 0, width: "100%" }}>
+              <Typography variant="overline" color="text.secondary" sx={{ lineHeight: 1.5 }}>
+                {t("feedback360.stepOf", { n: step + 1, total: steps.length })} · {current?.label}
+              </Typography>
               {subjectId === user?.id && <Alert severity="info">{t("feedback360.selfHint")}</Alert>}
 
               {current?.kind === "context" && (
@@ -919,6 +1004,8 @@ export default function Feedback360Panel() {
                   )
                 )}
               </Stack>
+              </Stack>
+              </Box>
             </>
           )}
         </Stack>
