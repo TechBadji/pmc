@@ -533,7 +533,15 @@ class PsychologicalSafetyResponseViewSet(viewsets.ModelViewSet):
         payload = {"teams": teams}
         if user.role in (user.Role.COMPANY_ADMIN, user.Role.SUPER_ADMIN) and not team:
             headcount = User.objects.filter(company_id=user.company_id, is_active=True).count()
-            payload["company"] = summarise(everything, headcount)
+            company_summary = summarise(everything, headcount)
+            # Règle stricte, comme pour le PSI consolidé d'une direction : dès
+            # qu'un département a des réponses sans atteindre le seuil, le PSI
+            # global n'est pas publié — sinon, rapproché des départements
+            # publiés, il livrerait par différence les scores du groupe masqué.
+            if company_summary["published"] and any(0 < t["respondents"] < min_respondents for t in teams):
+                company_summary = {k: v for k, v in company_summary.items() if k not in ("dimensions", "global")}
+                company_summary["published"] = False
+            payload["company"] = company_summary
             payload["organisation"] = summarise(
                 list(PsychologicalSafetyResponse.objects.filter(
                     company_id=user.company_id, campaign=campaign, scope=PsychologicalSafetyResponse.Scope.ORGANISATION

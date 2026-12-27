@@ -47,7 +47,7 @@ export default function PsiDirectionsHeatmap({ teams, company }: { teams: Team[]
               <TableCell align="right" sx={{ color: "text.secondary" }}>{r.respondents}/{r.headcount}</TableCell>
             </TableRow>
           ))}
-          {company?.published && company.global != null && (
+          {company?.published && company.global != null && !hidden.some((h) => h.respondents > 0) && (
             <TableRow sx={{ bgcolor: "action.hover" }}>
               <TableCell sx={{ fontWeight: 800 }}>{t("psiDepth.global")}</TableCell>
               {PSI_DIMENSIONS.map((k) => <CellWrap key={k}>{cell(dim(company, k))}</CellWrap>)}
