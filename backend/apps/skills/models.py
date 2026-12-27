@@ -54,6 +54,12 @@ class SkillItem(models.Model):
     description = models.TextField("Description", blank=True)
     weight = models.DecimalField("Pondération", max_digits=4, decimal_places=2, default=1)
     order = models.PositiveSmallIntegerField("Ordre", default=0)
+    level_descriptors = models.JSONField(
+        "Ce qu'on observe à chaque niveau (1 à 5)",
+        default=list,
+        blank=True,
+        help_text="Cinq textes, du niveau 1 au niveau 5 ; vide = échelle générique.",
+    )
 
     class Meta:
         verbose_name = "Item de compétence"

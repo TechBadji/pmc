@@ -48,6 +48,12 @@
         "desc": "Sert de modèle dans l'équipe."
       }
     },
-    "betweenShort": "entre {{low}} et {{high}}"
+    "betweenShort": "entre {{low}} et {{high}}",
+    "guideTitle": "{{name}} : ce qu'on observe à chaque niveau",
+    "guideHint": "Les compétences marquées d'une icône ont leur propre grille : survolez-la pour voir ce qu'on observe à chaque niveau.",
+    "descriptorsTitle": "Ce qu'on observe à chaque niveau",
+    "descriptorsHelp": "Décrivez des faits observables (verbes d'action) ; le niveau 3 correspond à l'attendu du poste. Laissez les cinq champs vides pour garder l'échelle générique.",
+    "descriptorsSet": "Grille 1–5",
+    "editDescriptors": "Grille des niveaux"
   }
 }

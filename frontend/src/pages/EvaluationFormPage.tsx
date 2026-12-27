@@ -25,6 +25,7 @@ import ValidationSummary from "@/components/feedback/ValidationSummary";
 import { apiMessage, fmtNum, hasExtraDecimals, nameList, outOfRange } from "@/utils/evaluationValidation";
 import { useIssues } from "@/utils/validation";
 import SkillScaleLegend from "@/components/SkillScaleLegend";
+import SkillLevelGuide from "@/components/SkillLevelGuide";
 import { skillScoreDescription, skillScoreLabel, type SkillScaleKind } from "@/utils/skillScale";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { apiClient } from "@/api/client";
@@ -401,6 +402,11 @@ export default function EvaluationFormPage() {
           </Stack>
         </Stack>
         <SkillScaleLegend kind={kind} color={color} />
+        {items.some((it) => it.level_descriptors?.length === 5) && (
+          <Typography variant="caption" color="text.secondary" sx={{ display: "block", px: 1.5, py: 0.75, borderBottom: "1px solid", borderColor: "divider" }}>
+            {t("skillScale.guideHint")}
+          </Typography>
+        )}
         <TableContainer>
           <Table size="small">
             <TableHead>
@@ -439,6 +445,9 @@ export default function EvaluationFormPage() {
                     </TableCell>
                     <TableCell>
                       {i + 1}. {item.name}
+                      {item.level_descriptors?.length === 5 && (
+                        <SkillLevelGuide name={item.name} descriptors={item.level_descriptors} kind={kind} color={color} score={scores[item.id]} />
+                      )}
                       {skillScoreLabel(t, kind, scores[item.id]) && (
                         <Typography variant="caption" sx={{ display: "block", color, fontWeight: 500, fontSize: 11.5, lineHeight: 1.3, mt: 0.25 }}>
                           {fmtNum(Number(scores[item.id]))} — {skillScoreLabel(t, kind, scores[item.id], true)}
@@ -446,7 +455,7 @@ export default function EvaluationFormPage() {
                       )}
                     </TableCell>
                     <TableCell align="center">
-                      <Tooltip title={skillScoreDescription(t, kind, scores[item.id]) ?? t("skillScale.legendTitle")} arrow placement="top">
+                      <Tooltip title={<span style={{ whiteSpace: "pre-line" }}>{skillScoreDescription(t, kind, scores[item.id], item.level_descriptors) ?? t("skillScale.legendTitle")}</span>} arrow placement="top">
                       <span>
                       <ScoreField
                         value={scores[item.id] ?? ""}

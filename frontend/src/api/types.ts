@@ -305,6 +305,8 @@ export interface SkillItem {
   description: string;
   weight: string;
   order: number;
+  /** Ce qu'on observe à chaque niveau, du 1 au 5 ; vide = échelle générique. */
+  level_descriptors?: string[];
 }
 
 export interface SkillMatrix {

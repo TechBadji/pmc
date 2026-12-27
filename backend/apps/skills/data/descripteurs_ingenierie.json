@@ -1,0 +1,72 @@
+{
+  "Ingénierie électrique HT/MT/BT": [
+    "Connaît les principes généraux ; ne lit pas seul un schéma unifilaire HT/MT.",
+    "Vérifie des schémas BT/MT simples ; les calculs de court-circuit et la sélectivité passent encore par un expert.",
+    "Valide les études HT/MT/BT de son périmètre (sections, protections, sélectivité, chutes de tension) sans reprise par un tiers.",
+    "Tranche les cas complexes (raccordement au réseau, postes HT, défauts récurrents) ; ses avis font foi en interne.",
+    "Référence reconnue par le gestionnaire de réseau et les bureaux de contrôle ; rédige les méthodes de calcul de l'entreprise."
+  ],
+  "Dimensionnement solaire et hybride": [
+    "Utilise un logiciel de simulation avec un modèle tout fait, sans pouvoir critiquer le résultat.",
+    "Dimensionne une centrale solaire raccordée au réseau ; les systèmes hybrides (solaire, batteries, groupe) demandent encore de l'aide.",
+    "Dimensionne et optimise des centrales solaires et hybrides (productible, stockage, part du groupe, coût de l'énergie) ; écart simulation / production réelle sous 5 %.",
+    "Conçoit des architectures hybrides complexes (micro-réseaux, sites isolés, plusieurs sources) et arbitre entre coût et fiabilité.",
+    "Ses modèles de dimensionnement deviennent le standard de l'entreprise ; sollicité pour les projets atypiques."
+  ],
+  "Validation technique des offres": [
+    "Valide les offres sans contrôle détaillé ; les erreurs sont découvertes pendant l'exécution.",
+    "Contrôle les offres avec une liste de points fournie ; les risques cachés lui échappent encore.",
+    "Valide chaque offre avant envoi (périmètre, hypothèses, risques, marge technique) ; les avenants dus à des erreurs d'offre sont rares.",
+    "Fait évoluer les offres pour gagner (variantes techniques, optimisation des coûts) et améliore le taux de réussite.",
+    "Définit le processus de validation des offres ; ses offres servent de modèles, les écarts offre / exécution sont quasi nuls."
+  ],
+  "Innovation technique": [
+    "Reproduit les solutions existantes, sans veille.",
+    "Fait de la veille et partage des idées, sans les concrétiser.",
+    "Propose chaque année des innovations chiffrées (gain, coût, risque) et en met au moins une en œuvre.",
+    "Pilote des projets pilotes, mesure leurs gains et généralise les meilleurs.",
+    "Ses innovations donnent un avantage concurrentiel reconnu (marché gagné, coût réduit, brevet ou prix)."
+  ],
+  "Normes et conformité technique": [
+    "Connaît les normes de nom seulement ; les non-conformités sont relevées par le bureau de contrôle.",
+    "Applique les normes principales (NF C 15-100, NF C 13-100/200, CEI 62446) avec une aide pour leur interprétation.",
+    "Garantit la conformité des projets de son périmètre ; les réserves du bureau de contrôle sont mineures et levées vite.",
+    "Anticipe les évolutions réglementaires et met à jour les pratiques avant qu'elles ne s'imposent.",
+    "Interlocuteur des autorités et des organismes de certification ; forme l'entreprise aux normes."
+  ],
+  "Support technique aux projets": [
+    "Intervient tard, sur demande, et règle les problèmes au cas par cas.",
+    "Répond aux sollicitations, mais ses délais de réponse bloquent parfois les chantiers.",
+    "Apporte un appui fiable et rapide aux chefs de projet ; les blocages techniques sont levés sans retard de chantier.",
+    "Anticipe les difficultés par des revues de projet et réduit les incidents de chantier de façon mesurable.",
+    "Son dispositif de support est un modèle : les équipes deviennent autonomes, les escalades se font rares."
+  ],
+  "Capitalisation technique": [
+    "Le savoir reste dans les têtes ; aucun retour d'expérience n'est formalisé.",
+    "Documente de façon irrégulière, sur demande.",
+    "Fait produire des retours d'expérience et des fiches types après chaque projet majeur, rangés et faciles à retrouver.",
+    "Sa base de connaissances est réellement utilisée et fait gagner du temps sur les offres et les études.",
+    "Son système de capitalisation est étendu à toute l'entreprise ; le départ d'un expert ne fait pas perdre son savoir."
+  ],
+  "IA appliquée à l'Ingénierie technique": [
+    "N'utilise aucun outil d'IA dans son travail.",
+    "Utilise ponctuellement un assistant d'IA (rédaction, recherche) et vérifie les résultats.",
+    "Intègre l'IA dans au moins un processus (pré-dimensionnement, analyse des données de production, rédaction d'offres), avec un gain de temps mesuré.",
+    "Pilote des cas d'usage avancés (maintenance prédictive, détection d'anomalies, optimisation) et encadre les risques (fiabilité, confidentialité).",
+    "Définit la feuille de route IA de l'ingénierie ; ses solutions sont déployées dans d'autres directions."
+  ],
+  "Management Stratégique": [
+    "Gère le quotidien, sans objectifs à moyen terme.",
+    "Décline les objectifs fixés par la direction générale, sans proposer d'orientations.",
+    "Construit et pilote une feuille de route annuelle, avec des indicateurs alignés sur la stratégie de l'entreprise.",
+    "Contribue activement à la stratégie au comité de direction et arbitre ses ressources selon les priorités de l'entreprise.",
+    "Ses propositions façonnent la stratégie de l'entreprise (nouveaux marchés, réorganisation) ; reconnu comme dirigeant."
+  ],
+  "Business English": [
+    "Lit des documents techniques simples avec un traducteur.",
+    "Comprend les échanges écrits et rédige des courriels simples ; l'oral reste difficile.",
+    "Mène seul une réunion technique et présente une offre en anglais ; lit normes et contrats sans aide.",
+    "Négocie en anglais avec des bailleurs et des fournisseurs internationaux ; rédige des rapports complets.",
+    "Représente l'entreprise en anglais dans des conférences et des négociations à fort enjeu, avec aisance."
+  ]
+}

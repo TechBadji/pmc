@@ -26,10 +26,14 @@ export function skillScoreLabel(t: TFunction, kind: SkillScaleKind, score: unkno
 }
 
 /** Phrase complète (bulle, légende) : la description du ou des niveaux. */
-export function skillScoreDescription(t: TFunction, kind: SkillScaleKind, score: unknown): string | null {
+export function skillScoreDescription(t: TFunction, kind: SkillScaleKind, score: unknown, descriptors?: string[]): string | null {
   const n = valid(score);
   if (n === null) return null;
   const low = Math.floor(n);
+  if (descriptors?.length === 5) {
+    const line = (lvl: number) => `${lvl} — ${t(`skillScale.${kind}.${lvl}.label`)} : ${descriptors[lvl - 1]}`;
+    return n === low ? line(low) : `${line(low)}\n${line(low + 1)}`;
+  }
   if (n === low) return `${low} — ${t(`skillScale.${kind}.${low}.label`)} : ${t(`skillScale.${kind}.${low}.desc`)}`;
   return `${skillScoreLabel(t, kind, n)}.`;
 }

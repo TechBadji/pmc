@@ -74,7 +74,9 @@
       "itemDuplicate": "The skill \"{{name}}\" already exists in this framework: edit it instead of adding a second one.",
       "weightInvalid": "The weight must be a number strictly greater than 0 (example: 1 or 1.5).",
       "weightTooLarge": "The weight cannot exceed 99.99.",
-      "weightDecimals": "The weight accepts at most 2 decimals."
+      "weightDecimals": "The weight accepts at most 2 decimals.",
+      "levelEmpty": "Level {{level}} is empty: describe what you observe at this level, or clear all five fields to keep the generic scale.",
+      "levelTooLong": "Level {{level}} exceeds 600 characters ({{count}}): shorten it."
     },
     "profile": {
       "phoneInvalid": "The phone number \"{{phone}}\" is not valid: use only digits, spaces and optionally a leading + (6 to 15 digits).",
