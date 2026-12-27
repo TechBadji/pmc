@@ -4,7 +4,7 @@ import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import DragIndicatorRoundedIcon from "@mui/icons-material/DragIndicatorRounded";
 import OpenInFullRoundedIcon from "@mui/icons-material/OpenInFullRounded";
 import RestartAltRoundedIcon from "@mui/icons-material/RestartAltRounded";
-import { Avatar, Box, ButtonBase, Chip, IconButton, Paper, Stack, Tooltip, Typography } from "@mui/material";
+import { Box, ButtonBase, Chip, IconButton, Paper, Stack, Tooltip, Typography } from "@mui/material";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
@@ -30,6 +30,7 @@ import { average, ratingForAltitude } from "@/utils/performance";
 import { leadershipLine } from "@/utils/leadership";
 import NineBoxMiniBoard from "@/components/talents/NineBoxMiniBoard";
 import TpdMiniBoard from "@/components/talents/TpdMiniBoard";
+import Id3aMiniBoard from "@/components/talents/Id3aMiniBoard";
 
 /* Planche de synthèse du dirigeant : une tuile par rubrique, dans l'ordre de la
  * maquette (équipe, performance, efficacité, puis climat, puis talents). Style
@@ -276,49 +277,6 @@ function TrendChart({ points, targetLabel, actualLabel }: { points: { label: str
 }
 
 interface Placed { id: number; name: string; avatar: string | null; x: number; y: number; color: string; detail?: string }
-
-/** Photo qui grossit au survol, au-dessus de ses voisines. */
-const ZOOM_ON_HOVER = { cursor: "pointer", transition: "transform 160ms cubic-bezier(0.2, 0, 0, 1), box-shadow 160ms ease", "@media (prefers-reduced-motion: reduce)": { transition: "none" } } as const;
-
-function PersonTip({ name, detail }: { name: string; detail?: string }) {
-  return (
-    <Box sx={{ py: 0.25 }}>
-      <Typography sx={{ fontSize: 13, fontWeight: 700 }}>{name}</Typography>
-      {detail && <Typography sx={{ fontSize: 12, opacity: 0.85 }}>{detail}</Typography>}
-    </Box>
-  );
-}
-
-/** Nuage de vignettes dans un repère à quatre quadrants. */
-function Scatter({ people, xLabel, yLabel, splitX, splitY, height = 190, avatar = 22 }: { people: Placed[]; xLabel: string; yLabel: string; splitX: number; splitY: number; height?: number; avatar?: number }) {
-  return (
-    <Stack direction="row" spacing={0.5} sx={{ height }}>
-      <Typography sx={{ writingMode: "vertical-rl", transform: "rotate(180deg)", fontSize: 10, fontWeight: 700, color: MUTED, textAlign: "center", letterSpacing: "0.04em" }}>{yLabel}</Typography>
-      <Stack sx={{ flex: 1, minWidth: 0 }}>
-        <Box sx={{ position: "relative", flex: 1, borderLeft: `1px solid ${MUTED}`, borderBottom: `1px solid ${MUTED}`, bgcolor: "var(--rb-plot)", borderRadius: "0 6px 0 0" }}>
-          <Box sx={{ position: "absolute", left: `${splitX * 100}%`, top: 0, bottom: 0, borderLeft: `1px dashed ${MUTED}`, opacity: 0.5 }} />
-          <Box sx={{ position: "absolute", top: `${(1 - splitY) * 100}%`, left: 0, right: 0, borderTop: `1px dashed ${MUTED}`, opacity: 0.5 }} />
-          {people.map((p) => (
-            <Tooltip key={p.id} title={<PersonTip name={p.name} detail={p.detail} />} placement="top" arrow>
-              <Avatar
-                src={p.avatar ?? undefined}
-                sx={{
-                  ...ZOOM_ON_HOVER,
-                  position: "absolute", left: `${p.x * 100}%`, top: `${(1 - p.y) * 100}%`, transform: "translate(-50%, -50%)",
-                  width: avatar, height: avatar, fontSize: avatar * 0.45, border: `2px solid ${p.color}`, boxShadow: "0 1px 3px rgba(0,0,0,0.25)",
-                  "&:hover": { transform: `translate(-50%, -50%) scale(${Math.max(3, 84 / avatar)})`, zIndex: 30, borderWidth: 1, boxShadow: "0 0 0 2px #fff, 0 10px 28px rgba(0,0,0,0.4)" },
-                }}
-              >
-                {p.name.slice(0, 1)}
-              </Avatar>
-            </Tooltip>
-          ))}
-        </Box>
-        <Typography sx={{ fontSize: 10, fontWeight: 700, color: MUTED, textAlign: "center", mt: 0.5, letterSpacing: "0.04em" }}>{xLabel}</Typography>
-      </Stack>
-    </Stack>
-  );
-}
 
 const clamp01 = (v: number, inset = 0.06) => Math.min(1 - inset, Math.max(inset, v));
 const fmt = (v: number, d = 1) => v.toFixed(d).replace(".", ",");
@@ -780,9 +738,12 @@ export default function CeoRubricsBoard({ members, evaluations }: { departments?
         {id3a.length === 0 ? (
           <Empty text={noData} />
         ) : (
-          <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: "minmax(0, 1fr) auto", alignItems: "center" }}>
-            <Scatter people={id3a} xLabel={t("rubricsBoard.id3a.attitudes").toUpperCase()} yLabel={t("rubricsBoard.id3a.aptitudes").toUpperCase()} splitX={0.5} splitY={0.5} height={wide("id3a") ? 440 : 190} avatar={wide("id3a") ? 34 : 22} />
-            <Stack spacing={1}>
+          <Stack spacing={1.25}>
+            <Id3aMiniBoard
+              large={wide("id3a")}
+              people={nowDirectors.map((e) => ({ id: e.user, name: e.user_name, avatar: e.user_avatar, hsi: Number(e.hsi), ssi: Number(e.ssi), altitude: Number(e.altitude_percentage) }))}
+            />
+            <Stack direction="row" spacing={3} justifyContent="center">
               {([["pme", `${pme.toFixed(0)} %`], ["rpe", `${rpe} %`], ["topr", `${topr} %`]] as const).map(([k, v]) => (
                 <Box key={k}>
                   <Typography sx={{ fontSize: 11, fontWeight: 800, color: MUTED }}>{t(`rubricsBoard.performance.${k}`)}</Typography>
@@ -790,7 +751,7 @@ export default function CeoRubricsBoard({ members, evaluations }: { departments?
                 </Box>
               ))}
             </Stack>
-          </Box>
+          </Stack>
         )}
       </Tile>
 
