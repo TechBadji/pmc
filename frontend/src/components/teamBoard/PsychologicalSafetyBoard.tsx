@@ -7,7 +7,6 @@ import { apiClient } from "@/api/client";
 import { useAppSelector } from "@/app/hooks";
 import { usePeerDirection } from "@/app/peerDirection";
 import PsychologicalSafetyPage from "@/pages/PsychologicalSafetyPage";
-import PsiDirectionsRadar from "./PsiDirectionsRadar";
 import PsiOrganisationBars from "./PsiOrganisationBars";
 import PsiOrganisationScorecard from "./PsiOrganisationScorecard";
 import PsiExecutiveView from "./PsiExecutiveView";
@@ -283,7 +282,7 @@ export default function PsychologicalSafetyBoard({
                 <PsiOrganisationScorecard summary={summary} previous={previous?.summary ?? null} previousName={previous?.name ?? ""} />
               </Stack>
             </Paper>
-          ) : (
+          ) : stacked ? null : (
           <Stack direction={{ xs: "column", lg: "row" }} spacing={3} alignItems="stretch">
             <Paper variant="outlined" sx={{ flex: 1, overflow: "hidden" }}>
               <Table size="small">
@@ -319,12 +318,10 @@ export default function PsychologicalSafetyBoard({
                 orgHeader
               ) : (
                 <Typography variant="subtitle2" fontWeight={800} align="center">
-                  {t(stacked ? "psi.dash.radarAll" : "psi.dash.radar")}
+                  {t("psi.dash.radar")}
                 </Typography>
               )}
-              {stacked ? (
-                <PsiDirectionsRadar teams={allTeams} />
-              ) : organisation ? (
+              {organisation ? (
                 <PsiOrganisationBars summary={summary} />
               ) : (
               <ResponsiveContainer width="100%" height={300}>
