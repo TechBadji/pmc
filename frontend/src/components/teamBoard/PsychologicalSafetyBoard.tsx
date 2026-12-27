@@ -57,6 +57,7 @@ export default function PsychologicalSafetyBoard({
   const [reloadKey, setReloadKey] = useState(0);
   const [orgVersion, setOrgVersion] = useState<OrgVersion>(storedOrgVersion);
   const [previous, setPrevious] = useState<{ summary: PsiSummary; name: string } | null>(null);
+  const [history, setHistory] = useState<{ name: string; global: number; current: boolean }[]>([]);
   // À l'échelle de l'entreprise, deux lectures : les réponses données sur les
   // équipes, réunies, ou les avis donnés sur l'organisation elle-même. Tant
   // que le lecteur n'a pas choisi, celle qui a des réponses s'affiche.
@@ -93,18 +94,30 @@ export default function PsychologicalSafetyBoard({
   // ancienne : la précédente est la suivante dans la liste.
   useEffect(() => {
     setPrevious(null);
+    setHistory([]);
     if (byDirection || campaignId === "" || (!orgView && teamId === "")) return;
     const index = campaigns.findIndex((c) => c.id === campaignId);
-    const before = index >= 0 ? campaigns[index + 1] : undefined;
-    if (!before) return;
+    if (index < 0) return;
+    const window = campaigns.slice(index, index + 6);
     let cancelled = false;
-    apiClient
-      .get<PsiResults>("/psychological-safety-responses/results/", { params: { campaign: before.id, ...(orgView ? {} : { team: teamId }) }, silent: true })
-      .then((r) => {
-        const company = orgView ? (fromOrganisation ? r.data.organisation : r.data.company) : r.data.teams[0];
-        if (!cancelled && company?.published && company.global != null) setPrevious({ summary: company, name: before.name });
-      })
-      .catch(() => {});
+    Promise.all(
+      window.map((c) =>
+        apiClient
+          .get<PsiResults>("/psychological-safety-responses/results/", { params: { campaign: c.id, ...(orgView ? {} : { team: teamId }) }, silent: true })
+          .then((r) => ({ c, s: orgView ? (fromOrganisation ? r.data.organisation : r.data.company) : r.data.teams[0] }))
+          .catch(() => ({ c, s: undefined })),
+      ),
+    ).then((rows) => {
+      if (cancelled) return;
+      const before = rows[1];
+      if (before?.s?.published && before.s.global != null) setPrevious({ summary: before.s, name: before.c.name });
+      setHistory(
+        rows
+          .filter((x) => x.s?.published && x.s.global != null)
+          .map((x) => ({ name: x.c.name, global: x.s!.global!, current: x.c.id === campaignId }))
+          .reverse(),
+      );
+    });
     return () => {
       cancelled = true;
     };
@@ -273,7 +286,7 @@ export default function PsychologicalSafetyBoard({
           {executive ? (
             <Stack spacing={2}>
               {organisation && <Paper variant="outlined" sx={{ p: 1 }}>{orgHeader}</Paper>}
-              <PsiExecutiveView summary={summary} previous={previous?.summary ?? null} previousName={previous?.name ?? ""} scopeName={scopeName} />
+              <PsiExecutiveView summary={summary} previous={previous?.summary ?? null} previousName={previous?.name ?? ""} scopeName={scopeName} history={history} />
             </Stack>
           ) : scorecard ? (
             <Paper variant="outlined" sx={{ p: { xs: 1.5, sm: 2.5 } }}>

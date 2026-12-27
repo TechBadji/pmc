@@ -173,7 +173,18 @@
       "heatmapTitle": "Directions heatmap",
       "heatmapHint": "Directions ranked from strongest to most fragile; each cell takes its reading colour.",
       "heatmapHidden": "Not published (below anonymity threshold): {{names}}.",
-      "globalCol": "Overall PSI"
+      "globalCol": "Overall PSI",
+      "sectionTitle": "How psychologically safe is the team?",
+      "viewMore": "View details",
+      "noPrevious": "first campaign measured",
+      "pointsVs": "{{value}} points vs {{campaign}}",
+      "chartDims": "4 dimensions — current vs previous campaign",
+      "chartHistory": "Overall PSI by campaign",
+      "items_one": "{{count}} item",
+      "items_other": "{{count}} items",
+      "axisScore": "Score (1 to 5)",
+      "axisCampaign": "Campaign",
+      "currentCampaign": "Current campaign"
     }
   },
   "cohesion": {

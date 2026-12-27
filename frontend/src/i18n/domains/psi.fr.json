@@ -173,7 +173,18 @@
       "heatmapTitle": "Carte de chaleur des directions",
       "heatmapHint": "Directions classées de la plus solide à la plus fragile ; chaque case prend la couleur de sa lecture.",
       "heatmapHidden": "Non publiées (sous le seuil d'anonymat) : {{names}}.",
-      "globalCol": "PSI global"
+      "globalCol": "PSI global",
+      "sectionTitle": "Quel niveau de sécurité psychologique ?",
+      "viewMore": "Voir le détail",
+      "noPrevious": "première campagne mesurée",
+      "pointsVs": "{{value}} point vs {{campaign}}",
+      "chartDims": "Scores des 4 dimensions — campagne actuelle vs précédente",
+      "chartHistory": "Indice PSI global par campagne",
+      "items_one": "{{count}} élément",
+      "items_other": "{{count}} éléments",
+      "axisScore": "Score (1 à 5)",
+      "axisCampaign": "Campagne",
+      "currentCampaign": "Campagne actuelle"
     }
   },
   "cohesion": {

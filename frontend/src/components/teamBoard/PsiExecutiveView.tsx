@@ -1,97 +1,77 @@
-import { Box, Chip, Paper, Stack, Typography } from "@mui/material";
+import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
+import { Box, Chip, Divider, Link, Paper, Stack, Tooltip, Typography } from "@mui/material";
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { Bar, BarChart, CartesianGrid, Cell, LabelList, Legend, ResponsiveContainer, Tooltip as RTooltip, XAxis, YAxis } from "recharts";
 import type { PsiSummary } from "@/api/types";
-import {
-  DIMENSION_THRESHOLDS,
-  dimensionReading,
-  fmtPsi,
-  globalReading,
-  GLOBAL_READING_COLORS,
-  PSI_DIMENSIONS,
-  READING_COLORS,
-  type PsiDimension,
-} from "@/utils/psychologicalSafety";
+import { dimensionReading, fmtPsi, globalReading, PSI_DIMENSIONS, READING_COLORS } from "@/utils/psychologicalSafety";
 
-const NAVY = "#1F2A44";
-const MIN = 1;
-const MAX = 5;
-const pct = (v: number) => `${((Math.min(MAX, Math.max(MIN, v)) - MIN) / (MAX - MIN)) * 100}%`;
+/** Tons verts pâles du modèle : clair = référence, soutenu = valeur actuelle. */
+const MINT_LIGHT = "#BFE8DA";
+const MINT = "#7CC6AA";
+const UP = "#2E8B57";
+const DOWN = "#D64545";
+const CARD = { border: "1px solid", borderColor: "divider", borderRadius: 1.5, boxShadow: "0 1px 3px rgba(16,24,40,0.06)" } as const;
 
-/** Zones de lecture d'une dimension, du plus fragile au plus solide. */
-const BANDS = [
-  { from: MIN, to: DIMENSION_THRESHOLDS.watch, color: READING_COLORS.priority },
-  { from: DIMENSION_THRESHOLDS.watch, to: DIMENSION_THRESHOLDS.consolidate, color: READING_COLORS.watch },
-  { from: DIMENSION_THRESHOLDS.consolidate, to: DIMENSION_THRESHOLDS.strong, color: READING_COLORS.consolidate },
-  { from: DIMENSION_THRESHOLDS.strong, to: MAX, color: READING_COLORS.strong },
-];
-
-function Delta({ now, before }: { now: number; before?: number | null }) {
-  if (before == null) return null;
-  const d = now - before;
-  const flat = Math.abs(d) < 0.05;
-  const color = flat ? "text.secondary" : d > 0 ? READING_COLORS.strong : READING_COLORS.priority;
-  return (
-    <Typography component="span" variant="caption" sx={{ color, fontWeight: 800, whiteSpace: "nowrap" }}>
-      {flat ? "=" : d > 0 ? "▲" : "▼"} {flat ? "" : `${d > 0 ? "+" : ""}${fmtPsi(d)}`}
-    </Typography>
-  );
+function Arrow({ d }: { d: number | null }) {
+  if (d == null || Math.abs(d) < 0.005) return null;
+  return <Typography component="span" sx={{ color: d > 0 ? UP : DOWN, fontSize: 30, fontWeight: 400, lineHeight: 1, mr: 0.5, alignSelf: "flex-start", mt: 0.75 }}>{d > 0 ? "↑" : "↓"}</Typography>;
 }
 
-function Kpi({ label, value, sub, color }: { label: string; value: React.ReactNode; sub?: React.ReactNode; color?: string }) {
-  return (
-    <Box sx={{ flex: "1 1 170px", minWidth: 0, p: 1.75, borderRadius: 1.5, border: "1px solid", borderColor: "divider", borderTop: `4px solid ${color ?? NAVY}` }}>
-      <Typography variant="caption" color="text.secondary" fontWeight={700} sx={{ textTransform: "uppercase", letterSpacing: 0.6 }}>
-        {label}
-      </Typography>
-      <Typography sx={{ fontSize: 26, fontWeight: 800, lineHeight: 1.15, color: color ?? "text.primary", mt: 0.25 }}>{value}</Typography>
-      {sub && <Box sx={{ mt: 0.25 }}>{sub}</Box>}
-    </Box>
-  );
-}
-
-/** Barre de positionnement : zones de lecture en fond, score en barre, campagne précédente en repère. */
-function BulletRow({ dim, score, before }: { dim: PsiDimension; score: number; before?: number | null }) {
+/** Carte d'indicateur : titre, étiquettes, gros chiffre fléché, deux textes, pied « Voir le détail ». */
+function InsightCard({ title, chips, value, delta, unitText, sideText, onMore }: {
+  title: string; chips: string[]; value: string; delta: number | null; unitText: string; sideText: string; onMore: () => void;
+}) {
   const { t } = useTranslation();
-  const reading = dimensionReading(score);
   return (
-    <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "250px 1fr 150px" }, gap: { xs: 0.75, md: 2 }, alignItems: "center", py: 1.25, borderBottom: "1px solid", borderColor: "divider" }}>
-      <Box>
-        <Typography variant="body2" fontWeight={800}>{t(`psi.dimension.${dim}`)}</Typography>
-        <Typography variant="caption" color="text.secondary" sx={{ display: "block", lineHeight: 1.3 }}>{t(`psi.dimensionTitle.${dim}`)}</Typography>
+    <Paper elevation={0} sx={{ ...CARD, flex: "1 1 260px", minWidth: 0, display: "flex", flexDirection: "column" }}>
+      <Box sx={{ px: 2.5, pt: 2, pb: 1.5, flex: 1 }}>
+        <Typography fontWeight={700} sx={{ fontSize: 16 }}>{title}</Typography>
+        <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap sx={{ mt: 1 }}>
+          {chips.map((c) => <Chip key={c} label={c} size="small" sx={{ bgcolor: "action.hover", fontWeight: 600, borderRadius: 2 }} />)}
+        </Stack>
+        <Stack direction="row" alignItems="center" spacing={1.5} sx={{ mt: 1.5 }}>
+          <Stack direction="row" alignItems="center">
+            <Arrow d={delta} />
+            <Typography sx={{ fontSize: 50, fontWeight: 400, lineHeight: 1, letterSpacing: -1 }}>{value}</Typography>
+          </Stack>
+          <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.35, maxWidth: 120 }}>{unitText}</Typography>
+          <Divider orientation="vertical" flexItem />
+          <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.35 }}>{sideText}</Typography>
+        </Stack>
       </Box>
-      <Box sx={{ position: "relative", height: 26 }}>
-        <Box sx={{ position: "absolute", inset: 0, display: "flex", borderRadius: 1, overflow: "hidden" }}>
-          {BANDS.map((b) => (
-            <Box key={b.from} sx={{ width: `${((b.to - b.from) / (MAX - MIN)) * 100}%`, bgcolor: `${b.color}22` }} />
-          ))}
-        </Box>
-        <Box sx={{ position: "absolute", left: 0, top: 7, height: 12, width: pct(score), bgcolor: READING_COLORS[reading], borderRadius: "0 3px 3px 0" }} />
-        {before != null && (
-          <Box title={t("psi.exec.previousMarker", { value: fmtPsi(before) })}
-            sx={{ position: "absolute", left: pct(before), top: 2, bottom: 2, width: 3, ml: "-1.5px", bgcolor: NAVY, borderRadius: 1 }} />
-        )}
+      <Divider />
+      <Box sx={{ px: 2.5, py: 1.25 }}>
+        <Link component="button" underline="hover" onClick={onMore} sx={{ fontWeight: 700, fontSize: 14 }}>{t("psi.exec.viewMore")}</Link>
       </Box>
-      <Stack direction="row" spacing={1} alignItems="baseline" justifyContent={{ xs: "flex-start", md: "flex-end" }}>
-        <Typography sx={{ fontSize: 20, fontWeight: 800 }}>{fmtPsi(score)}</Typography>
-        <Delta now={score} before={before} />
-        <Chip size="small" label={t(`psi.readingDim.${reading}`)} sx={{ height: 20, fontSize: 11, fontWeight: 700, bgcolor: `${READING_COLORS[reading]}22`, color: READING_COLORS[reading] }} />
-      </Stack>
-    </Box>
+    </Paper>
+  );
+}
+
+function ChartCard({ title, items, children, refEl }: { title: string; items: string; children: React.ReactNode; refEl?: React.Ref<HTMLDivElement> }) {
+  return (
+    <Paper elevation={0} ref={refEl} sx={{ ...CARD, flex: "1 1 420px", minWidth: 0, p: 2.5 }}>
+      <Typography fontWeight={700} sx={{ fontSize: 16 }}>{title}</Typography>
+      <Typography variant="caption" color="text.secondary" sx={{ display: "block", textAlign: "right" }}>{items}</Typography>
+      {children}
+    </Paper>
   );
 }
 
 /**
- * Synthèse Psychological Safety à la manière d'un livrable de cabinet : message
- * clé, indicateurs, barres de positionnement sur les zones de lecture, priorités
- * d'action et note de méthode.
+ * Psychological Safety en tableau de bord analytique : titre de section centré,
+ * cartes d'indicateurs fléchées, graphiques en tons verts pâles, puis priorités.
  */
-export default function PsiExecutiveView({ summary, previous, previousName, scopeName }: {
+export default function PsiExecutiveView({ summary, previous, previousName, scopeName, history }: {
   summary: PsiSummary;
   previous: PsiSummary | null;
   previousName: string;
   scopeName: string;
+  history: { name: string; global: number; current: boolean }[];
 }) {
   const { t } = useTranslation();
+  const detail = useRef<HTMLDivElement>(null);
+  const more = () => detail.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   const global = summary.global ?? 0;
   const reading = globalReading(global);
   const scoreOf = (s: PsiSummary | null, k: string) => s?.dimensions?.find((d) => d.key === k)?.score ?? null;
@@ -99,88 +79,91 @@ export default function PsiExecutiveView({ summary, previous, previousName, scop
   const sorted = [...dims].sort((a, b) => b.score - a.score);
   const best = sorted[0];
   const worst = sorted[sorted.length - 1];
+  const delta = (now: number, before: number | null | undefined) => (before == null ? null : now - before);
+  const vs = (d: number | null) => (d == null ? t("psi.exec.noPrevious") : t("psi.exec.pointsVs", { value: `${d > 0 ? "+" : ""}${fmtPsi(d)}`, campaign: previousName }));
   const participation = summary.headcount ? Math.round((summary.respondents / summary.headcount) * 100) : 0;
-  const priorities = dims.filter((d) => dimensionReading(d.score) === "priority" || dimensionReading(d.score) === "watch").sort((a, b) => a.score - b.score);
+  const dimLabel = (k: string) => t(`psi.dimension.${k}`).replace(" Safety", "");
+  const barData = dims.map((d) => ({ name: dimLabel(d.key), current: Number(d.score.toFixed(2)), previous: d.before != null ? Number(d.before.toFixed(2)) : null }));
+  const priorities = dims.filter((d) => ["priority", "watch"].includes(dimensionReading(d.score))).sort((a, b) => a.score - b.score);
   const actions = (priorities.length ? priorities : [worst]).slice(0, 2);
 
   return (
-    <Paper variant="outlined" sx={{ overflow: "hidden" }}>
-      {/* Message clé : la conclusion d'abord, comme le titre d'une planche de cabinet. */}
-      <Box sx={{ px: { xs: 2, md: 3 }, py: 2, bgcolor: NAVY, color: "#fff" }}>
-        <Typography variant="caption" sx={{ opacity: 0.75, fontWeight: 700, letterSpacing: 0.8, textTransform: "uppercase" }}>
-          {t("psi.exec.kicker", { scope: scopeName })}
-        </Typography>
-        <Typography sx={{ fontSize: { xs: 17, md: 20 }, fontWeight: 800, lineHeight: 1.3, mt: 0.5 }}>
-          {t("psi.exec.headline", {
-            reading: t(`psi.readingGlobal.${reading}`),
-            score: fmtPsi(global),
-            best: t(`psi.dimension.${best.key}`),
-            worst: t(`psi.dimension.${worst.key}`),
-          })}
-        </Typography>
-      </Box>
-
-      <Stack spacing={2.5} sx={{ p: { xs: 2, md: 3 } }}>
-        <Stack direction="row" flexWrap="wrap" useFlexGap gap={1.5}>
-          <Kpi label={t("psi.exec.kpiGlobal")} value={fmtPsi(global)} color={GLOBAL_READING_COLORS[reading]}
-            sub={<Stack direction="row" spacing={1} alignItems="center"><Typography variant="caption" fontWeight={700} sx={{ color: GLOBAL_READING_COLORS[reading] }}>{t(`psi.exec.globalShort.${reading}`)}</Typography><Delta now={global} before={previous?.global} /></Stack>} />
-          <Kpi label={t("psi.exec.kpiParticipation")} value={`${participation} %`}
-            sub={<Typography variant="caption" color="text.secondary">{t("psi.exec.respondents", { n: summary.respondents, total: summary.headcount })}</Typography>} />
-          <Kpi label={t("psi.exec.kpiBest")} value={fmtPsi(best.score)} color={READING_COLORS[dimensionReading(best.score)]}
-            sub={<Typography variant="caption" fontWeight={700}>{t(`psi.dimension.${best.key}`)}</Typography>} />
-          <Kpi label={t("psi.exec.kpiWorst")} value={fmtPsi(worst.score)} color={READING_COLORS[dimensionReading(worst.score)]}
-            sub={<Typography variant="caption" fontWeight={700}>{t(`psi.dimension.${worst.key}`)}</Typography>} />
-        </Stack>
-
-        <Box>
-          <Stack direction="row" justifyContent="space-between" alignItems="flex-end" flexWrap="wrap" gap={1} sx={{ mb: 0.5 }}>
-            <Typography variant="subtitle2" fontWeight={800}>{t("psi.exec.dimensionsTitle")}</Typography>
-            <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap>
-              {(["priority", "watch", "consolidate", "strong"] as const).map((r) => (
-                <Stack key={r} direction="row" spacing={0.5} alignItems="center">
-                  <Box sx={{ width: 10, height: 10, borderRadius: 0.5, bgcolor: READING_COLORS[r] }} />
-                  <Typography variant="caption">{t(`psi.readingDim.${r}`)}</Typography>
-                </Stack>
-              ))}
-              {previous && (
-                <Stack direction="row" spacing={0.5} alignItems="center">
-                  <Box sx={{ width: 3, height: 12, bgcolor: NAVY, borderRadius: 1 }} />
-                  <Typography variant="caption">{previousName}</Typography>
-                </Stack>
-              )}
-            </Stack>
-          </Stack>
-          <Box sx={{ display: { xs: "none", md: "grid" }, gridTemplateColumns: "250px 1fr 150px", gap: 2 }}>
-            <span />
-            <Stack direction="row" justifyContent="space-between">
-              {[1, 2, 3, 4, 5].map((n) => <Typography key={n} variant="caption" color="text.secondary">{n}</Typography>)}
-            </Stack>
-            <span />
-          </Box>
-          {dims.map((d) => <BulletRow key={d.key} dim={d.key} score={d.score} before={d.before} />)}
-        </Box>
-
-        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 2 }}>
-          <Box sx={{ p: 2, borderRadius: 1.5, bgcolor: `${READING_COLORS.strong}12`, borderLeft: `4px solid ${READING_COLORS.strong}` }}>
-            <Typography variant="subtitle2" fontWeight={800} sx={{ mb: 0.5 }}>{t("psi.exec.leverTitle")}</Typography>
-            <Typography variant="body2">{t(`psi.exec.lever.${best.key}`)}</Typography>
-          </Box>
-          <Box sx={{ p: 2, borderRadius: 1.5, bgcolor: `${READING_COLORS.priority}10`, borderLeft: `4px solid ${READING_COLORS.priority}` }}>
-            <Typography variant="subtitle2" fontWeight={800} sx={{ mb: 0.5 }}>{t("psi.exec.actionsTitle")}</Typography>
-            <Stack component="ol" spacing={0.5} sx={{ m: 0, pl: 2.5 }}>
-              {actions.map((a) => (
-                <Typography key={a.key} component="li" variant="body2">
-                  <b>{t(`psi.dimension.${a.key}`)} ({fmtPsi(a.score)})</b> — {t(`psi.exec.action.${a.key}`)}
-                </Typography>
-              ))}
-            </Stack>
-          </Box>
-        </Box>
-
-        <Typography variant="caption" color="text.secondary">
-          {t("psi.exec.method", { min: summary.min_respondents })}
-        </Typography>
+    <Stack spacing={2.5}>
+      <Stack direction="row" justifyContent="center" alignItems="center" spacing={1}>
+        <Typography sx={{ fontSize: { xs: 22, md: 28 }, fontWeight: 600 }}>{t("psi.exec.sectionTitle")}</Typography>
+        <Tooltip title={t("psi.exec.method", { min: summary.min_respondents })} arrow>
+          <InfoOutlinedIcon sx={{ color: "text.secondary", cursor: "help" }} />
+        </Tooltip>
       </Stack>
-    </Paper>
+
+      <Stack direction="row" flexWrap="wrap" useFlexGap gap={2}>
+        <InsightCard title={t("psi.exec.kpiGlobal")} chips={[scopeName, t(`psi.exec.globalShort.${reading}`)]}
+          value={fmtPsi(global)} delta={delta(global, previous?.global)} unitText={vs(delta(global, previous?.global))}
+          sideText={t("psi.exec.respondents", { n: summary.respondents, total: summary.headcount }) + ` (${participation} %)`} onMore={more} />
+        <InsightCard title={t("psi.exec.kpiBest")} chips={[dimLabel(best.key), t(`psi.readingDim.${dimensionReading(best.score)}`)]}
+          value={fmtPsi(best.score)} delta={delta(best.score, best.before)} unitText={vs(delta(best.score, best.before))}
+          sideText={t(`psi.dimensionTitle.${best.key}`)} onMore={more} />
+        <InsightCard title={t("psi.exec.kpiWorst")} chips={[dimLabel(worst.key), t(`psi.readingDim.${dimensionReading(worst.score)}`)]}
+          value={fmtPsi(worst.score)} delta={delta(worst.score, worst.before)} unitText={vs(delta(worst.score, worst.before))}
+          sideText={t(`psi.dimensionTitle.${worst.key}`)} onMore={more} />
+      </Stack>
+
+      <Stack direction="row" flexWrap="wrap" useFlexGap gap={2}>
+        <ChartCard refEl={detail} title={t("psi.exec.chartDims")} items={t("psi.exec.items", { count: 4 })}>
+          <ResponsiveContainer width="100%" height={300}>
+            <BarChart data={barData} layout="vertical" margin={{ top: 4, right: 40, left: 10, bottom: 18 }} barCategoryGap="22%">
+              <CartesianGrid horizontal={false} stroke="#E6E9EE" />
+              <XAxis type="number" domain={[0, 5]} ticks={[0, 1, 2, 3, 4, 5]} tick={{ fontSize: 12 }}
+                label={{ value: t("psi.exec.axisScore"), position: "insideBottom", offset: -10, fontSize: 13, fontWeight: 700 }} />
+              <YAxis type="category" dataKey="name" width={110} tick={{ fontSize: 12 }} />
+              <RTooltip formatter={(v: number) => fmtPsi(v)} />
+              <Legend verticalAlign="top" height={26} iconType="square" wrapperStyle={{ fontSize: 12 }} />
+              {previous && <Bar dataKey="previous" name={previousName} fill={MINT_LIGHT} />}
+              <Bar dataKey="current" name={t("psi.exec.currentCampaign")} fill={MINT}>
+                <LabelList dataKey="current" position="right" formatter={(v: number) => fmtPsi(v)} style={{ fontSize: 12, fontWeight: 700 }} />
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </ChartCard>
+
+        <ChartCard title={t("psi.exec.chartHistory")} items={t("psi.exec.items", { count: history.length })}>
+          <ResponsiveContainer width="100%" height={300}>
+            <BarChart data={history} margin={{ top: 22, right: 10, left: 0, bottom: 18 }} barCategoryGap="28%">
+              <CartesianGrid vertical={false} stroke="#E6E9EE" />
+              <XAxis dataKey="name" tick={{ fontSize: 11 }} interval={0}
+                label={{ value: t("psi.exec.axisCampaign"), position: "insideBottom", offset: -12, fontSize: 13, fontWeight: 700 }} />
+              <YAxis domain={[0, 5]} ticks={[0, 1, 2, 3, 4, 5]} tick={{ fontSize: 12 }} width={30} />
+              <RTooltip formatter={(v: number) => fmtPsi(v)} />
+              <Bar dataKey="global" name={t("psi.exec.kpiGlobal")}>
+                {history.map((h) => <Cell key={h.name} fill={h.current ? MINT : MINT_LIGHT} />)}
+                <LabelList dataKey="global" position="top" formatter={(v: number) => fmtPsi(v)} style={{ fontSize: 12, fontWeight: 700 }} />
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </ChartCard>
+      </Stack>
+
+      <Stack direction="row" flexWrap="wrap" useFlexGap gap={2}>
+        <Paper elevation={0} sx={{ ...CARD, flex: "1 1 320px", p: 2.5 }}>
+          <Typography fontWeight={700} sx={{ fontSize: 16, mb: 1 }}>{t("psi.exec.leverTitle")}</Typography>
+          <Chip size="small" label={dimLabel(best.key)} sx={{ bgcolor: `${MINT}33`, fontWeight: 700, mb: 1 }} />
+          <Typography variant="body2" color="text.secondary">{t(`psi.exec.lever.${best.key}`)}</Typography>
+        </Paper>
+        <Paper elevation={0} sx={{ ...CARD, flex: "1 1 320px", p: 2.5 }}>
+          <Typography fontWeight={700} sx={{ fontSize: 16, mb: 1 }}>{t("psi.exec.actionsTitle")}</Typography>
+          <Stack spacing={1.25}>
+            {actions.map((a) => (
+              <Box key={a.key}>
+                <Stack direction="row" spacing={1} alignItems="center">
+                  <Chip size="small" label={dimLabel(a.key)} sx={{ bgcolor: `${READING_COLORS[dimensionReading(a.score)]}22`, color: READING_COLORS[dimensionReading(a.score)], fontWeight: 700 }} />
+                  <Typography variant="body2" fontWeight={700}>{fmtPsi(a.score)}</Typography>
+                </Stack>
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{t(`psi.exec.action.${a.key}`)}</Typography>
+              </Box>
+            ))}
+          </Stack>
+        </Paper>
+      </Stack>
+    </Stack>
   );
 }
