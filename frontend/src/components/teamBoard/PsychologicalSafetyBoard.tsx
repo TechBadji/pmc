@@ -275,20 +275,6 @@ export default function PsychologicalSafetyBoard({
             <Stack spacing={2}>
               {organisation && <Paper variant="outlined" sx={{ p: 1 }}>{orgHeader}</Paper>}
               <PsiExecutiveView summary={summary} previous={previous?.summary ?? null} previousName={previous?.name ?? ""} scopeName={scopeName} />
-              {!organisation && (
-                <Paper variant="outlined" sx={{ p: 1, maxWidth: 520, alignSelf: "center", width: "100%" }}>
-                  <Typography variant="subtitle2" fontWeight={800} align="center">{t("psi.dash.radar")}</Typography>
-                  <ResponsiveContainer width="100%" height={300}>
-                    <RadarChart data={chart} outerRadius="70%">
-                      <PolarGrid />
-                      <PolarAngleAxis dataKey="dimension" tick={{ fontSize: 12, fontWeight: 600 }} tickSize={18} tickLine={false} />
-                      <PolarRadiusAxis domain={[0, 5]} tickCount={6} angle={90} />
-                      <Radar dataKey="score" stroke="#2E8FCB" fill="#2E8FCB" fillOpacity={0.45} strokeWidth={2} dot={scoreDot} />
-                      <RechartsTooltip formatter={(v: number) => fmt(v)} />
-                    </RadarChart>
-                  </ResponsiveContainer>
-                </Paper>
-              )}
             </Stack>
           ) : scorecard ? (
             <Paper variant="outlined" sx={{ p: { xs: 1.5, sm: 2.5 } }}>
