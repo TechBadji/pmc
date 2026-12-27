@@ -339,14 +339,47 @@ export default function CeoRubricsBoard({ members, evaluations }: { departments?
   }, []);
 
   const surveyNow = surveyCampaigns[0];
-  const surveyBefore = surveyCampaigns[1];
   useEffect(() => {
     if (!surveyNow) return;
-    apiClient.get<PsiResults>("/psychological-safety-responses/results/", { params: { campaign: surveyNow.id }, silent: true }).then((r) => setPsi(r.data)).catch(() => setPsi(null));
     apiClient.get<EnpsResults>("/enps-responses/results/", { params: { campaign: surveyNow.id }, silent: true }).then((r) => setEnps(r.data)).catch(() => setEnps(null));
-    if (surveyBefore)
-      apiClient.get<PsiResults>("/psychological-safety-responses/results/", { params: { campaign: surveyBefore.id }, silent: true }).then((r) => setPsiBefore(r.data)).catch(() => setPsiBefore(null));
-  }, [surveyNow?.id, surveyBefore?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [surveyNow?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // PSI : la campagne la plus récente qui a des résultats publiés (la dernière
+  // ouverte n'en a souvent pas encore), et la précédente pour l'évolution.
+  const [psiCampaign, setPsiCampaign] = useState<EvaluationCampaign | null>(null);
+  const [psiPrevCampaign, setPsiPrevCampaign] = useState<EvaluationCampaign | null>(null);
+  useEffect(() => {
+    if (!surveyCampaigns.length) return;
+    let cancelled = false;
+    const get = (c: EvaluationCampaign) =>
+      apiClient.get<PsiResults>("/psychological-safety-responses/results/", { params: { campaign: c.id }, silent: true }).then((r) => r.data).catch(() => null);
+    const published = (r: PsiResults | null) => {
+      const src = r?.organisation?.respondents && !r.company?.respondents ? r.organisation : r?.company;
+      return !!src?.published;
+    };
+    (async () => {
+      const list = surveyCampaigns.slice(0, 8);
+      for (let i = 0; i < list.length; i++) {
+        const r = await get(list[i]);
+        if (cancelled) return;
+        if (published(r) || i === list.length - 1) {
+          setPsi(r);
+          setPsiCampaign(list[i]);
+          const prev = list[i + 1] ?? surveyCampaigns[i + 1];
+          if (prev) {
+            const rp = await get(prev);
+            if (cancelled) return;
+            setPsiBefore(rp);
+            setPsiPrevCampaign(prev);
+          }
+          return;
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [surveyCampaigns]);
 
   // Campagnes d'évaluation connues, de la plus ancienne à la plus récente.
   const campaigns = useMemo(() => {
@@ -409,9 +442,13 @@ export default function CeoRubricsBoard({ members, evaluations }: { departments?
   const ceoId = cm.find((m) => m.role === "COMPANY_ADMIN")?.id ?? null;
 
   // --- PSI ---
-  const psiCo = psi?.company;
+  // Même lecture que la page PSI : les avis sur les équipes réunis, sinon les
+  // avis donnés sur l'organisation elle-même quand seuls ceux-là existent.
+  const psiSource = (r: PsiResults | null) => (r?.organisation?.respondents && !r.company?.respondents ? r.organisation : r?.company);
+  const psiCo = psiSource(psi);
+  const psiPrevCo = psiSource(psiBefore);
   const psiScore = psiCo?.published && psiCo.global != null ? psiCo.global : null;
-  const psiPrev = psiBefore?.company?.published && psiBefore.company.global != null ? psiBefore.company.global : null;
+  const psiPrev = psiPrevCo?.published && psiPrevCo.global != null ? psiPrevCo.global : null;
   const psiDelta = psiScore !== null && psiPrev !== null ? psiScore - psiPrev : null;
   const psiPos = psiScore === null ? 0 : ((psiScore - 1) / 4) * 100;
 
@@ -630,7 +667,7 @@ export default function CeoRubricsBoard({ members, evaluations }: { departments?
           <Empty text={psiCo ? notPub(psiCo) : noData} />
         ) : (
           <Stack spacing={1.25}>
-            <Typography variant="caption" sx={{ color: MUTED, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.06em" }}>{t("rubricsBoard.psi.global")}</Typography>
+            <Typography variant="caption" sx={{ color: MUTED, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.06em" }}>{t("rubricsBoard.psi.global")}{psiCampaign ? ` · ${psiCampaign.name}` : ""}</Typography>
             <Stack direction="row" alignItems="baseline" spacing={0.5} sx={{ mt: "0 !important" }}>
               <Typography sx={{ fontWeight: 800, fontSize: 40, lineHeight: 1, color: INK, ...NUM }}>{fmt(psiScore, 2)}</Typography>
               <Typography sx={{ color: MUTED, fontWeight: 700 }}>/5</Typography>
@@ -639,9 +676,9 @@ export default function CeoRubricsBoard({ members, evaluations }: { departments?
               <Box sx={{ px: 1, py: 0.2, borderRadius: 5, bgcolor: `${GLOBAL_READING_COLORS[globalReading(psiScore)]}22`, color: GLOBAL_READING_COLORS[globalReading(psiScore)], fontSize: 12, fontWeight: 800 }}>
                 {t(`rubricsBoard.psi.reading.${globalReading(psiScore)}`)}
               </Box>
-              {psiDelta !== null && surveyBefore && (
+              {psiDelta !== null && psiPrevCampaign && (
                 <Typography sx={{ fontSize: 12, fontWeight: 700, color: psiDelta >= 0 ? GOOD : BAD, ...NUM }}>
-                  {psiDelta >= 0 ? "▲" : "▼"} {fmt(Math.abs(psiDelta), 2)} {t("rubricsBoard.psi.vs", { campaign: surveyBefore.name })}
+                  {psiDelta >= 0 ? "▲" : "▼"} {fmt(Math.abs(psiDelta), 2)} {t("rubricsBoard.psi.vs", { campaign: psiPrevCampaign.name })}
                 </Typography>
               )}
             </Stack>
