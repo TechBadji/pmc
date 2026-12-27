@@ -10,7 +10,7 @@ import PsychologicalSafetyPage from "@/pages/PsychologicalSafetyPage";
 import PsiOrganisationBars from "./PsiOrganisationBars";
 import PsiOrganisationScorecard from "./PsiOrganisationScorecard";
 import PsiExecutiveView from "./PsiExecutiveView";
-import PsiDirectionsHeatmap from "./PsiDirectionsHeatmap";
+import PsiDirectionsView from "./PsiDirectionsView";
 import type { EvaluationCampaign, Paginated, PsiResults, PsiSummary } from "@/api/types";
 import { dimensionReading, globalReading, PSI_DIMENSIONS, READING_COLORS } from "@/utils/psychologicalSafety";
 
@@ -57,6 +57,7 @@ export default function PsychologicalSafetyBoard({
   const [reloadKey, setReloadKey] = useState(0);
   const [orgVersion, setOrgVersion] = useState<OrgVersion>(storedOrgVersion);
   const [previous, setPrevious] = useState<{ summary: PsiSummary; name: string } | null>(null);
+  const [prevDirs, setPrevDirs] = useState<{ teams: PsiResults["teams"]; company: PsiSummary | null; name: string } | null>(null);
   const [history, setHistory] = useState<{ name: string; global: number; current: boolean }[]>([]);
   // À l'échelle de l'entreprise, deux lectures : les réponses données sur les
   // équipes, réunies, ou les avis donnés sur l'organisation elle-même. Tant
@@ -122,6 +123,27 @@ export default function PsychologicalSafetyBoard({
       cancelled = true;
     };
   }, [orgView, byDirection, campaignId, campaigns, reloadKey, fromOrganisation, teamId]);
+
+  // « Tous les directeurs » : résultats de la campagne précédente, pour les évolutions par direction.
+  useEffect(() => {
+    setPrevDirs(null);
+    if (!orgView || !byDirection || campaignId === "") return;
+    const index = campaigns.findIndex((c) => c.id === campaignId);
+    const before = index >= 0 ? campaigns[index + 1] : undefined;
+    if (!before) return;
+    let cancelled = false;
+    apiClient
+      .get<PsiResults>("/psychological-safety-responses/results/", { params: { campaign: before.id }, silent: true })
+      .then((r) => {
+        if (cancelled) return;
+        const teams = r.data.teams.filter((x) => (x.level ?? 0) === 0).map((x) => (x.consolidated ? { ...x, ...x.consolidated } : x));
+        setPrevDirs({ teams, company: r.data.company ?? null, name: before.name });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [orgView, byDirection, campaignId, campaigns, reloadKey]);
 
   const chooseOrgVersion = (version: OrgVersion) => {
     setOrgVersion(version);
@@ -275,14 +297,62 @@ export default function PsychologicalSafetyBoard({
       </Stack>
 
       {error && <Alert severity="error">{t("psi.dash.loadFailed")}</Alert>}
-      {summary && summary.respondents === 0 && <Alert severity="info">{t("psi.dash.noData")}</Alert>}
-      {summary && summary.respondents > 0 && !summary.published && (
+      {!stacked && summary && summary.respondents === 0 && <Alert severity="info">{t("psi.dash.noData")}</Alert>}
+      {!stacked && summary && summary.respondents > 0 && !summary.published && (
         <Alert severity="info">{t("psi.dash.notPublished", { min: summary.min_respondents, n: summary.respondents })}</Alert>
       )}
 
-      {summary?.published && summary.dimensions && summary.global != null && (
+      {stacked && (
+            <PsiDirectionsView teams={allTeams} previousTeams={prevDirs?.teams ?? []} company={data?.company}
+              previousCompany={prevDirs?.company ?? null} previousName={prevDirs?.name ?? ""} />
+      )}
+          {hierarchy.length > 0 && (
+            <Paper elevation={0} sx={{ p: 2, border: "1px solid", borderColor: "divider", borderRadius: 1.5, overflowX: "auto" }}>
+              <Typography fontWeight={700} sx={{ fontSize: 16, px: 0.5 }}>{t("psi.dirs.detailTitle")}</Typography>
+              <Typography variant="caption" color="text.secondary" sx={{ px: 0.5 }}>{t("psi.dirs.detailHint")}</Typography>
+              <Table size="small" sx={{ mt: 1 }}>
+                <TableHead>
+                  <TableRow>
+                    <TableCell sx={{ fontWeight: 800 }}>{t("common.department")}</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 800 }}>{t("reports.respondents")}</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 800 }}>{t("psiDepth.own")}</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 800 }}>{t("psiDepth.consolidated")}</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {hierarchy.map((team) => {
+                    const level = team.level ?? 0;
+                    const scope = team.consolidated;
+                    const show = (s?: PsiSummary) => (!s ? "—" : s.published && s.global != null ? fmt(s.global) : t("rubricsBoard.noData"));
+                    return (
+                      <TableRow key={team.team}>
+                        <TableCell sx={{ pl: 2 + 2.5 * Math.min(level, 6), fontWeight: level === 0 ? 700 : 400 }}>
+                          {level > 0 ? "› " : ""}{team.team_name}
+                        </TableCell>
+                        <TableCell align="right">{scope ? `${scope.respondents}/${scope.headcount}` : `${team.respondents}/${team.headcount}`}</TableCell>
+                        <TableCell align="right">{show(team)}</TableCell>
+                        <TableCell align="right" sx={{ fontWeight: 800 }}>
+                          {scope ? <span title={t("psiDepth.consolidatedHint", { count: scope.departments - 1 })}>{show(scope)}</span> : "—"}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                  {data?.company && (
+                    <TableRow sx={{ bgcolor: "action.hover" }}>
+                      <TableCell sx={{ fontWeight: 800 }}>{t("psiDepth.global")}</TableCell>
+                      <TableCell align="right" sx={{ fontWeight: 800 }}>{data.company.respondents}/{data.company.headcount}</TableCell>
+                      <TableCell />
+                      <TableCell align="right" sx={{ fontWeight: 800 }}>
+                        {data.company.published && data.company.global != null ? fmt(data.company.global) : t("rubricsBoard.noData")}
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </Paper>
+          )}
+      {!stacked && summary?.published && summary.dimensions && summary.global != null && (
         <>
-          {stacked && <PsiDirectionsHeatmap teams={allTeams} company={data?.company} />}
           {executive ? (
             <Stack spacing={2}>
               {organisation && <Paper variant="outlined" sx={{ p: 1 }}>{orgHeader}</Paper>}
@@ -352,49 +422,6 @@ export default function PsychologicalSafetyBoard({
               )}
             </Paper>
           </Stack>
-          )}
-          {hierarchy.length > 0 && (
-            <Paper elevation={0} sx={{ p: 2, border: "1px solid", borderColor: "divider", overflowX: "auto" }}>
-              <Table size="small">
-                <TableHead>
-                  <TableRow>
-                    <TableCell sx={{ fontWeight: 800 }}>{t("common.department")}</TableCell>
-                    <TableCell align="right" sx={{ fontWeight: 800 }}>{t("reports.respondents")}</TableCell>
-                    <TableCell align="right" sx={{ fontWeight: 800 }}>{t("psiDepth.own")}</TableCell>
-                    <TableCell align="right" sx={{ fontWeight: 800 }}>{t("psiDepth.consolidated")}</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {hierarchy.map((team) => {
-                    const level = team.level ?? 0;
-                    const scope = team.consolidated;
-                    const show = (s?: PsiSummary) => (!s ? "—" : s.published && s.global != null ? fmt(s.global) : t("rubricsBoard.noData"));
-                    return (
-                      <TableRow key={team.team}>
-                        <TableCell sx={{ pl: 2 + 2.5 * Math.min(level, 6), fontWeight: level === 0 ? 700 : 400 }}>
-                          {level > 0 ? "› " : ""}{team.team_name}
-                        </TableCell>
-                        <TableCell align="right">{scope ? `${scope.respondents}/${scope.headcount}` : `${team.respondents}/${team.headcount}`}</TableCell>
-                        <TableCell align="right">{show(team)}</TableCell>
-                        <TableCell align="right" sx={{ fontWeight: 800 }}>
-                          {scope ? <span title={t("psiDepth.consolidatedHint", { count: scope.departments - 1 })}>{show(scope)}</span> : "—"}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                  {data?.company && (
-                    <TableRow sx={{ bgcolor: "action.hover" }}>
-                      <TableCell sx={{ fontWeight: 800 }}>{t("psiDepth.global")}</TableCell>
-                      <TableCell align="right" sx={{ fontWeight: 800 }}>{data.company.respondents}/{data.company.headcount}</TableCell>
-                      <TableCell />
-                      <TableCell align="right" sx={{ fontWeight: 800 }}>
-                        {data.company.published && data.company.global != null ? fmt(data.company.global) : t("rubricsBoard.noData")}
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </Paper>
           )}
           {/* La fiche de synthèse (version 2) porte déjà sa phrase « À retenir ». */}
           {sorted.length > 1 && !scorecard && !executive && (

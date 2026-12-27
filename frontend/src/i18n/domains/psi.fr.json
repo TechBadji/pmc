@@ -187,6 +187,29 @@
       "currentCampaign": "Campagne actuelle",
       "chartDimsGauge": "Position des 4 dimensions",
       "historyEmpty": "Aucune campagne avec des résultats publiés pour ce périmètre."
+    },
+    "dirs": {
+      "sectionTitle": "Comment se compare la sécurité psychologique des directions ?",
+      "kicker": "Psychological Safety · comparaison des directions",
+      "headline": "{{solid}} direction(s) sur {{total}} en zone solide. {{best}} est la référence ({{bestScore}}), {{worst}} la plus fragile ({{worstScore}}) : {{spread}} point d'écart.",
+      "kpiOrg": "PSI de l'organisation",
+      "orgHidden": "Non publié (anonymat)",
+      "kpiSolid": "Directions solides",
+      "kpiSolidSub": "PSI de 4 et plus",
+      "kpiFragile": "Directions fragiles",
+      "none": "Aucune",
+      "kpiSpread": "Écart entre directions",
+      "kpiSpreadSub": "{{best}} vs {{worst}}",
+      "rankingTitle": "Classement des directions sur l'échelle de lecture",
+      "orgMarker": "Organisation : {{value}}",
+      "orgLegend": "Organisation",
+      "previous": "Campagne précédente",
+      "attentionTitle": "Points d'attention",
+      "attentionHint": "Directions hors zone solide, de la plus fragile à la moins fragile, avec leur dimension la plus faible et l'action à engager.",
+      "colWeakest": "Dimension la plus faible",
+      "colAction": "Action recommandée",
+      "detailTitle": "Détail par direction et service",
+      "detailHint": "PSI de la direction seule et consolidé avec ses services."
     }
   },
   "cohesion": {

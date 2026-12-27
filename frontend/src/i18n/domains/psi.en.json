@@ -187,6 +187,29 @@
       "currentCampaign": "Current campaign",
       "chartDimsGauge": "Position of the 4 dimensions",
       "historyEmpty": "No campaign with published results for this scope."
+    },
+    "dirs": {
+      "sectionTitle": "How do directions compare on psychological safety?",
+      "kicker": "Psychological Safety · directions comparison",
+      "headline": "{{solid}} of {{total}} directions are solid. {{best}} leads ({{bestScore}}), {{worst}} is the most fragile ({{worstScore}}): a {{spread}} point gap.",
+      "kpiOrg": "Organisation PSI",
+      "orgHidden": "Not published (anonymity)",
+      "kpiSolid": "Solid directions",
+      "kpiSolidSub": "PSI of 4 or more",
+      "kpiFragile": "Fragile directions",
+      "none": "None",
+      "kpiSpread": "Gap between directions",
+      "kpiSpreadSub": "{{best}} vs {{worst}}",
+      "rankingTitle": "Directions ranked on the reading scale",
+      "orgMarker": "Organisation: {{value}}",
+      "orgLegend": "Organisation",
+      "previous": "Previous campaign",
+      "attentionTitle": "Points of attention",
+      "attentionHint": "Directions outside the solid zone, most fragile first, with their weakest dimension and the action to take.",
+      "colWeakest": "Weakest dimension",
+      "colAction": "Recommended action",
+      "detailTitle": "Detail by direction and department",
+      "detailHint": "PSI of the direction alone and consolidated with its departments."
     }
   },
   "cohesion": {
