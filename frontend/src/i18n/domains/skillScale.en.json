@@ -54,6 +54,68 @@
     "descriptorsTitle": "What each level looks like",
     "descriptorsHelp": "Describe observable facts (action verbs); level 3 is what the role expects. Leave all five fields empty to keep the generic scale.",
     "descriptorsSet": "1–5 grid",
-    "editDescriptors": "Level grid"
+    "editDescriptors": "Level grid",
+    "editor": {
+      "hard": "Hard skill",
+      "soft": "Soft skill",
+      "methodTitle": "Three-step method",
+      "method": "1. Start from a template or an existing grid. 2. Write level 3 first: what someone who fully holds the role does. 3. Work outwards: less autonomy and simpler cases below, more complexity and impact above. One or two sentences per level, with observable action verbs.",
+      "startFrom": "Start from:",
+      "useTemplate": "Template",
+      "useGrid": "Grid from {{companies}}",
+      "expected": "Role expectation",
+      "tooLong": "{{count}} characters: aim for 220 at most for quick reading",
+      "applyAll": "Also apply to the {{count}} “{{name}}” competencies of the company (all frameworks)",
+      "reset": "Back to the generic scale",
+      "axis": {
+        "hard": {
+          "1": "Guided step by step · simple tasks",
+          "2": "Occasional support · usual cases",
+          "3": "Autonomous · every situation of the role",
+          "4": "Complex cases · advises others",
+          "5": "Reference · shapes practices"
+        },
+        "soft": {
+          "1": "Not observed",
+          "2": "Irregular · when asked",
+          "3": "Consistent day to day",
+          "4": "Holds under pressure · leads others",
+          "5": "Role model for the organisation"
+        }
+      },
+      "placeholder": {
+        "hard": {
+          "1": "e.g. does simple tasks only with step-by-step guidance.",
+          "2": "e.g. applies methods to usual cases with occasional support.",
+          "3": "e.g. handles every situation of the role alone, reliable results.",
+          "4": "e.g. solves complex cases, anticipates issues and advises peers.",
+          "5": "e.g. shapes company methods and trains others."
+        },
+        "soft": {
+          "1": "e.g. behaviour not observed, even in simple situations.",
+          "2": "e.g. behaviour visible at times, mostly when asked.",
+          "3": "e.g. consistent behaviour day to day, including under normal pressure.",
+          "4": "e.g. behaviour held in difficult situations; leads others.",
+          "5": "e.g. behaviour cited as a model; lifts the whole organisation."
+        }
+      },
+      "template": {
+        "hard": {
+          "1": "Discovering “{{name}}”: does simple tasks only with step-by-step guidance.",
+          "2": "Applies “{{name}}” to usual cases with occasional support; unusual situations still block them.",
+          "3": "Masters “{{name}}” autonomously in every situation of the role; reliable results, no rework.",
+          "4": "Handles complex or new “{{name}}” cases, anticipates issues and advises peers.",
+          "5": "Reference in “{{name}}”: shapes methods, trains others, recognised beyond their team."
+        },
+        "soft": {
+          "1": "“{{name}}”: behaviour not observed, even in simple situations.",
+          "2": "“{{name}}”: behaviour visible at times, mostly when easy or when asked.",
+          "3": "“{{name}}”: consistent behaviour day to day, including under normal pressure.",
+          "4": "“{{name}}”: behaviour held in difficult situations; leads others.",
+          "5": "“{{name}}”: exemplary behaviour, cited as a model; lifts the whole organisation."
+        }
+      },
+      "progress": "Grids {{done}}/{{total}}"
+    }
   }
 }

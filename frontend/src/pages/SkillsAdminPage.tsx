@@ -30,7 +30,8 @@ import { DecimalField } from "@/components/inputs/DecimalField";
 import PageHeader from "@/components/layout/PageHeader";
 import { apiClient } from "@/api/client";
 import type { Company, Paginated, SkillItem, SkillMatrix } from "@/api/types";
-import { SCALE_LEVELS } from "@/utils/skillScale";
+import { useAppSelector } from "@/app/hooks";
+import SkillGridEditorDialog from "@/components/skills/SkillGridEditorDialog";
 import ValidationSummary from "@/components/feedback/ValidationSummary";
 import { isBlank, useIssues } from "@/utils/validation";
 import { HARD_SKILLS_COLOR as HARD_COLOR, SOFT_SKILLS_COLOR as SOFT_COLOR } from "@/theme";
@@ -49,42 +50,10 @@ export default function SkillsAdminPage() {
   const matrixIssues = useIssues();
   const itemIssues = useIssues();
   const [gridItem, setGridItem] = useState<{ item: SkillItem; kind: "hard" | "soft" } | null>(null);
-  const [gridForm, setGridForm] = useState<string[]>(["", "", "", "", ""]);
-  const gridIssues = useIssues();
+  const isSuperAdmin = useAppSelector((st) => st.auth.user?.role) === "SUPER_ADMIN";
 
   function openGrid(item: SkillItem, matrix: SkillMatrix) {
-    gridIssues.clear();
-    setGridForm(item.level_descriptors?.length === 5 ? [...item.level_descriptors] : ["", "", "", "", ""]);
     setGridItem({ item, kind: matrix.type === "HARD" ? "hard" : "soft" });
-  }
-
-  async function handleSaveGrid() {
-    if (!gridItem) return;
-    const texts = gridForm.map((x) => x.trim());
-    const filled = texts.filter((x) => x).length;
-    const ok = gridIssues.check([
-      ...texts.map((x, i): [boolean, string, string] => [
-        filled > 0 && !x,
-        t("validation.skillsAdmin.levelEmpty", { level: i + 1 }),
-        `level${i + 1}`,
-      ]),
-      ...texts.map((x, i): [boolean, string, string] => [
-        x.length > 600,
-        t("validation.skillsAdmin.levelTooLong", { level: i + 1, count: x.length }),
-        `level${i + 1}`,
-      ]),
-    ]);
-    if (!ok) return;
-    setSaving(true);
-    try {
-      await apiClient.patch(`/skill-items/${gridItem.item.id}/`, { level_descriptors: filled ? texts : [] });
-      setGridItem(null);
-      loadMatrices();
-    } catch {
-      // le toast du client explique le refus ; la fenêtre reste ouverte pour corriger
-    } finally {
-      setSaving(false);
-    }
   }
 
   useEffect(() => {
@@ -220,6 +189,13 @@ export default function SkillsAdminPage() {
                 }}
               />
               <Chip size="small" variant="outlined" label={t("skillsAdmin.itemCount", { count: matrix.items.length })} />
+              {matrix.items.length > 0 && (() => {
+                const done = matrix.items.filter((i) => i.level_descriptors?.length === 5).length;
+                return (
+                  <Chip size="small" label={t("skillScale.editor.progress", { done, total: matrix.items.length })}
+                    color={done === matrix.items.length ? "success" : "default"} variant={done === matrix.items.length ? "filled" : "outlined"} />
+                );
+              })()}
               <Stack sx={{ flexGrow: 1 }} />
               <IconButton
                 size="small"
@@ -245,7 +221,7 @@ export default function SkillsAdminPage() {
               <TableBody>
                 {matrix.items.map((item) => (
                   <TableRow key={item.id}>
-                    <TableCell>
+                    <TableCell onClick={() => openGrid(item, matrix)} sx={{ cursor: "pointer", "&:hover": { color: "primary.main" } }}>
                       {item.name}
                       {item.level_descriptors?.length === 5 && (
                         <Chip size="small" variant="outlined" label={t("skillScale.descriptorsSet")} sx={{ ml: 1, height: 20, fontSize: 11 }} />
@@ -352,43 +328,16 @@ export default function SkillsAdminPage() {
         </DialogActions>
       </Dialog>
 
-      <Dialog open={!!gridItem} onClose={() => setGridItem(null)} fullWidth maxWidth="md">
-        <DialogTitle>
-          {t("skillScale.descriptorsTitle")} — {gridItem?.item.name}
-        </DialogTitle>
-        <DialogContent>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            {t("skillScale.descriptorsHelp")}
-          </Typography>
-          <Stack spacing={2}>
-            {SCALE_LEVELS.map((lvl) => (
-              <TextField
-                key={lvl}
-                label={`${lvl} — ${t(`skillScale.${gridItem?.kind ?? "hard"}.${lvl}.label`)}`}
-                value={gridForm[lvl - 1]}
-                onChange={(e) => {
-                  const next = [...gridForm];
-                  next[lvl - 1] = e.target.value;
-                  setGridForm(next);
-                  gridIssues.clear();
-                }}
-                error={gridIssues.has(`level${lvl}`)}
-                helperText={gridIssues.messageFor(`level${lvl}`)}
-                multiline
-                minRows={2}
-                fullWidth
-              />
-            ))}
-            <ValidationSummary issues={gridIssues.issues} onClose={gridIssues.clear} />
-          </Stack>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setGridItem(null)}>{t("common.cancel")}</Button>
-          <Button variant="contained" onClick={handleSaveGrid} disabled={saving}>
-            {t("common.save")}
-          </Button>
-        </DialogActions>
-      </Dialog>
+      <SkillGridEditorDialog
+        item={gridItem?.item ?? null}
+        kind={gridItem?.kind ?? "hard"}
+        isSuperAdmin={isSuperAdmin}
+        onClose={() => setGridItem(null)}
+        onSaved={() => {
+          setGridItem(null);
+          loadMatrices();
+        }}
+      />
     </Stack>
   );
 }

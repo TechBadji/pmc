@@ -7,8 +7,6 @@ rapprochés sans tenir compte de la casse, des accents ni d'une numérotation «
 Une grille déjà saisie n'est remplacée qu'avec --force.
 """
 import json
-import re
-import unicodedata
 from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
@@ -19,10 +17,7 @@ from apps.skills.models import SkillItem
 DEFAULT_FILE = Path(__file__).resolve().parents[2] / "data" / "descripteurs_ingenierie.json"
 
 
-def norm(name: str) -> str:
-    name = re.sub(r"^\s*\d+\s*[.)-]\s*", "", name)
-    name = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
-    return re.sub(r"\s+", " ", name).strip().lower()
+from apps.skills.naming import norm_skill_name as norm
 
 
 class Command(BaseCommand):

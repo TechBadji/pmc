@@ -54,6 +54,68 @@
     "descriptorsTitle": "Ce qu'on observe à chaque niveau",
     "descriptorsHelp": "Décrivez des faits observables (verbes d'action) ; le niveau 3 correspond à l'attendu du poste. Laissez les cinq champs vides pour garder l'échelle générique.",
     "descriptorsSet": "Grille 1–5",
-    "editDescriptors": "Grille des niveaux"
+    "editDescriptors": "Grille des niveaux",
+    "editor": {
+      "hard": "Aptitude (savoir-faire)",
+      "soft": "Attitude (savoir-être)",
+      "methodTitle": "Méthode en 3 temps",
+      "method": "1. Partez d'un modèle ou d'une grille existante. 2. Écrivez d'abord le niveau 3, ce qu'on attend d'une personne qui tient son poste. 3. Déclinez : moins d'autonomie et des cas plus simples en dessous, plus de complexité et d'impact au-dessus. Une ou deux phrases par niveau, avec des verbes d'action observables.",
+      "startFrom": "Partir de :",
+      "useTemplate": "Modèle type",
+      "useGrid": "Grille de {{companies}}",
+      "expected": "Attendu du poste",
+      "tooLong": "{{count}} caractères : visez 220 au plus pour une lecture rapide",
+      "applyAll": "Appliquer aussi aux {{count}} compétences « {{name}} » de l'entreprise (tous les référentiels)",
+      "reset": "Revenir à l'échelle générique",
+      "axis": {
+        "hard": {
+          "1": "Guidé pas à pas · tâches simples",
+          "2": "Appui ponctuel · cas courants",
+          "3": "Autonome · toutes les situations du poste",
+          "4": "Cas complexes · conseille les autres",
+          "5": "Référence · fait évoluer les pratiques"
+        },
+        "soft": {
+          "1": "Non observé",
+          "2": "Irrégulier · sur sollicitation",
+          "3": "Constant au quotidien",
+          "4": "Tenu sous pression · entraîne les autres",
+          "5": "Modèle pour toute l'organisation"
+        }
+      },
+      "placeholder": {
+        "hard": {
+          "1": "Ex. : réalise les tâches simples uniquement avec un accompagnement pas à pas.",
+          "2": "Ex. : applique les méthodes sur les cas courants avec un appui ponctuel.",
+          "3": "Ex. : traite seul toutes les situations du poste, résultats fiables sans reprise.",
+          "4": "Ex. : résout les cas complexes, anticipe les difficultés et conseille ses pairs.",
+          "5": "Ex. : fait évoluer les méthodes de l'entreprise et forme les autres."
+        },
+        "soft": {
+          "1": "Ex. : comportement non observé, même dans les situations simples.",
+          "2": "Ex. : comportement visible par moments, surtout quand on le lui demande.",
+          "3": "Ex. : comportement constant au quotidien, y compris sous une pression normale.",
+          "4": "Ex. : comportement tenu dans les situations difficiles ; entraîne les autres.",
+          "5": "Ex. : comportement cité en modèle ; fait progresser toute l'organisation."
+        }
+      },
+      "template": {
+        "hard": {
+          "1": "Découvre « {{name}} » : réalise les tâches simples uniquement avec un accompagnement pas à pas.",
+          "2": "Applique « {{name}} » sur les cas courants avec un appui ponctuel ; les situations inhabituelles le bloquent encore.",
+          "3": "Maîtrise « {{name}} » en autonomie sur toutes les situations du poste ; résultats fiables, sans reprise.",
+          "4": "Traite les cas complexes ou inédits en « {{name}} », anticipe les difficultés et conseille ses pairs.",
+          "5": "Référence en « {{name}} » : fait évoluer les méthodes, forme les autres et est reconnu au-delà de son équipe."
+        },
+        "soft": {
+          "1": "« {{name}} » : comportement non observé, même dans les situations simples.",
+          "2": "« {{name}} » : comportement visible par moments, surtout quand la situation est facile ou qu'on le lui demande.",
+          "3": "« {{name}} » : comportement constant au quotidien, y compris sous une pression normale.",
+          "4": "« {{name}} » : comportement tenu dans les situations difficiles ; il entraîne les autres.",
+          "5": "« {{name}} » : comportement exemplaire, cité en modèle ; il fait progresser toute l'organisation."
+        }
+      },
+      "progress": "Grilles {{done}}/{{total}}"
+    }
   }
 }
