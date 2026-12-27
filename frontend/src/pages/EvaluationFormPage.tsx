@@ -137,6 +137,7 @@ export default function EvaluationFormPage() {
   const [scores, setScores] = useState<ScoreState>({});
   const [objectives, setObjectives] = useState<ScoreState>({});
   const [achievements, setAchievements] = useState<ScoreState>({});
+  const [previousScores, setPreviousScores] = useState<ScoreState>({});
   const [previousObjectives, setPreviousObjectives] = useState<ScoreState>({});
   const [usedCampaignIds, setUsedCampaignIds] = useState<Set<number>>(new Set());
   const [selectedSkills, setSelectedSkills] = useState<Set<number>>(new Set());
@@ -232,8 +233,7 @@ export default function EvaluationFormPage() {
 
     // Retrouve l'évaluation précédente de ce collaborateur (celle d'avant si
     // on édite une évaluation existante, la plus récente sinon) pour :
-    // 1. pré-remplir la colonne "Actuel" avec ses notes (nouvelle évaluation
-    //    uniquement — l'Objectif, lui, reste à définir) ;
+    // 1. afficher ses notes en repère sous la colonne "Actuel", laissée vide ;
     // 2. connaître l'objectif qui avait été fixé par compétence, affiché en
     //    repère à côté de la nouvelle colonne "Réalisé".
     apiClient
@@ -248,13 +248,13 @@ export default function EvaluationFormPage() {
           if (s.objective_score !== null) prevObjectives[s.skill_item] = Number(s.objective_score);
         });
         setPreviousObjectives(prevObjectives);
-        if (!isEdit) {
-          const previousScores: ScoreState = {};
-          previous.skill_scores.forEach((s) => {
-            previousScores[s.skill_item] = Number(s.score);
-          });
-          setScores((prev) => ({ ...prev, ...previousScores }));
-        }
+        // La note précédente n'est qu'un repère affiché sous « Actuel » : la
+        // colonne reste vide pour que chaque note soit réévaluée (pas d'ancrage).
+        const prevScores: ScoreState = {};
+        previous.skill_scores.forEach((s) => {
+          prevScores[s.skill_item] = Number(s.score);
+        });
+        setPreviousScores(prevScores);
       })
       .catch(() => setLoadError(true));
   }, [selectedMember, isEdit, id]);
@@ -464,6 +464,11 @@ export default function EvaluationFormPage() {
                           edited();
                           setScores((prev) => ({ ...prev, [item.id]: v }));
                         }}
+                        helperText={
+                          typeof previousScores[item.id] === "number"
+                            ? t("evaluationForm.previousScore", { value: fmtNum(Number(previousScores[item.id])) })
+                            : undefined
+                        }
                       />
                       </span>
                       </Tooltip>

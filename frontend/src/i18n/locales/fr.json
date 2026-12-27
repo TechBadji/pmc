@@ -563,7 +563,8 @@
     "include": "Inclure",
     "includeTooltip": "Décochez pour exclure cette compétence de l'évaluation (non applicable au poste par exemple).",
     "achieved": "Réalisé",
-    "previousObjective": "Objectif précédent : {{value}}"
+    "previousObjective": "Objectif précédent : {{value}}",
+    "previousScore": "Précédent : {{value}}"
   },
   "actionPlans": {
     "title": "Plans d'action ID-PMC",
