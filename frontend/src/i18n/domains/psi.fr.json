@@ -138,6 +138,42 @@
       "learning": "Puis-je montrer que je ne sais pas sans perdre ma crédibilité ?",
       "contributing": "Puis-je réellement apporter ce que je sais faire et prendre des initiatives ?",
       "challenging": "Puis-je dire ce que je pense lorsque ce que je pense dérange ?"
+    },
+    "exec": {
+      "kicker": "Psychological Safety · {{scope}}",
+      "headline": "{{reading}} ({{score}} / 5) : {{best}} est le point d'appui, {{worst}} est la priorité de travail.",
+      "scopeCompany": "Ensemble de l'organisation",
+      "kpiGlobal": "Indice PSI global",
+      "kpiParticipation": "Participation",
+      "kpiBest": "Point d'appui",
+      "kpiWorst": "Priorité",
+      "globalShort": {
+        "solid": "Solide",
+        "improvable": "Perfectible",
+        "fragile": "Fragile"
+      },
+      "respondents": "{{n}} répondants sur {{total}}",
+      "dimensionsTitle": "Positionnement des 4 dimensions (échelle de 1 à 5)",
+      "previousMarker": "Campagne précédente : {{value}}",
+      "leverTitle": "Levier à capitaliser",
+      "actionsTitle": "Priorités d'action",
+      "lever": {
+        "belonging": "Le sentiment d'appartenance et de respect est acquis. Appuyez-vous dessus pour ouvrir des discussions plus exigeantes : l'équipe se sent assez en confiance pour entendre des retours francs.",
+        "learning": "L'équipe ose demander de l'aide et reconnaître ses erreurs. Faites-en une pratique visible : retours d'expérience réguliers, partage des erreurs utiles en réunion.",
+        "contributing": "Chacun se sent légitime pour contribuer. Confiez davantage de responsabilités et de projets transverses pour transformer cette énergie en résultats.",
+        "challenging": "L'équipe ose remettre en question le statu quo. Canalisez ce débat dans des rituels de décision clairs pour qu'il nourrisse l'innovation."
+      },
+      "action": {
+        "belonging": "Renforcer l'inclusion : rituels d'accueil, reconnaissance explicite des contributions, tolérance zéro pour les comportements excluants.",
+        "learning": "Normaliser l'erreur : le manager partage ses propres erreurs, retours d'expérience sans recherche de coupable, temps dédié à l'apprentissage.",
+        "contributing": "Donner de l'autonomie : objectifs clairs, délégation de décisions, demande systématique d'idées avant de trancher.",
+        "challenging": "Protéger la contradiction : demander explicitement les désaccords, désigner un « avocat du diable », remercier publiquement ceux qui challengent."
+      },
+      "method": "Méthode : questionnaire Psychological Safety en 4 dimensions (Belonging, Learning, Contributing, Challenging), réponses anonymes de 1 à 5. Lecture d'une dimension : moins de 3,1 priorité, 3,1 à 3,5 vigilance, 3,6 à 3,9 à consolider, 4 et plus forte. Résultats publiés à partir de {{min}} répondants.",
+      "heatmapTitle": "Carte de chaleur des directions",
+      "heatmapHint": "Directions classées de la plus solide à la plus fragile ; chaque case prend la couleur de sa lecture.",
+      "heatmapHidden": "Non publiées (sous le seuil d'anonymat) : {{names}}.",
+      "globalCol": "PSI global"
     }
   },
   "cohesion": {

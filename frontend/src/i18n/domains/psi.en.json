@@ -138,6 +138,42 @@
       "learning": "Can I show that I don't know without losing credibility?",
       "contributing": "Can I really bring what I can do and take initiative?",
       "challenging": "Can I say what I think when what I think is uncomfortable?"
+    },
+    "exec": {
+      "kicker": "Psychological Safety · {{scope}}",
+      "headline": "{{reading}} ({{score}} / 5): {{best}} is the anchor, {{worst}} is the priority.",
+      "scopeCompany": "Whole organisation",
+      "kpiGlobal": "Overall PSI",
+      "kpiParticipation": "Participation",
+      "kpiBest": "Anchor",
+      "kpiWorst": "Priority",
+      "globalShort": {
+        "solid": "Solid",
+        "improvable": "Improvable",
+        "fragile": "Fragile"
+      },
+      "respondents": "{{n}} respondents out of {{total}}",
+      "dimensionsTitle": "Position of the 4 dimensions (1 to 5 scale)",
+      "previousMarker": "Previous campaign: {{value}}",
+      "leverTitle": "Strength to build on",
+      "actionsTitle": "Action priorities",
+      "lever": {
+        "belonging": "Belonging and respect are in place. Use them to open more demanding conversations.",
+        "learning": "The team asks for help and admits mistakes. Make it visible: regular lessons learned.",
+        "contributing": "Everyone feels entitled to contribute. Give more responsibility and cross-functional projects.",
+        "challenging": "The team challenges the status quo. Channel the debate into clear decision rituals."
+      },
+      "action": {
+        "belonging": "Strengthen inclusion: onboarding rituals, explicit recognition, zero tolerance for exclusion.",
+        "learning": "Normalise mistakes: managers share their own, blameless reviews, time for learning.",
+        "contributing": "Grant autonomy: clear goals, delegated decisions, ask for ideas before deciding.",
+        "challenging": "Protect dissent: ask for disagreement, appoint a devil's advocate, thank challengers publicly."
+      },
+      "method": "Method: 4-dimension Psychological Safety survey, anonymous 1–5 answers. Dimension reading: below 3.1 priority, 3.1–3.5 watch, 3.6–3.9 consolidate, 4+ strong. Published from {{min}} respondents.",
+      "heatmapTitle": "Directions heatmap",
+      "heatmapHint": "Directions ranked from strongest to most fragile; each cell takes its reading colour.",
+      "heatmapHidden": "Not published (below anonymity threshold): {{names}}.",
+      "globalCol": "Overall PSI"
     }
   },
   "cohesion": {
