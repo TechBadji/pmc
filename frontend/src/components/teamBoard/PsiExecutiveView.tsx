@@ -2,9 +2,9 @@ import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import { Box, Chip, Divider, Link, Paper, Stack, Tooltip, Typography } from "@mui/material";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Bar, BarChart, CartesianGrid, Cell, LabelList, Legend, ResponsiveContainer, Tooltip as RTooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Tooltip as RTooltip, XAxis, YAxis } from "recharts";
 import type { PsiSummary } from "@/api/types";
-import { dimensionReading, fmtPsi, globalReading, PSI_DIMENSIONS, READING_COLORS } from "@/utils/psychologicalSafety";
+import { DIMENSION_THRESHOLDS, dimensionReading, fmtPsi, globalReading, PSI_DIMENSIONS, READING_COLORS, type PsiDimension } from "@/utils/psychologicalSafety";
 
 /** Tons verts pâles du modèle : clair = référence, soutenu = valeur actuelle. */
 const MINT_LIGHT = "#BFE8DA";
@@ -16,6 +16,56 @@ const CARD = { border: "1px solid", borderColor: "divider", borderRadius: 1.5, b
 function Arrow({ d }: { d: number | null }) {
   if (d == null || Math.abs(d) < 0.005) return null;
   return <Typography component="span" sx={{ color: d > 0 ? UP : DOWN, fontSize: 30, fontWeight: 400, lineHeight: 1, mr: 0.5, alignSelf: "flex-start", mt: 0.75 }}>{d > 0 ? "↑" : "↓"}</Typography>;
+}
+
+
+const ZONES = [
+  { key: "priority", from: 1, to: DIMENSION_THRESHOLDS.watch },
+  { key: "watch", from: DIMENSION_THRESHOLDS.watch, to: DIMENSION_THRESHOLDS.consolidate },
+  { key: "consolidate", from: DIMENSION_THRESHOLDS.consolidate, to: DIMENSION_THRESHOLDS.strong },
+  { key: "strong", from: DIMENSION_THRESHOLDS.strong, to: 5 },
+] as const;
+const pos = (v: number) => `${((Math.min(5, Math.max(1, v)) - 1) / 4) * 100}%`;
+
+/** Jauge d'une dimension : barre segmentée par zones de lecture, curseur ▼ sur le score. */
+function DimensionGauge({ dim, score, before, previousName }: { dim: PsiDimension; score: number; before: number | null; previousName: string }) {
+  const { t } = useTranslation();
+  const reading = dimensionReading(score);
+  const d = before == null ? null : score - before;
+  return (
+    <Box sx={{ py: 1.25 }}>
+      <Stack direction="row" justifyContent="space-between" alignItems="baseline" spacing={1}>
+        <Typography fontWeight={700} sx={{ fontSize: 15 }}>{t(`psi.dimension.${dim}`)}</Typography>
+        <Stack direction="row" spacing={1} alignItems="baseline">
+          {d != null && Math.abs(d) >= 0.005 && (
+            <Typography variant="caption" fontWeight={800} sx={{ color: d > 0 ? UP : DOWN }}>{d > 0 ? "▲" : "▼"} {fmtPsi(Math.abs(d))}</Typography>
+          )}
+          <Typography sx={{ fontSize: 18, fontWeight: 800, color: READING_COLORS[reading] }}>{fmtPsi(score)}</Typography>
+        </Stack>
+      </Stack>
+      <Box sx={{ position: "relative", pt: 1.5, mt: 0.25 }}>
+        <Tooltip title={`${t(`psi.readingDim.${reading}`)} · ${fmtPsi(score)}`} arrow>
+          <Box sx={{ position: "absolute", top: 2, left: pos(score), transform: "translateX(-50%)", width: 0, height: 0,
+            borderLeft: "6px solid transparent", borderRight: "6px solid transparent", borderTop: "9px solid #1F2A44" }} />
+        </Tooltip>
+        <Box sx={{ display: "flex", gap: "3px", height: 8 }}>
+          {ZONES.map((z, i) => (
+            <Box key={z.key} sx={{ flex: `${z.to - z.from} 1 0`, bgcolor: READING_COLORS[z.key],
+              borderRadius: i === 0 ? "4px 0 0 4px" : i === ZONES.length - 1 ? "0 4px 4px 0" : 0 }} />
+          ))}
+        </Box>
+        {before != null && (
+          <Tooltip title={t("psi.exec.previousMarker", { value: fmtPsi(before) }) + ` (${previousName})`} arrow>
+            <Box sx={{ position: "absolute", top: 21, left: pos(before), transform: "translateX(-50%)", width: 0, height: 0,
+              borderLeft: "5px solid transparent", borderRight: "5px solid transparent", borderBottom: "7px solid #9AA4B2" }} />
+          </Tooltip>
+        )}
+      </Box>
+      <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: before != null ? 1.25 : 0.5 }}>
+        {t(`psi.dimensionTitle.${dim}`)}
+      </Typography>
+    </Box>
+  );
 }
 
 /** Carte d'indicateur : titre, étiquettes, gros chiffre fléché, deux textes, pied « Voir le détail ». */
@@ -83,7 +133,6 @@ export default function PsiExecutiveView({ summary, previous, previousName, scop
   const vs = (d: number | null) => (d == null ? t("psi.exec.noPrevious") : t("psi.exec.pointsVs", { value: `${d > 0 ? "+" : ""}${fmtPsi(d)}`, campaign: previousName }));
   const participation = summary.headcount ? Math.round((summary.respondents / summary.headcount) * 100) : 0;
   const dimLabel = (k: string) => t(`psi.dimension.${k}`).replace(" Safety", "");
-  const barData = dims.map((d) => ({ name: dimLabel(d.key), current: Number(d.score.toFixed(2)), previous: d.before != null ? Number(d.before.toFixed(2)) : null }));
   const priorities = dims.filter((d) => ["priority", "watch"].includes(dimensionReading(d.score))).sort((a, b) => a.score - b.score);
   const actions = (priorities.length ? priorities : [worst]).slice(0, 2);
 
@@ -109,21 +158,24 @@ export default function PsiExecutiveView({ summary, previous, previousName, scop
       </Stack>
 
       <Stack direction="row" flexWrap="wrap" useFlexGap gap={2}>
-        <ChartCard refEl={detail} title={t("psi.exec.chartDims")} items={t("psi.exec.items", { count: 4 })}>
-          <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={barData} layout="vertical" margin={{ top: 4, right: 40, left: 10, bottom: 18 }} barCategoryGap="22%">
-              <CartesianGrid horizontal={false} stroke="#E6E9EE" />
-              <XAxis type="number" domain={[0, 5]} ticks={[0, 1, 2, 3, 4, 5]} tick={{ fontSize: 12 }}
-                label={{ value: t("psi.exec.axisScore"), position: "insideBottom", offset: -10, fontSize: 13, fontWeight: 700 }} />
-              <YAxis type="category" dataKey="name" width={110} tick={{ fontSize: 12 }} />
-              <RTooltip formatter={(v: number) => fmtPsi(v)} />
-              <Legend verticalAlign="top" height={26} iconType="square" wrapperStyle={{ fontSize: 12 }} />
-              {previous && <Bar dataKey="previous" name={previousName} fill={MINT_LIGHT} />}
-              <Bar dataKey="current" name={t("psi.exec.currentCampaign")} fill={MINT}>
-                <LabelList dataKey="current" position="right" formatter={(v: number) => fmtPsi(v)} style={{ fontSize: 12, fontWeight: 700 }} />
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
+        <ChartCard refEl={detail} title={t("psi.exec.chartDimsGauge")} items={t("psi.exec.items", { count: 4 })}>
+          <Stack divider={<Divider flexItem />}>
+            {dims.map((d) => <DimensionGauge key={d.key} dim={d.key} score={d.score} before={d.before} previousName={previousName} />)}
+          </Stack>
+          <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap sx={{ mt: 1 }}>
+            {ZONES.map((z) => (
+              <Stack key={z.key} direction="row" spacing={0.5} alignItems="center">
+                <Box sx={{ width: 10, height: 10, borderRadius: 0.5, bgcolor: READING_COLORS[z.key] }} />
+                <Typography variant="caption">{t(`psi.readingDim.${z.key}`)}</Typography>
+              </Stack>
+            ))}
+            {previous && (
+              <Stack direction="row" spacing={0.5} alignItems="center">
+                <Box sx={{ width: 0, height: 0, borderLeft: "5px solid transparent", borderRight: "5px solid transparent", borderBottom: "7px solid #9AA4B2" }} />
+                <Typography variant="caption">{previousName}</Typography>
+              </Stack>
+            )}
+          </Stack>
         </ChartCard>
 
         <ChartCard title={t("psi.exec.chartHistory")} items={t("psi.exec.items", { count: history.length })}>

@@ -184,7 +184,8 @@
       "items_other": "{{count}} éléments",
       "axisScore": "Score (1 à 5)",
       "axisCampaign": "Campagne",
-      "currentCampaign": "Campagne actuelle"
+      "currentCampaign": "Campagne actuelle",
+      "chartDimsGauge": "Position des 4 dimensions"
     }
   },
   "cohesion": {
