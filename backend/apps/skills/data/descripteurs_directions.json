@@ -1,0 +1,415 @@
+{
+  "Gestion des risques HSE et sécurité électrique": [
+    "Connaît les consignes de sécurité générales ; ne sait pas évaluer un risque électrique seul.",
+    "Applique les procédures HSE et les habilitations électriques ; l'analyse des risques passe encore par un tiers.",
+    "Tient à jour le document unique et les analyses de risques ; fait respecter habilitations, consignations et EPI sur tout son périmètre.",
+    "Anticipe les risques des nouveaux chantiers et réduit de façon mesurable le taux de fréquence et de gravité des accidents.",
+    "Définit la politique HSE de l'entreprise ; référence reconnue par les autorités et les donneurs d'ordre."
+  ],
+  "Contrôle qualité des équipements": [
+    "Réceptionne les équipements sans contrôle formalisé.",
+    "Applique les plans de contrôle fournis ; les défauts sont parfois détectés trop tard.",
+    "Définit et fait appliquer les plans de contrôle (réception, essais, mise en service) ; les défauts sont bloqués avant installation.",
+    "Fait progresser la qualité fournisseurs par des audits et des indicateurs ; le taux de défauts baisse de façon mesurable.",
+    "Son système de contrôle qualité sert de référence ; les retours clients pour défaut d'équipement sont quasi nuls."
+  ],
+  "Gestion des non-conformités et actions correctives": [
+    "Corrige les non-conformités au cas par cas, sans les enregistrer.",
+    "Enregistre les non-conformités ; les causes sont rarement analysées.",
+    "Traite chaque non-conformité avec analyse de cause (5 pourquoi, Ishikawa) et suit les actions correctives jusqu'à leur efficacité.",
+    "Exploite les tendances pour lancer des actions préventives ; les non-conformités récurrentes disparaissent.",
+    "Le dispositif qu'il a construit est cité en audit comme bonne pratique ; il forme l'entreprise à la résolution de problèmes."
+  ],
+  "Audit QHSE et amélioration continue": [
+    "Subit les audits sans les préparer.",
+    "Participe aux audits et applique les plans d'action qu'on lui confie.",
+    "Programme et conduit les audits internes, pilote les plans d'action ; les certifications sont maintenues.",
+    "Fait de l'amélioration continue un rituel des équipes ; obtient de nouvelles certifications ou des audits sans écart majeur.",
+    "Auditeur reconnu ; son système de management intégré QHSE sert de modèle au groupe ou au secteur."
+  ],
+  "Gestion environnementale et durabilité": [
+    "Ne connaît pas les impacts environnementaux de l'activité.",
+    "Applique les règles de base (déchets, produits dangereux) quand on le lui rappelle.",
+    "Pilote les impacts environnementaux de son périmètre (déchets, émissions, conformité réglementaire) avec des indicateurs suivis.",
+    "Engage des actions de réduction mesurables (bilan carbone, recyclage des panneaux et batteries) et les valorise auprès des clients.",
+    "Porte la stratégie de durabilité de l'entreprise (RSE, reporting extra-financier) ; reconnu par les partenaires et les bailleurs."
+  ],
+  "IA appliquée à la QHSE": [
+    "N'utilise aucun outil d'IA dans son travail.",
+    "Utilise ponctuellement un assistant d'IA (rédaction de procédures, recherche réglementaire) et vérifie les résultats.",
+    "Intègre l'IA dans au moins un processus QHSE (analyse des incidents, veille réglementaire, rapports d'audit), avec un gain mesuré.",
+    "Pilote des cas d'usage avancés (détection d'anomalies, analyse d'images de chantier, prédiction des risques) et en encadre la fiabilité.",
+    "Définit la feuille de route IA de la QHSE ; ses solutions sont reprises par d'autres directions."
+  ],
+  "Développement commercial B2B": [
+    "Répond aux demandes entrantes, sans prospection organisée.",
+    "Prospecte avec une liste fournie ; le taux de transformation reste faible.",
+    "Construit et suit un plan de prospection par segment ; atteint ses objectifs de chiffre d'affaires et de nouveaux comptes.",
+    "Ouvre de nouveaux marchés ou segments et signe des comptes stratégiques ; dépasse durablement ses objectifs.",
+    "Sa stratégie de développement change la trajectoire de l'entreprise ; reconnu dans le secteur comme apporteur d'affaires majeur."
+  ],
+  "Gestion des appels d'offres & négociation": [
+    "Répond aux appels d'offres sans analyse du cahier des charges ; négocie surtout sur le prix.",
+    "Monte un dossier complet avec aide ; cède vite en négociation.",
+    "Qualifie les appels d'offres (go / no go), monte des dossiers conformes et négocie en préservant la marge.",
+    "Remporte des appels d'offres complexes (bailleurs, publics, internationaux) ; obtient des concessions sans perte de marge.",
+    "Son taux de réussite fait référence ; il forme les équipes et structure la méthode d'appels d'offres de l'entreprise."
+  ],
+  "Vente de solutions complexes": [
+    "Présente le catalogue sans comprendre les besoins du client.",
+    "Comprend les besoins simples ; les solutions sur mesure nécessitent toujours l'ingénierie en appui.",
+    "Mène la vente consultative de bout en bout : diagnostic du besoin, solution avec l'ingénierie, argumentaire de valeur (retour sur investissement).",
+    "Vend des projets multi-acteurs à forte valeur (centrales hybrides, contrats d'énergie) en impliquant les décideurs du client.",
+    "Crée de nouvelles offres de solutions avec les clients ; ses ventes deviennent des références commerciales."
+  ],
+  "Analyse & connaissance de marché énergie": [
+    "Connaît mal le marché, les concurrents et la réglementation de l'énergie.",
+    "Suit l'actualité du secteur sans en tirer d'analyse.",
+    "Produit des analyses de marché régulières (concurrence, prix, réglementation, bailleurs) utiles aux décisions commerciales.",
+    "Anticipe les évolutions du marché et oriente l'offre en conséquence ; ses analyses sont attendues au comité de direction.",
+    "Reconnu comme expert du marché de l'énergie ; intervient dans les instances professionnelles."
+  ],
+  "Gestion de la rentabilité commerciale": [
+    "Vend sans connaître la marge de ses affaires.",
+    "Calcule la marge avec un modèle fourni ; accorde des remises sans en mesurer l'effet.",
+    "Pilote la marge de son portefeuille ; chaque remise est justifiée et la marge cible est tenue.",
+    "Améliore la rentabilité par le mix produits, la politique de prix et la sélection des affaires.",
+    "Définit la politique de prix et de marge de l'entreprise ; sa direction est la plus rentable du secteur."
+  ],
+  "Gestion de la relation client & pipeline": [
+    "Suit ses clients de mémoire, sans outil ; les relances sont oubliées.",
+    "Renseigne le CRM de façon irrégulière ; les prévisions sont peu fiables.",
+    "Tient un pipeline à jour dans le CRM ; ses prévisions sont fiables à ±15 % et les clients clés ont un plan de compte.",
+    "Fidélise et développe les grands comptes (ventes additionnelles, renouvellements) ; la satisfaction client est mesurée et en hausse.",
+    "Son organisation de la relation client devient le modèle de l'entreprise ; des clients le recommandent spontanément."
+  ],
+  "Stratégie marketing et structuration de l'offre": [
+    "N'a pas de vision structurée de l'offre ni des cibles.",
+    "Exécute les actions marketing décidées par d'autres.",
+    "Structure l'offre par segment (proposition de valeur, prix, supports) et pilote un plan marketing annuel avec des indicateurs.",
+    "Lance de nouvelles offres rentables et positionne la marque face à la concurrence ; les leads marketing progressent.",
+    "Sa stratégie marketing fait de l'entreprise une référence reconnue du marché."
+  ],
+  "IA appliquée au Marketing-Vente": [
+    "N'utilise aucun outil d'IA dans son travail.",
+    "Utilise ponctuellement un assistant d'IA (courriels, présentations) et vérifie les résultats.",
+    "Intègre l'IA dans au moins un processus commercial (qualification des prospects, rédaction d'offres, analyse du pipeline), avec un gain mesuré.",
+    "Pilote des cas d'usage avancés (scoring de leads, prévision des ventes, personnalisation des campagnes) et en encadre les risques.",
+    "Définit la feuille de route IA du marketing-vente ; ses solutions sont reprises par d'autres directions."
+  ],
+  "IA appliquée pour Marketing-Vente": [
+    "N'utilise aucun outil d'IA dans son travail.",
+    "Utilise ponctuellement un assistant d'IA (rédaction, recherche) et vérifie les résultats.",
+    "Intègre l'IA dans au moins un processus (prévision de la demande, planification, analyse des données de production), avec un gain mesuré.",
+    "Pilote des cas d'usage avancés (maintenance prédictive, contrôle qualité par image, optimisation des flux) et en encadre la fiabilité.",
+    "Définit la feuille de route IA de sa direction ; ses solutions sont reprises par d'autres directions."
+  ],
+  "Pilotage financier": [
+    "Suit les chiffres a posteriori, sans tableau de bord.",
+    "Produit les états financiers avec aide ; les analyses d'écarts restent superficielles.",
+    "Pilote budget, clôtures et reporting dans les délais ; explique les écarts et propose des actions correctives.",
+    "Construit des prévisions et des scénarios qui éclairent les arbitrages de la direction générale.",
+    "Conçoit le modèle de pilotage financier de l'entreprise ; interlocuteur reconnu des actionnaires, banques et bailleurs."
+  ],
+  "Gestion de trésorerie": [
+    "Constate la trésorerie au jour le jour, sans prévision.",
+    "Tient un plan de trésorerie avec un modèle fourni ; les tensions sont vues tard.",
+    "Tient un plan de trésorerie glissant fiable, anticipe les besoins et négocie les financements courants.",
+    "Optimise le BFR et les financements (lignes, affacturage, couverture de change) ; aucun incident de paiement.",
+    "Définit la politique de trésorerie et de financement ; obtient des conditions bancaires de référence."
+  ],
+  "Contrôle de gestion": [
+    "Compile des chiffres sans analyse.",
+    "Produit les tableaux de bord demandés ; les analyses restent descriptives.",
+    "Tient la comptabilité analytique et les tableaux de bord par activité ; ses analyses d'écarts déclenchent des actions.",
+    "Fait du contrôle de gestion un outil d'aide à la décision (coûts complets, rentabilité par client et par projet).",
+    "Conçoit le système de contrôle de gestion de l'entreprise ; ses analyses orientent la stratégie."
+  ],
+  "Gestion du recouvrement": [
+    "Relance les impayés de façon ponctuelle, sans procédure.",
+    "Applique une procédure de relance ; les retards importants persistent.",
+    "Pilote le poste clients (balance âgée, relances graduées, litiges) ; le DSO est tenu à l'objectif.",
+    "Réduit durablement le DSO et les créances douteuses par la prévention (conditions de paiement, garanties, scoring client).",
+    "Son dispositif de recouvrement sert de modèle ; les pertes sur créances sont quasi nulles."
+  ],
+  "Analyse de rentabilité projet": [
+    "Ne sait pas calculer la rentabilité d'un projet.",
+    "Calcule une marge simple avec un modèle fourni.",
+    "Construit les business plans des projets (VAN, TRI, retour sur investissement, sensibilités) et suit la rentabilité réelle.",
+    "Modélise des projets complexes (financements structurés, contrats d'énergie sur 20 ans) et éclaire le go / no go.",
+    "Ses modèles font référence auprès des bailleurs et investisseurs ; il forme les équipes à l'analyse de projets."
+  ],
+  "Conformité administrative et fiscale": [
+    "Ignore une partie des obligations ; les échéances sont manquées.",
+    "Respecte les échéances principales avec l'aide d'un cabinet.",
+    "Garantit le respect des obligations fiscales, sociales et juridiques ; les contrôles ne donnent lieu qu'à des redressements mineurs.",
+    "Anticipe les évolutions réglementaires et optimise légalement la fiscalité (exonérations, régimes incitatifs énergie).",
+    "Référence en conformité ; passe les contrôles et audits sans réserve et conseille la direction générale."
+  ],
+  "Structuration des processus financiers": [
+    "Les processus financiers ne sont pas formalisés.",
+    "Applique les procédures existantes sans les faire évoluer.",
+    "Formalise les processus clés (achats-paiements, ventes-encaissements, clôture) avec des contrôles internes appliqués.",
+    "Automatise et fiabilise les processus (ERP, dématérialisation) ; les délais de clôture baissent de façon mesurable.",
+    "Son organisation financière sert de modèle au groupe ; les commissaires aux comptes la citent comme bonne pratique."
+  ],
+  "IA appliquée à la Finance": [
+    "N'utilise aucun outil d'IA dans son travail.",
+    "Utilise ponctuellement un assistant d'IA (rédaction, analyses simples) et vérifie les résultats.",
+    "Intègre l'IA dans au moins un processus financier (rapprochements, prévisions de trésorerie, analyse des écarts), avec un gain mesuré.",
+    "Pilote des cas d'usage avancés (détection de fraude, prévisions, scoring de risque client) et encadre fiabilité et confidentialité.",
+    "Définit la feuille de route IA de la finance ; ses solutions sont reprises par d'autres directions."
+  ],
+  "Gestion des talents": [
+    "Gère les recrutements et départs au cas par cas.",
+    "Applique les processus RH existants ; les talents ne sont pas identifiés.",
+    "Identifie les talents et postes clés, organise les plans de succession et de développement ; le turnover des talents est maîtrisé.",
+    "Construit des viviers et des parcours de carrière qui alimentent les postes clés en interne.",
+    "Sa stratégie talents rend l'entreprise attractive ; elle est reconnue sur le marché de l'emploi."
+  ],
+  "Développement managérial": [
+    "Aucun dispositif de développement des managers.",
+    "Organise des formations ponctuelles à la demande.",
+    "Déploie un parcours managérial avec des attendus clairs et en mesure les effets (360°, engagement des équipes).",
+    "Fait progresser de façon mesurable la qualité du management (coaching, communautés de managers, feedback).",
+    "Son modèle de leadership structure toute l'entreprise et forme les dirigeants de demain."
+  ],
+  "Conduite du changement": [
+    "Subit les changements sans accompagnement des équipes.",
+    "Communique les changements décidés sans gérer les résistances.",
+    "Conduit les changements avec une méthode (diagnostic des impacts, plan de communication et de formation, suivi de l'adoption).",
+    "Mène des transformations majeures en maintenant l'engagement ; l'adoption est mesurée et atteinte.",
+    "Référence de la transformation ; ses démarches sont reprises dans le groupe ou le secteur."
+  ],
+  "Gestion de la performance RH": [
+    "Pas de processus d'évaluation structuré.",
+    "Fait tourner la campagne d'évaluation sans exploiter les résultats.",
+    "Pilote le cycle de performance (objectifs, évaluations, calibration) et les indicateurs RH clés.",
+    "Relie la performance aux décisions (rémunération, promotion, développement) de façon équitable et documentée.",
+    "Son système de performance est un levier stratégique reconnu ; il fait référence auprès des dirigeants."
+  ],
+  "Culture d'entreprise": [
+    "La culture n'est ni définie ni travaillée.",
+    "Relaie des valeurs affichées sans les traduire en comportements.",
+    "Traduit les valeurs en comportements attendus, les intègre aux processus RH et mesure l'engagement.",
+    "Fait évoluer la culture de façon mesurable (enquêtes d'engagement, eNPS) par des actions ciblées.",
+    "La culture qu'il porte devient un avantage reconnu, interne et externe."
+  ],
+  "Organisation et design des rôles": [
+    "Les rôles sont flous et les fiches de poste absentes.",
+    "Rédige des fiches de poste sur demande, sans vision d'ensemble.",
+    "Tient à jour organigramme, fiches de poste et responsabilités ; les doublons et les zones grises sont traités.",
+    "Conçoit des organisations adaptées à la stratégie (structures, niveaux de décision, effectifs cibles).",
+    "Ses choix d'organisation transforment durablement la performance de l'entreprise."
+  ],
+  "Communication interne de transformation": [
+    "La communication interne est ponctuelle et descendante.",
+    "Diffuse les messages fournis sans adapter les supports.",
+    "Construit un plan de communication interne lié aux projets de transformation, avec des canaux adaptés et des retours mesurés.",
+    "Crée l'adhésion par une communication engageante (récits, ambassadeurs, dialogue) ; la compréhension est mesurée.",
+    "Sa communication interne fait référence et renforce durablement l'image employeur."
+  ],
+  "IA appliquée aux RH": [
+    "N'utilise aucun outil d'IA dans son travail.",
+    "Utilise ponctuellement un assistant d'IA (rédaction d'annonces, synthèses) et vérifie les résultats.",
+    "Intègre l'IA dans au moins un processus RH (tri des candidatures, analyse des enquêtes, parcours de formation), avec un gain mesuré.",
+    "Pilote des cas d'usage avancés (analyse prédictive du turnover, cartographie des compétences) et encadre les biais et la confidentialité.",
+    "Définit la feuille de route IA des RH ; ses solutions sont reprises par d'autres directions."
+  ],
+  "Planification et ordonnancement de la production": [
+    "Lance la production au fil des demandes, sans planning.",
+    "Tient un planning simple ; les aléas désorganisent la production.",
+    "Établit un plan de production et un ordonnancement fiables ; les délais de livraison sont tenus à plus de 90 %.",
+    "Anticipe la charge (prévisions, plan industriel et commercial) et absorbe les aléas sans retard client.",
+    "Conçoit le système de planification de l'entreprise ; il sert de référence."
+  ],
+  "Maîtrise des procédés de fabrication et d'assemblage": [
+    "Connaît les procédés de manière superficielle.",
+    "Applique les modes opératoires ; les réglages complexes passent par un expert.",
+    "Maîtrise les procédés de son atelier, rédige les modes opératoires et règle les problèmes courants de qualité.",
+    "Améliore les procédés (temps de cycle, rebuts, ergonomie) et industrialise de nouveaux produits.",
+    "Référence technique des procédés ; ses standards sont repris sur d'autres sites."
+  ],
+  "Gestion de la capacité de production": [
+    "Ne connaît pas la capacité réelle de l'outil de production.",
+    "Mesure la capacité de façon approximative.",
+    "Calcule et suit la capacité (charge / capacité, goulots) et ajuste les ressources en conséquence.",
+    "Anticipe les besoins de capacité à moyen terme et argumente les investissements.",
+    "Définit la stratégie de capacité industrielle de l'entreprise."
+  ],
+  "Pilotage des flux de production": [
+    "Les flux sont subis : en-cours, attentes et ruptures fréquents.",
+    "Suit les flux de façon visuelle sans les optimiser.",
+    "Pilote les flux de bout en bout (approvisionnement, en-cours, expédition) ; ruptures et en-cours sont maîtrisés.",
+    "Met en place le flux tiré et le lean (kanban, cartographie des flux) ; les délais de production baissent.",
+    "Ses flux sont une référence lean ; il forme l'entreprise à l'excellence opérationnelle."
+  ],
+  "Optimisation de la productivité industrielle": [
+    "Ne mesure pas la productivité.",
+    "Mesure la productivité sans plan d'amélioration.",
+    "Pilote la productivité (TRS, coûts unitaires) et conduit des chantiers d'amélioration aux gains mesurés.",
+    "Obtient des gains durables et significatifs (lean, SMED, automatisation) qui améliorent la compétitivité.",
+    "Ses résultats de productivité font référence dans le groupe ou le secteur."
+  ],
+  "Gestion des équipements, machines et outillages": [
+    "Répare après la panne, sans maintenance planifiée.",
+    "Applique un plan de maintenance préventive fourni.",
+    "Pilote la maintenance préventive et curative ; la disponibilité des équipements est tenue à l'objectif.",
+    "Met en place la maintenance conditionnelle et la TPM ; les arrêts non planifiés baissent de façon mesurable.",
+    "Sa politique de maintenance et d'investissement en équipements sert de modèle."
+  ],
+  "Pilotage des indicateurs de performance": [
+    "Pas d'indicateurs suivis.",
+    "Suit quelques indicateurs sans en tirer d'actions.",
+    "Pilote un tableau de bord (qualité, coût, délai, sécurité) partagé avec les équipes, avec des actions sur chaque écart.",
+    "Fait des indicateurs un outil d'animation quotidienne (rituels, management visuel) et de progrès durable.",
+    "Son système d'indicateurs est déployé dans toute l'entreprise."
+  ],
+  "Gestion des achats techniques": [
+    "Achète sur demande, sans mise en concurrence.",
+    "Consulte des fournisseurs avec un cahier des charges fourni par l'ingénierie.",
+    "Mène des consultations structurées (spécifications, comparatifs techniques et économiques) et négocie des gains mesurés.",
+    "Construit des stratégies d'achat par famille (panneaux, onduleurs, batteries) et sécurise des contrats-cadres.",
+    "Ses stratégies d'achat donnent un avantage de coût et d'approvisionnement reconnu."
+  ],
+  "Gestion des stocks": [
+    "Ne connaît pas l'état réel des stocks ; ruptures et surstocks fréquents.",
+    "Tient les stocks à jour avec des inventaires ponctuels.",
+    "Pilote les stocks (niveaux de sécurité, rotation, inventaires tournants) ; fiabilité supérieure à 95 % et ruptures rares.",
+    "Optimise les stocks (ABC, réduction de l'immobilisé) tout en améliorant le taux de service.",
+    "Sa gestion des stocks sert de modèle ; l'immobilisé est au meilleur niveau du secteur."
+  ],
+  "Gestion de stocks": [
+    "Ne connaît pas l'état réel des stocks ; ruptures et surstocks fréquents.",
+    "Tient les stocks à jour avec des inventaires ponctuels.",
+    "Pilote les stocks (niveaux de sécurité, rotation, inventaires tournants) ; fiabilité supérieure à 95 % et ruptures rares.",
+    "Optimise les stocks (ABC, réduction de l'immobilisé) tout en améliorant le taux de service.",
+    "Sa gestion des stocks sert de modèle ; l'immobilisé est au meilleur niveau du secteur."
+  ],
+  "Gestion du matériel": [
+    "Le matériel n'est pas inventorié ; pertes et indisponibilités fréquentes.",
+    "Tient un inventaire du matériel mis à jour de façon irrégulière.",
+    "Tient un inventaire fiable, organise affectations, retours et entretien ; le matériel est disponible quand on en a besoin.",
+    "Optimise le parc (mutualisation, renouvellement planifié, traçabilité) et réduit les coûts.",
+    "Son organisation de la gestion du matériel est reprise par toute l'entreprise."
+  ],
+  "Logistique internationale": [
+    "Ne maîtrise pas les incoterms ni le dédouanement.",
+    "Organise des importations simples avec l'aide d'un transitaire.",
+    "Organise les importations de bout en bout (incoterms, transport, dédouanement, exonérations) dans les délais et les coûts prévus.",
+    "Optimise les chaînes logistiques (consolidation, choix des routes, négociation des frets) et sécurise les délais.",
+    "Référence en logistique internationale ; ses schémas logistiques servent à tout le groupe."
+  ],
+  "Planification des approvisionnements": [
+    "Commande au fil des besoins, souvent en urgence.",
+    "Planifie les commandes courantes ; les urgences restent fréquentes.",
+    "Établit un plan d'approvisionnement aligné sur les projets et la production ; les urgences sont rares.",
+    "Anticipe les délais longs et les tensions du marché ; les chantiers ne sont jamais bloqués par un approvisionnement.",
+    "Son système de planification des approvisionnements sert de modèle."
+  ],
+  "Gestion de la relation fournisseurs": [
+    "Relation fournisseurs purement transactionnelle.",
+    "Suit les fournisseurs principaux sans évaluation formelle.",
+    "Évalue les fournisseurs (qualité, délai, coût) et pilote des plans de progrès ; les litiges sont traités vite.",
+    "Développe des partenariats stratégiques (co-développement, engagements de capacité) avec les fournisseurs clés.",
+    "Son panel fournisseurs est un avantage concurrentiel reconnu."
+  ],
+  "Optimisation des coûts": [
+    "Ne suit pas les coûts d'achat et de logistique.",
+    "Suit les coûts sans plan de réduction.",
+    "Pilote un plan d'économies chiffré (négociation, standardisation, coût total de possession) et l'atteint.",
+    "Obtient des économies durables et significatives sans dégrader la qualité ni les délais.",
+    "Ses démarches d'optimisation des coûts font référence dans l'entreprise."
+  ],
+  "Gestion des risques supply chain": [
+    "Ne connaît pas les risques de la chaîne d'approvisionnement.",
+    "Réagit aux ruptures une fois qu'elles surviennent.",
+    "Cartographie les risques (fournisseur unique, change, géopolitique, transport) et met en place des plans de secours.",
+    "Sécurise la chaîne (double sourcing, stocks stratégiques, clauses contractuelles) ; les crises sont absorbées sans impact client.",
+    "Définit la politique de résilience de la supply chain de l'entreprise."
+  ],
+  "IA appliquée à la Supply Chain": [
+    "N'utilise aucun outil d'IA dans son travail.",
+    "Utilise ponctuellement un assistant d'IA (courriels fournisseurs, synthèses) et vérifie les résultats.",
+    "Intègre l'IA dans au moins un processus (prévision des besoins, analyse des offres fournisseurs, suivi des expéditions), avec un gain mesuré.",
+    "Pilote des cas d'usage avancés (prévision de la demande, optimisation des stocks, détection des risques fournisseurs).",
+    "Définit la feuille de route IA de la supply chain ; ses solutions sont reprises par d'autres directions."
+  ],
+  "Leadership stratégique et inspiration": [
+    "Ne partage pas de vision ; l'équipe ne sait pas où elle va.",
+    "Relaie la vision de la direction, sans la porter personnellement.",
+    "Porte une vision claire pour sa direction et donne du sens aux priorités ; l'équipe sait pourquoi elle agit.",
+    "Mobilise au-delà de sa direction ; ses équipes s'engagent sur des objectifs ambitieux.",
+    "Inspire toute l'entreprise ; on le cite comme modèle de leadership."
+  ],
+  "Leadership stratégique & capacité à inspirer": [
+    "Ne partage pas de vision ; l'équipe ne sait pas où elle va.",
+    "Relaie la vision de la direction, sans la porter personnellement.",
+    "Porte une vision claire pour sa direction et donne du sens aux priorités ; l'équipe sait pourquoi elle agit.",
+    "Mobilise au-delà de sa direction ; ses équipes s'engagent sur des objectifs ambitieux.",
+    "Inspire toute l'entreprise ; on le cite comme modèle de leadership."
+  ],
+  "Communication efficace et assertive": [
+    "Messages flous ou évités ; exprime mal ses positions.",
+    "Communique clairement dans les situations simples, moins sous tension.",
+    "Exprime ses positions avec clarté et respect, écoute et reformule ; ses messages sont compris du premier coup.",
+    "Reste clair et assertif dans les situations difficiles (désaccord, mauvaise nouvelle, comité de direction).",
+    "Communicant de référence ; il fait progresser la qualité des échanges dans toute l'entreprise."
+  ],
+  "Courage managérial et prise de décision": [
+    "Évite les décisions difficiles et les reporte.",
+    "Décide sur les sujets simples ; remonte les sujets sensibles.",
+    "Prend les décisions de son niveau dans les délais, les assume et traite les sujets difficiles (sous-performance, recadrage).",
+    "Tranche les arbitrages complexes ou impopulaires avec discernement et explique ses choix.",
+    "Exemple de courage managérial ; ses décisions dans les moments critiques font référence."
+  ],
+  "Intelligence émotionnelle": [
+    "Réagit sous le coup de l'émotion ; perçoit mal le ressenti des autres.",
+    "Garde son calme dans les situations ordinaires, moins sous pression.",
+    "Reste maître de ses émotions et perçoit celles de ses interlocuteurs ; adapte son attitude en conséquence.",
+    "Désamorce les tensions et crée un climat de confiance, même en crise.",
+    "Modèle reconnu d'équilibre émotionnel ; les autres viennent chercher son appui."
+  ],
+  "Collaboration transverse et esprit d'équipe": [
+    "Travaille en silo ; les autres directions le trouvent difficile d'accès.",
+    "Coopère quand on le lui demande.",
+    "Coopère spontanément avec les autres directions, partage l'information et tient ses engagements.",
+    "Fait aboutir des projets transverses en fédérant plusieurs directions.",
+    "Crée une culture de coopération dans toute l'entreprise."
+  ],
+  "Résolution de conflits et médiation": [
+    "Évite les conflits ou les aggrave.",
+    "Intervient tard dans les conflits, avec des solutions imposées.",
+    "Traite les conflits tôt, écoute les parties et trouve des solutions acceptées.",
+    "Résout des conflits complexes ou anciens et prévient leur retour.",
+    "Médiateur reconnu, sollicité au-delà de sa direction."
+  ],
+  "Culture client et orientation résultats": [
+    "Perd de vue le client et les objectifs.",
+    "Atteint une partie de ses objectifs ; la satisfaction client n'est pas suivie.",
+    "Atteint ses objectifs et intègre la satisfaction client dans ses décisions et celles de son équipe.",
+    "Dépasse durablement ses objectifs ; ses clients internes et externes en témoignent.",
+    "Incarne l'exigence de résultat et le service client pour toute l'entreprise."
+  ],
+  "Délégation et responsabilisation": [
+    "Fait tout lui-même ou contrôle chaque détail.",
+    "Délègue les tâches simples, sans réelle autonomie.",
+    "Délègue des responsabilités avec des objectifs clairs et un suivi adapté ; l'équipe avance sans lui.",
+    "Développe l'autonomie de ses collaborateurs, qui prennent des décisions importantes.",
+    "Sa direction fonctionne en autonomie ; il forme des successeurs."
+  ],
+  "Motivation et développement des équipes": [
+    "Ne s'occupe pas du développement de son équipe ; la motivation est faible.",
+    "Fait les entretiens annuels sans suite concrète.",
+    "Donne du feedback régulier, fixe des plans de développement et reconnaît les réussites ; l'engagement est bon.",
+    "Fait grandir ses collaborateurs (promotions internes, nouveaux rôles) ; l'équipe est très engagée.",
+    "Révèle des talents pour toute l'entreprise ; on veut travailler dans son équipe."
+  ],
+  "Adaptabilité et ouverture au changement": [
+    "Résiste aux changements.",
+    "Accepte les changements avec retard.",
+    "Adhère aux changements, ajuste rapidement ses pratiques et accompagne son équipe.",
+    "Anticipe les changements et en devient moteur.",
+    "Porte la transformation de l'entreprise ; modèle d'agilité."
+  ]
+}
