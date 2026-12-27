@@ -746,7 +746,9 @@ export default function CeoRubricsBoard({ members, evaluations }: { departments?
             <Stack direction="row" spacing={3} justifyContent="center">
               {([["pme", `${pme.toFixed(0)} %`], ["rpe", `${rpe} %`], ["topr", `${topr} %`]] as const).map(([k, v]) => (
                 <Box key={k}>
-                  <Typography sx={{ fontSize: 11, fontWeight: 800, color: MUTED }}>{t(`rubricsBoard.performance.${k}`)}</Typography>
+                  <Tooltip title={t(`rubricsBoard.performance.${k}Label`)} placement="top" arrow>
+                    <Typography sx={{ fontSize: 11, fontWeight: 800, color: MUTED, cursor: "help", textDecoration: "underline dotted", textUnderlineOffset: 3 }}>{t(`rubricsBoard.performance.${k}`)}</Typography>
+                  </Tooltip>
                   <Typography sx={{ fontSize: 16, fontWeight: 800, color: INK, ...NUM }}>{v}</Typography>
                 </Box>
               ))}
