@@ -50,7 +50,7 @@
     },
     "betweenShort": "between {{low}} and {{high}}",
     "guideTitle": "{{name}}: what each level looks like",
-    "guideHint": "Competencies with an icon have their own grid: hover it to see what each level looks like.",
+    "guideHint": "Hover the ⓘ icon next to a competency to see what each level looks like.",
     "descriptorsTitle": "What each level looks like",
     "descriptorsHelp": "Describe observable facts (action verbs); level 3 is what the role expects. Leave all five fields empty to keep the generic scale.",
     "descriptorsSet": "1–5 grid",
