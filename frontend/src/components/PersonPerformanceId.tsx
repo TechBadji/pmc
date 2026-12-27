@@ -464,7 +464,7 @@ export default function PersonPerformanceId({
   guess?: boolean;
 }) {
   const selectable = selectablePeople ?? people;
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [selectedId, setSelectedId] = useState<number | "">("");
   useEffect(() => {
     onSelect?.(selectedId);
@@ -994,6 +994,15 @@ export default function PersonPerformanceId({
             <Box sx={{ gridColumn: "2 / 4", gridRow: 8, display: "grid", gridTemplateColumns: "auto 1fr", gap: SHEET_GAP }}>
               <Lab>{t("performanceId.reportTo")}</Lab>
               <Fld value={managerOf?.full_name ?? "—"} readOnly {...gx("manager")} />
+            </Box>
+            <Box sx={{ gridColumn: "2 / 4", gridRow: 9, display: "grid", gridTemplateColumns: "auto 1fr", gap: SHEET_GAP }}>
+              <Lab>{t("performanceId.birthday")}</Lab>
+              <Fld
+                value={selectedUser.birth_date
+                  ? new Date(`${selectedUser.birth_date}T00:00:00`).toLocaleDateString(i18n.language, { day: "numeric", month: "short", year: "numeric" })
+                  : "—"}
+                readOnly
+              />
             </Box>
 
             {/* Qualifications puis postes précédents, sur la même colonne. */}
