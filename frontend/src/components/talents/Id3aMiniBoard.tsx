@@ -69,7 +69,7 @@ export default function Id3aMiniBoard({ people, large = false }: { people: Id3aP
   const clampIn = (v: number, d: [number, number]) => Math.min(d[1], Math.max(d[0], v));
   const xm = X(clampIn(MID, xd));
   const ym = Y(clampIn(MID, yd));
-  const r = large ? 30 : 17;
+  const r = large ? 40 : 24;
   const label = { fontSize: 13 * k, fontWeight: 600, fill: NAVY, letterSpacing: 0.3 } as const;
   const high = { fontSize: 11 * k, fontWeight: 600, fill: GREEN } as const;
   const inX = (v: number) => v > xd[0] && v < xd[1];
@@ -123,7 +123,7 @@ export default function Id3aMiniBoard({ people, large = false }: { people: Id3aP
         </text>
         {sorted.map((p) => {
           const on = hover === p.id;
-          const rr = on ? r * (large ? 1.8 : 2.5) : r;
+          const rr = on ? r * (large ? 1.6 : 2.1) : r;
           const cx = X(clampIn(p.ssi, xd));
           const cy = Y(clampIn(p.hsi, yd));
           const color = performanceColors[ratingForAltitude(p.altitude)];
