@@ -563,8 +563,7 @@
     "include": "Include",
     "includeTooltip": "Uncheck to exclude this competency from the evaluation (e.g. not applicable to this role).",
     "achieved": "Achieved",
-    "previousObjective": "Previous objective: {{value}}",
-    "previousScore": "Prev.: {{value}}"
+    "previousObjective": "Previous objective: {{value}}"
   },
   "actionPlans": {
     "title": "ID-PMC Action Plans",
