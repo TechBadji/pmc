@@ -46,7 +46,7 @@ export default function SkillLevelGuide({ name, descriptors, kind, color, score 
   return (
     <Tooltip title={body} arrow placement="right" enterTouchDelay={0} leaveTouchDelay={8000}
       slotProps={{ tooltip: { sx: { bgcolor: "background.paper", color: "text.primary", boxShadow: 4, border: "1px solid", borderColor: "divider", maxWidth: 480 } }, arrow: { sx: { color: "background.paper" } } }}>
-      <IconButton size="small" aria-label={t("skillScale.guideTitle", { name })} sx={{ color: "#111", ml: 0.5, p: 0.25, verticalAlign: "middle", "&:hover": { color } }}>
+      <IconButton size="small" aria-label={t("skillScale.guideTitle", { name })} sx={{ color: "text.primary", ml: 0.5, p: 0.25, verticalAlign: "middle", "&:hover": { color } }}>
         <InfoIcon sx={{ fontSize: 19 }} />
       </IconButton>
     </Tooltip>
