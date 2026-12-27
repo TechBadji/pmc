@@ -185,7 +185,8 @@
       "axisScore": "Score (1 to 5)",
       "axisCampaign": "Campaign",
       "currentCampaign": "Current campaign",
-      "chartDimsGauge": "Position of the 4 dimensions"
+      "chartDimsGauge": "Position of the 4 dimensions",
+      "historyEmpty": "No campaign with published results for this scope."
     }
   },
   "cohesion": {

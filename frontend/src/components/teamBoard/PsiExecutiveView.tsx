@@ -179,6 +179,11 @@ export default function PsiExecutiveView({ summary, previous, previousName, scop
         </ChartCard>
 
         <ChartCard title={t("psi.exec.chartHistory")} items={t("psi.exec.items", { count: history.length })}>
+          {history.length === 0 ? (
+            <Box sx={{ height: 300, display: "grid", placeItems: "center", textAlign: "center", px: 2 }}>
+              <Typography variant="body2" color="text.secondary">{t("psi.exec.historyEmpty")}</Typography>
+            </Box>
+          ) : (
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={history} margin={{ top: 22, right: 10, left: 0, bottom: 18 }} barCategoryGap="28%">
               <CartesianGrid vertical={false} stroke="#E6E9EE" />
@@ -186,12 +191,13 @@ export default function PsiExecutiveView({ summary, previous, previousName, scop
                 label={{ value: t("psi.exec.axisCampaign"), position: "insideBottom", offset: -12, fontSize: 13, fontWeight: 700 }} />
               <YAxis domain={[0, 5]} ticks={[0, 1, 2, 3, 4, 5]} tick={{ fontSize: 12 }} width={30} />
               <RTooltip formatter={(v: number) => fmtPsi(v)} />
-              <Bar dataKey="global" name={t("psi.exec.kpiGlobal")}>
+              <Bar dataKey="global" name={t("psi.exec.kpiGlobal")} isAnimationActive={false} minPointSize={2}>
                 {history.map((h) => <Cell key={h.name} fill={h.current ? MINT : MINT_LIGHT} />)}
-                <LabelList dataKey="global" position="top" formatter={(v: number) => fmtPsi(v)} style={{ fontSize: 12, fontWeight: 700 }} />
+                <LabelList dataKey="global" position="top" formatter={(v: number) => fmtPsi(v)} fill="#475467" style={{ fontSize: 12, fontWeight: 700 }} />
               </Bar>
             </BarChart>
           </ResponsiveContainer>
+          )}
         </ChartCard>
       </Stack>
 

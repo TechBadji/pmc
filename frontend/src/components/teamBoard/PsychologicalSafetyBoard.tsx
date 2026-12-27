@@ -114,7 +114,7 @@ export default function PsychologicalSafetyBoard({
       setHistory(
         rows
           .filter((x) => x.s?.published && x.s.global != null)
-          .map((x) => ({ name: x.c.name, global: x.s!.global!, current: x.c.id === campaignId }))
+          .map((x) => ({ name: x.c.name, global: Number(x.s!.global), current: x.c.id === campaignId }))
           .reverse(),
       );
     });
