@@ -238,36 +238,56 @@ function Ring({ value, size = 150 }: { value: number; size?: number }) {
   );
 }
 
-/** Courbe Réalisé / Objectif par campagne, étiquettes en pastilles comme sur la maquette. */
+/** Réalisé vs objectif par campagne, style cabinet : colonnes (dernière campagne en bleu nuit, les autres en gris-bleu),
+ * objectif 100 % en pointillé annoté, valeurs au-dessus, écart à l'objectif et évolution sur la période en bulles. */
 function TrendChart({ points, targetLabel, actualLabel }: { points: { label: string; actual: number }[]; targetLabel: string; actualLabel: string }) {
-  const W = 320, H = 150, padX = 28, top = 26, bottom = 30;
-  const values = [...points.map((p) => p.actual), 100];
-  const lo = Math.min(...values) - 8, hi = Math.max(...values) + 8;
-  const x = (i: number) => (points.length === 1 ? W / 2 : padX + (i * (W - 2 * padX)) / (points.length - 1));
-  const y = (v: number) => top + ((hi - v) / (hi - lo)) * (H - top - bottom);
-  const path = points.map((p, i) => `${i ? "L" : "M"}${x(i)},${y(p.actual)}`).join(" ");
+  const W = 340, H = 178, left = 8, right = 62, top = 30, bottom = 24;
+  const hi = Math.max(110, ...points.map((p) => p.actual)) * 1.08;
+  const y = (v: number) => top + ((hi - Math.max(0, v)) / hi) * (H - top - bottom);
+  const slot = (W - left - right) / Math.max(1, points.length);
+  const bw = Math.min(38, slot * 0.58);
+  const cx = (i: number) => left + slot * i + slot / 2;
+  const last = points[points.length - 1];
+  const gap = last ? last.actual - 100 : 0;
+  const evo = points.length > 1 ? last.actual - points[0].actual : null;
+  const pts = (v: number) => `${v >= 0 ? "+" : "−"}${fmt(Math.abs(v), 0)} pts`;
+  const base = y(0);
   return (
     <Box>
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: "block", maxHeight: 170 }} role="img">
-        <line x1={padX - 14} x2={W - padX + 14} y1={y(100)} y2={y(100)} stroke={BAD} strokeWidth={2} />
-        <path d={path} fill="none" stroke={ACCENT} strokeWidth={2.5} strokeLinejoin="round" />
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: "block", maxHeight: 200, fontFamily: "inherit" }} role="img" aria-label={`${actualLabel} / ${targetLabel}`}>
+        <line x1={left} x2={W - right + 4} y1={base} y2={base} stroke={LINE} strokeWidth={1.2} />
+        <line x1={left} x2={W - right + 4} y1={y(100)} y2={y(100)} stroke={BAD} strokeWidth={1.4} strokeDasharray="4 3" />
         {points.map((p, i) => {
-          const above = p.actual < 100;
-          const py = y(p.actual);
+          const isLast = i === points.length - 1;
+          const top_ = y(p.actual);
           return (
             <g key={p.label}>
-              <circle cx={x(i)} cy={py} r={4} fill="#fff" stroke={ACCENT} strokeWidth={2} />
-              <rect x={x(i) - 17} y={above ? py + 7 : py - 25} width={34} height={18} rx={9} fill="#fff" stroke={ACCENT} />
-              <text x={x(i)} y={above ? py + 20 : py - 12} textAnchor="middle" fontSize={11} fontWeight={800} style={{ ...NUM, fill: NIGHT }}>{p.actual.toFixed(0)}</text>
-              <text x={x(i)} y={H - 8} textAnchor="middle" fontSize={11} fontWeight={700} style={{ ...NUM, fill: INK }}>{p.label}</text>
+              <rect x={cx(i) - bw / 2} y={top_} width={bw} height={Math.max(1, base - top_)} rx={2}
+                fill={isLast ? NIGHT : "#B8C7D9"} />
+              <text x={cx(i)} y={top_ - 5} textAnchor="middle" fontSize={11} fontWeight={800} stroke="var(--rb-paper, #fff)" strokeWidth={4} paintOrder="stroke" style={{ ...NUM, fill: isLast ? NIGHT : MUTED }}>{fmt(p.actual, 0)} %</text>
+              <text x={cx(i)} y={H - 8} textAnchor="middle" fontSize={10} fontWeight={isLast ? 800 : 600} style={{ fill: isLast ? INK : MUTED }}>{p.label}</text>
             </g>
           );
         })}
+        <text x={W - right + 8} y={y(100) + 3.5} fontSize={9.5} fontWeight={800} style={{ fill: BAD }}>{targetLabel}</text>
+        <text x={W - right + 8} y={y(100) + 14} fontSize={9.5} fontWeight={700} style={{ fill: BAD, ...NUM }}>100 %</text>
+        {last && (
+          <g>
+            <line x1={cx(points.length - 1) + bw / 2 + 3} x2={cx(points.length - 1) + bw / 2 + 3} y1={y(100)} y2={y(last.actual)} stroke={gap >= 0 ? GOOD : BAD} strokeWidth={1.2} />
+            <rect x={W - right + 6} y={y(100) + 20} width={50} height={16} rx={8} fill={gap >= 0 ? GOOD : BAD} />
+            <text x={W - right + 31} y={y(100) + 31.5} textAnchor="middle" fontSize={9.5} fontWeight={800} style={{ fill: "#fff", ...NUM }}>{pts(gap)}</text>
+          </g>
+        )}
+        {evo !== null && (
+          <text x={left} y={12} fontSize={10} fontWeight={700} style={{ fill: MUTED }}>
+            {points[0].label} → {last.label} : <tspan style={{ fill: evo >= 0 ? GOOD : BAD, fontWeight: 800 } as never}>{pts(evo)}</tspan>
+          </text>
+        )}
       </svg>
       <Stack direction="row" spacing={2} justifyContent="center" sx={{ mt: 0.25 }}>
-        {[{ c: BAD, l: targetLabel }, { c: ACCENT, l: actualLabel }].map((k) => (
+        {[{ c: NIGHT, l: actualLabel, dash: false }, { c: BAD, l: targetLabel, dash: true }].map((k) => (
           <Stack key={k.l} direction="row" spacing={0.75} alignItems="center">
-            <Box sx={{ width: 16, height: 3, bgcolor: k.c, borderRadius: 2 }} />
+            <Box sx={{ width: 16, height: k.dash ? 0 : 8, borderTop: k.dash ? `2px dashed ${k.c}` : "none", bgcolor: k.dash ? "transparent" : k.c, borderRadius: 0.5 }} />
             <Typography variant="caption" sx={{ color: MUTED, fontWeight: 600 }}>{k.l}</Typography>
           </Stack>
         ))}
@@ -547,6 +567,7 @@ export default function CeoRubricsBoard({ members, evaluations }: { departments?
         "--rb-muted": theme.palette.mode === "dark" ? "#9AA8B8" : "#5B6B7C",
         "--rb-line": theme.palette.mode === "dark" ? "rgba(255,255,255,0.12)" : "#E3E8EE",
         "--rb-plot": theme.palette.mode === "dark" ? "rgba(255,255,255,0.04)" : "#F7F9FB",
+        "--rb-paper": theme.palette.background.paper,
       })}
     >
       {/* Équipe */}
