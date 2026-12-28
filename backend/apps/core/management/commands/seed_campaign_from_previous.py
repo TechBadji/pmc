@@ -30,6 +30,7 @@ class Command(BaseCommand):
         parser.add_argument("--campaign", required=True, help="Nom exact de la campagne à remplir.")
         parser.add_argument("--seed", type=int, default=27)
         parser.add_argument("--dry-run", action="store_true")
+        parser.add_argument("--user", type=int, help="Id d'une seule personne : part de sa dernière évaluation avant la campagne.")
 
     def handle(self, *args, **o):
         rng = random.Random(o["seed"])
@@ -48,9 +49,18 @@ class Command(BaseCommand):
         if not previous:
             raise CommandError("Aucune campagne précédente avec des évaluations.")
         already = set(Evaluation.objects.filter(campaign=target).values_list("user_id", flat=True))
+        if o.get("user"):
+            if o["user"] in already:
+                raise CommandError(f"La personne {o['user']} a déjà une évaluation sur « {target.name} » : rien n'est modifié.")
+            last = (Evaluation.objects.filter(user_id=o["user"], user__company=company, campaign__start_date__lt=target.start_date)
+                    .order_by("-campaign__start_date").first())
+            if not last:
+                raise CommandError(f"Aucune évaluation antérieure à « {target.name} » pour la personne {o['user']} dans {company.name}.")
+            previous = last.campaign
         sources = (
             Evaluation.objects.filter(campaign=previous, user__is_active=True)
             .exclude(user_id__in=already)
+            .filter(**({"user_id": o["user"]} if o.get("user") else {}))
             .select_related("user")
             .prefetch_related("skill_scores__skill_item__matrix")
         )
