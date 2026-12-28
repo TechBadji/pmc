@@ -80,12 +80,32 @@
     "tpd": {
       "title": "ID-TPD",
       "performance": "Performance / objectives",
-      "progression": "± vs previous period"
+      "progression": "± vs previous period",
+      "ratio": {
+        "up": "Improving",
+        "upHint": "Share of directors whose Altitude improved since their previous evaluation",
+        "avg": "Avg. progress",
+        "avgHint": "Average relative change in Altitude since the previous evaluation",
+        "target": "≥ 90 % targets",
+        "targetHint": "Share of directors at 90 % Altitude or above",
+        "risk": "At risk",
+        "riskHint": "Share of directors below 90 % Altitude and declining"
+      }
     },
     "ninebox": {
       "title": "ID-PMC 9 BOX",
       "performance": "Performance",
-      "progression": "Progression"
+      "progression": "Progression",
+      "ratio": {
+        "leaders": "Driving leaders",
+        "leadersHint": "Box 9: high performance (90 %+) and strong progress (6 %+)",
+        "pipeline": "Succession pool",
+        "pipelineHint": "Accelerating talents and solid performers next to box 9",
+        "slowing": "Slowing down",
+        "slowingHint": "High performers with flat or negative progress",
+        "risk": "At risk",
+        "riskHint": "Critical, at-risk and to-consolidate boxes: recovery plan"
+      }
     },
     "layout": {
       "move": "Drag to move",

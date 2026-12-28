@@ -80,12 +80,32 @@
     "tpd": {
       "title": "ID-TPD",
       "performance": "Performance / objectifs",
-      "progression": "± vs période précédente"
+      "progression": "± vs période précédente",
+      "ratio": {
+        "up": "En progression",
+        "upHint": "Part des directeurs dont l'Altitude progresse par rapport à leur évaluation précédente",
+        "avg": "Progression moy.",
+        "avgHint": "Progression relative moyenne de l'Altitude par rapport à l'évaluation précédente",
+        "target": "≥ 90 % objectifs",
+        "targetHint": "Part des directeurs à 90 % d'Altitude ou plus (zone de droite de la planche)",
+        "risk": "À risque",
+        "riskHint": "Part des directeurs sous 90 % d'Altitude et en recul : quadrant à traiter en priorité"
+      }
     },
     "ninebox": {
       "title": "ID-PMC 9 BOX",
       "performance": "Performance",
-      "progression": "Progression"
+      "progression": "Progression",
+      "ratio": {
+        "leaders": "Leaders moteurs",
+        "leadersHint": "Case 9 : performance élevée (90 % et plus) et forte progression (6 % et plus)",
+        "pipeline": "Vivier de relève",
+        "pipelineHint": "Talents en accélération et performeurs solides : cases voisines de la case 9",
+        "slowing": "En décélération",
+        "slowingHint": "Hauts performeurs dont la progression est nulle ou négative : prévenir l'essoufflement",
+        "risk": "À risque",
+        "riskHint": "Situation critique, manager à risque et progrès à consolider : plan de redressement"
+      }
     },
     "layout": {
       "move": "Glisser pour déplacer",

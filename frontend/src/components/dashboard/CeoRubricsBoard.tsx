@@ -281,6 +281,21 @@ interface Placed { id: number; name: string; avatar: string | null; x: number; y
 const clamp01 = (v: number, inset = 0.06) => Math.min(1 - inset, Math.max(inset, v));
 const fmt = (v: number, d = 1) => v.toFixed(d).replace(".", ",");
 
+function Ratios({ items }: { items: { key: string; label: string; hint: string; value: string; color?: string }[] }) {
+  return (
+    <Box sx={{ display: "grid", gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))`, gap: 1, pt: 1.25, borderTop: `1px solid ${LINE}` }}>
+      {items.map((it) => (
+        <Box key={it.key} sx={{ textAlign: "center", minWidth: 0 }}>
+          <Tooltip title={it.hint} placement="top" arrow>
+            <Typography sx={{ fontSize: 10.5, fontWeight: 800, color: MUTED, cursor: "help", textDecoration: "underline dotted", textUnderlineOffset: 3, lineHeight: 1.25 }}>{it.label}</Typography>
+          </Tooltip>
+          <Typography sx={{ fontSize: 16, fontWeight: 800, color: it.color ?? INK, ...NUM }}>{it.value}</Typography>
+        </Box>
+      ))}
+    </Box>
+  );
+}
+
 export default function CeoRubricsBoard({ members, evaluations }: { departments?: Department[]; members: UserRecord[]; evaluations: Evaluation[] }) {
   const { t } = useTranslation();
   const user = useAppSelector((s) => s.auth.user);
@@ -485,6 +500,24 @@ export default function CeoRubricsBoard({ members, evaluations }: { departments?
     }));
 
   const hasEvals = now.length > 0;
+  // Ratios des tuiles ID-TPD et 9 Box (mêmes seuils que les planches : 90 % d'objectifs, progression 0 / 6 %).
+  const traj = talents.filter((x) => x.prog !== null) as { perf: number; prog: number }[];
+  const share = (n: number) => (traj.length ? `${Math.round((n / traj.length) * 100)} %` : "—");
+  const avgProg = traj.length ? traj.reduce((a, x) => a + x.prog, 0) / traj.length : 0;
+  const cell = (x: { perf: number; prog: number }) => `${x.perf < 75 ? 0 : x.perf < 90 ? 1 : 2}${x.prog <= 0 ? 0 : x.prog < 6 ? 1 : 2}`;
+  const inCells = (...cs: string[]) => traj.filter((x) => cs.includes(cell(x))).length;
+  const tpdRatios = [
+    { key: "up", value: share(traj.filter((x) => x.prog > 0).length), color: GOOD },
+    { key: "avg", value: `${avgProg >= 0 ? "+" : "−"}${fmt(Math.abs(avgProg))} %`, color: avgProg >= 0 ? GOOD : BAD },
+    { key: "target", value: share(traj.filter((x) => x.perf >= 90).length) },
+    { key: "risk", value: share(traj.filter((x) => x.perf < 90 && x.prog < 0).length), color: BAD },
+  ].map((r) => ({ ...r, label: t(`rubricsBoard.tpd.ratio.${r.key}`), hint: t(`rubricsBoard.tpd.ratio.${r.key}Hint`) }));
+  const boxRatios = [
+    { key: "leaders", value: share(inCells("22")), color: "#4A9A52" },
+    { key: "pipeline", value: share(inCells("21", "12")), color: "#17A89E" },
+    { key: "slowing", value: share(inCells("20")), color: "#D9B42C" },
+    { key: "risk", value: share(inCells("00", "10", "01")), color: BAD },
+  ].map((r) => ({ ...r, label: t(`rubricsBoard.ninebox.ratio.${r.key}`), hint: t(`rubricsBoard.ninebox.ratio.${r.key}Hint`) }));
   const noData = t("rubricsBoard.noData");
   const notPub = (s?: { respondents: number; min_respondents: number }) => (s ? t("rubricsBoard.notPublished", { n: s.respondents, min: s.min_respondents }) : noData);
 
@@ -799,10 +832,13 @@ export default function CeoRubricsBoard({ members, evaluations }: { departments?
         {tpd.length === 0 ? (
           <Empty text={noData} />
         ) : (
-          <TpdMiniBoard
-            large={wide("tpd")}
-            people={talents.filter((x) => x.prog !== null).map((x) => ({ id: x.e.user, name: x.e.user_name, avatar: x.e.user_avatar, perf: x.perf, prog: x.prog! }))}
-          />
+          <Stack spacing={1.25}>
+            <TpdMiniBoard
+              large={wide("tpd")}
+              people={talents.filter((x) => x.prog !== null).map((x) => ({ id: x.e.user, name: x.e.user_name, avatar: x.e.user_avatar, perf: x.perf, prog: x.prog! }))}
+            />
+            <Ratios items={tpdRatios} />
+          </Stack>
         )}
       </Tile>
 
@@ -811,10 +847,13 @@ export default function CeoRubricsBoard({ members, evaluations }: { departments?
         {tpd.length === 0 ? (
           <Empty text={noData} />
         ) : (
-          <NineBoxMiniBoard
-            large={wide("ninebox")}
-            people={talents.filter((x) => x.prog !== null).map((x) => ({ id: x.e.user, name: x.e.user_name, avatar: x.e.user_avatar, perf: x.perf, prog: x.prog! }))}
-          />
+          <Stack spacing={1.25}>
+            <NineBoxMiniBoard
+              large={wide("ninebox")}
+              people={talents.filter((x) => x.prog !== null).map((x) => ({ id: x.e.user, name: x.e.user_name, avatar: x.e.user_avatar, perf: x.perf, prog: x.prog! }))}
+            />
+            <Ratios items={boxRatios} />
+          </Stack>
         )}
       </Tile>
     </Box>
