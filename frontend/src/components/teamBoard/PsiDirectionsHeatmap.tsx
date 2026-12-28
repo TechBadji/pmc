@@ -76,7 +76,7 @@ export default function PsiDirectionsHeatmap({ teams, company }: { teams: Team[]
       </Box>,
       ...scores.map((v, i) => (
         <Box key={`${name}-${i}`} sx={{ borderTop: isOrg ? `2px solid ${NAVY}` : "none", display: "grid" }}>
-          {tile(v, isOrg ? null : dim(company, PSI_DIMENSIONS[i]) as number | null, !isOrg && v != null && v === min, `${name}-t${i}`)}
+          {tile(v, isOrg || !showOrg ? null : dim(company, PSI_DIMENSIONS[i]), !isOrg && v != null && v === min, `${name}-t${i}`)}
         </Box>
       )),
       <Box key={`${name}-sp`} sx={{ borderTop: isOrg ? `2px solid ${NAVY}` : "none" }} />,
