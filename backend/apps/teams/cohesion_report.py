@@ -274,11 +274,11 @@ def _period_section(b, perimeter, campaign, headcount, sheet, ind, respondents, 
                  company=perimeter.company)
     b.kpis([
         (f"{fmt_num(ind['ice'], 1)} / 5", "ICE — indice de cohésion noté par l'encadrant"),
-        (f"{fmt_num(ind['oce'], 1)} / 5" if ind["oce"] is not None else "—", "OCE — objectif de cohésion"),
+        (f"{fmt_num(ind['oce'], 1)} / 5" if ind["oce"] is not None else "—", "TCO — objectif de cohésion"),
         (f"{fmt_num(ind['achieved'], 1)} / 5" if ind["achieved"] is not None else "—", "Réalisé — moyenne des réalisés"),
-        (f"{fmt_num(ind['tco'], 1)} %" if ind["tco"] is not None else "—", "TCO — taux de cohésion obtenu (Réalisé / OCE)"),
+        (f"{fmt_num(ind['tco'], 1)} %" if ind["tco"] is not None else "—", "Taux de réalisation de l'objectif (Réalisé / objectif)"),
     ])
-    b.table("Fiche de cohésion de la période", ["Critère", "ICE", "OCE", "Réalisé"],
+    b.table("Fiche de cohésion de la période", ["Critère", "ICE", "TCO", "Réalisé"],
             [[escape(r[0]), str(r[1]), fmt_num(r[2], 1) if r[2] is not None else "—", fmt_num(r[3], 1) if r[3] is not None else "—"]
              for r in ind["rows"]],
             [100 * mm, 22 * mm, 22 * mm, 26 * mm], align=["left", "center", "center", "center"])
@@ -301,7 +301,7 @@ def _build_sheet_only(company, campaign, perimeter, headcount, sheet, respondent
     b.add(Spacer(1, 1), NextPageTemplate("body"))
     b.h1_plain("À propos de ce rapport")
     b.p(f"Ce rapport reprend la fiche de cohésion de <b>{escape(perimeter.label)}</b> pour la campagne « {escape(campaign.name)} » : "
-        "les filtres choisis par l'encadrant et les indices de la période (ICE, OCE, Réalisé, TCO).")
+        "les filtres choisis par l'encadrant et les indices de la période (ICE, TCO, Réalisé, taux de réalisation).")
     b.box("Avis des collaborateurs", [
         f"{respondents} collaborateur(s) ont déposé leur avis sur cette campagne. En dessous de {threshold} répondants, "
         "leurs résultats ne sont pas publiés, pour qu'aucun avis ne puisse être rattaché à une personne : ce rapport "
@@ -539,7 +539,7 @@ def build_cohesion_report(company, campaign, team, prepared_for, analysis=None):
     if sheet_scores:
         b.h1("Regard de l'encadrant et regard des équipes", "L'écart entre les deux lectures est le signal le plus riche de l'exercice")
         b.p(f"Sur sa fiche du {fr_date(sheet.date)}, l'encadrant a noté la cohésion de sa direction à {fmt_num(float(sheet.ice_score), 1)} "
-            f"(ICE), avec un objectif de {fmt_num(float(sheet.oce_score), 1)} (OCE). Ses collaborateurs la notent à {fmt_num(score, 2)}.")
+            f"(ICE), avec un objectif de {fmt_num(float(sheet.oce_score), 1)} (TCO). Ses collaborateurs la notent à {fmt_num(score, 2)}.")
         gap_rows = []
         for c in criteria:
             crit = criterion_of(c)

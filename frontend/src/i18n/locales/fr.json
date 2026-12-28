@@ -124,7 +124,7 @@
       },
       "m1": {
         "name": "Analyse Cohésion d'Équipe",
-        "role": "La fiche de cohésion confronte l'ICE de l'équipe et l'OCE du manager, critère par critère."
+        "role": "La fiche de cohésion confronte l'ICE de l'équipe et le TCO du manager, critère par critère."
       },
       "m2": {
         "name": "Analyse des Performances de l'Équipe",
@@ -440,7 +440,7 @@
     "title": "Fiche de Cohésion d'Équipe",
     "team": "Équipe",
     "iceLabel": "ICE",
-    "oceLabel": "OCE",
+    "oceLabel": "TCO",
     "achievedLabel": "Réalisé",
     "tcoLabel": "TCO",
     "tcoHint": "Taux de réalisation de l'objectif",
@@ -454,12 +454,12 @@
     "provisionHint": "Aucune équipe de direction n'est encore configurée pour vous. Créez-la pour suivre la cohésion de vos rapports directs.",
     "criterionCol": "CRITERES DE COHESION",
     "scoreCol": "Score",
-    "oceCol": "OCE",
+    "oceCol": "TCO",
     "achievedCol": "Réalisé",
     "totalCol": "Note",
     "unset": "—",
     "date": "Date",
-    "chartTitle": "Évolution ICE vs OCE",
+    "chartTitle": "Évolution ICE vs TCO",
     "actionPlanTitle": "Plan d'action pour renforcer la cohésion",
     "actionPlanHorizon": "Choisissez une échéance dans les 6 prochains mois.",
     "noActionPlan": "Aucune action définie pour cette équipe.",
@@ -1039,7 +1039,7 @@
     "tooFew": "Moins de {{min}} répondants — résultat non publié",
     "noDirection": "Aucune direction n'est définie pour cette entreprise : il n'y a donc pas d'avis à agréger.",
     "noneReachThreshold": "Aucune direction n'atteint {{min}} répondants sur cette campagne. Les avis déjà déposés sont comptés, mais rien n'est publié tant que le seuil n'est pas franchi — une moyenne calculée sur moins de {{min}} réponses désignerait ses auteurs.",
-    "oce": "Objectif (OCE)",
+    "oce": "Objectif (TCO)",
     "mostChosen": "le plus choisi : {{note}} ({{share}} %)",
     "organisationBadge": "Toute l'entreprise",
     "organisationHint": "Avis portant sur l'organisation entière. Ce n'est pas la moyenne des directions : on peut juger sa direction soudée et l'entreprise cloisonnée."

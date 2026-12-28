@@ -7,11 +7,11 @@
     },
     "cohesionSheet": {
       "orgReadOnly": "You are viewing the organisation sheet, which is read-only: pick your department in the \"Team\" list to save your sheet.",
-      "oceWithoutScore": "Criterion no. {{n}} (\"{{criterion}}\") has an OCE but no score: give it a score from 1 to 5 first, otherwise its OCE would not be saved.",
+      "oceWithoutScore": "Criterion no. {{n}} (\"{{criterion}}\") has a TCO but no score: give it a score from 1 to 5 first, otherwise its TCO would not be saved.",
       "achievedWithoutScore": "Criterion no. {{n}} (\"{{criterion}}\") has an Achieved value but no score: give it a score from 1 to 5 first, otherwise it would not be saved.",
       "noScore": "No criterion is rated: rate at least one criterion (1 to 5) before saving the sheet.",
       "scoreRange": "The score of criterion no. {{n}} ({{value}}) must be a whole number between 1 and 5.",
-      "oceRange": "The OCE of criterion no. {{n}} ({{value}}) must be a number between 1 and 5.",
+      "oceRange": "The TCO of criterion no. {{n}} ({{value}}) must be a number between 1 and 5.",
       "achievedRange": "The Achieved value of criterion no. {{n}} ({{value}}) must be a number between 1 and 5.",
       "outsideCampaign": "The sheet is saved with today's date ({{today}}), which is not within campaign \"{{campaign}}\" ({{start}} to {{end}}): it would not appear there. Pick the current campaign."
     },

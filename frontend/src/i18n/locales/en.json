@@ -124,7 +124,7 @@
       },
       "m1": {
         "name": "Team Cohesion Analysis",
-        "role": "The cohesion sheet sets the team's ICE against the manager's OCE, criterion by criterion."
+        "role": "The cohesion sheet sets the team's ICE against the manager's TCO, criterion by criterion."
       },
       "m2": {
         "name": "Team Performance Analysis",
@@ -1039,7 +1039,7 @@
     "tooFew": "Fewer than {{min}} respondents — not published",
     "noDirection": "No division is defined for this company, so there is nothing to aggregate.",
     "noneReachThreshold": "No division reaches {{min}} respondents for this campaign. Answers already given are counted, but nothing is published until the threshold is met — an average over fewer than {{min}} answers would identify its authors.",
-    "oce": "Target (OCE)",
+    "oce": "Target (TCO)",
     "mostChosen": "most chosen: {{note}} ({{share}}%)",
     "organisationBadge": "Whole company",
     "organisationHint": "Feedback on the organisation as a whole. This is not the average of the divisions: a team can feel united while the company feels siloed."

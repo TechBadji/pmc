@@ -1,6 +1,6 @@
 {
   "cohesion": {
-    "iceFromOpinion": "ICE calculated from employees' answers ({{respondents}} respondent(s) out of {{headcount}}): the manager's sheet has not been filled in yet. OCE, Achieved and TCO come from that sheet.",
+    "iceFromOpinion": "ICE calculated from employees' answers ({{respondents}} respondent(s) out of {{headcount}}): the manager's sheet has not been filled in yet. TCO and Achieved come from that sheet.",
     "sheetMyTeam": "My team",
     "sheetOrganisation": "My opinion on {{company}}"
   }

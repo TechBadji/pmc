@@ -21,7 +21,7 @@
     "cohesion": {
       "title": "Team cohesion",
       "threshold": "Publication threshold (number of respondents)",
-      "help": "A division's indices (ICE, OCE, TCO) are published only from this number of respondents. A low threshold shows results sooner, but a result based on very few answers is easier to trace back to people. Default: 2."
+      "help": "A division's indices (ICE, TCO) are published only from this number of respondents. A low threshold shows results sooner, but a result based on very few answers is easier to trace back to people. Default: 2."
     },
     "shortcuts": {
       "title": "Quick access",
@@ -99,7 +99,7 @@
         },
         "cohesion_sheets": {
           "label": "Cohesion — manager sheets",
-          "help": "ICE, OCE and Achieved entered by directors (or the CEO)."
+          "help": "ICE, TCO and Achieved entered by directors (or the CEO)."
         },
         "cohesion_answers": {
           "label": "Cohesion — employee answers",

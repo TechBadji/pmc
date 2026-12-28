@@ -638,7 +638,7 @@ export default function CohesionFormPage() {
     `${t("cohesion.campaign")} : ${selectedCampaign?.name ?? "—"}`,
     `${t("cohesion.headcount")} : ${departments.find((d) => d.id === teamId)?.member_count ?? "—"}`,
     periodIndices
-      ? `ICE ${fmt1(periodIndices.ice)} · OCE ${fmt1(periodIndices.oce)} · ${t("cohesion.achievedLabel")} ${fmt1(periodIndices.achieved)} · TCO ${periodIndices.tco === null ? "—" : `${periodIndices.tco} %`}`
+      ? `ICE ${fmt1(periodIndices.ice)} · ${t("cohesion.oceLabel")} ${fmt1(periodIndices.oce)} · ${t("cohesion.achievedLabel")} ${fmt1(periodIndices.achieved)} · TCO ${periodIndices.tco === null ? "—" : `${periodIndices.tco} %`}`
       : t("reports.noSheetForPeriod"),
   ].join(" · ");
   const opinionIce = !orgView && sheetOpinion?.published && sheetOpinion.score != null ? sheetOpinion.score : null;

@@ -7,11 +7,11 @@
     },
     "cohesionSheet": {
       "orgReadOnly": "Vous consultez la fiche de l'organisation, qui se lit sans se saisir : choisissez votre direction dans la liste « Équipe » pour enregistrer votre fiche.",
-      "oceWithoutScore": "Le critère n°{{n}} (« {{criterion}} ») a un OCE mais pas de note : donnez-lui d'abord une note de 1 à 5, sinon son OCE ne serait pas enregistré.",
+      "oceWithoutScore": "Le critère n°{{n}} (« {{criterion}} ») a un TCO mais pas de note : donnez-lui d'abord une note de 1 à 5, sinon son TCO ne serait pas enregistré.",
       "achievedWithoutScore": "Le critère n°{{n}} (« {{criterion}} ») a un Réalisé mais pas de note : donnez-lui d'abord une note de 1 à 5, sinon son Réalisé ne serait pas enregistré.",
       "noScore": "Aucun critère n'est noté : notez au moins un critère (de 1 à 5) avant d'enregistrer la fiche.",
       "scoreRange": "La note du critère n°{{n}} ({{value}}) doit être un entier compris entre 1 et 5.",
-      "oceRange": "L'OCE du critère n°{{n}} ({{value}}) doit être un nombre compris entre 1 et 5.",
+      "oceRange": "Le TCO du critère n°{{n}} ({{value}}) doit être un nombre compris entre 1 et 5.",
       "achievedRange": "Le Réalisé du critère n°{{n}} ({{value}}) doit être un nombre compris entre 1 et 5.",
       "outsideCampaign": "La fiche est enregistrée à la date du jour ({{today}}), qui n'est pas dans la campagne « {{campaign}} » (du {{start}} au {{end}}) : elle n'y apparaîtrait pas. Choisissez la campagne en cours."
     },

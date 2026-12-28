@@ -21,7 +21,7 @@
     "cohesion": {
       "title": "Cohésion d'équipe",
       "threshold": "Seuil de publication (nombre de répondants)",
-      "help": "Les indices d'une direction (ICE, OCE, TCO) ne sont publiés qu'à partir de ce nombre de collaborateurs ayant répondu. Un seuil bas fait apparaître les résultats plus tôt, mais un résultat calculé sur très peu de réponses se rattache plus facilement à des personnes. Valeur actuelle par défaut : 2."
+      "help": "Les indices d'une direction (ICE, TCO) ne sont publiés qu'à partir de ce nombre de collaborateurs ayant répondu. Un seuil bas fait apparaître les résultats plus tôt, mais un résultat calculé sur très peu de réponses se rattache plus facilement à des personnes. Valeur actuelle par défaut : 2."
     },
     "shortcuts": {
       "title": "Accès rapides",
@@ -99,7 +99,7 @@
         },
         "cohesion_sheets": {
           "label": "Cohésion — fiches des encadrants",
-          "help": "ICE, OCE et Réalisé saisis par les directeurs (ou le CEO)."
+          "help": "ICE, TCO et Réalisé saisis par les directeurs (ou le CEO)."
         },
         "cohesion_answers": {
           "label": "Cohésion — avis des collaborateurs",
