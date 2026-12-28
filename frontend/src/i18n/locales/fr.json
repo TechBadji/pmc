@@ -443,6 +443,7 @@
     "oceLabel": "OCE",
     "achievedLabel": "Réalisé",
     "tcoLabel": "TCO",
+    "tcoHint": "Taux de réalisation de l'objectif",
     "save": "Enregistrer l'analyse",
     "saved": "Analyse de cohésion enregistrée.",
     "teamSize": "{{count}} membre",
@@ -630,6 +631,7 @@
     "eval": "Éval.",
     "softSkills": "SOFT SKILLS",
     "hardSkills": "HARD SKILLS",
+    "performance": "PERFORMANCE",
     "saved": "Enregistré.",
     "actionsColTeam": "Plan d'actions pour renforcer la performance de l'équipe"
   },
@@ -645,7 +647,7 @@
     "gender": "Genre",
     "contractType": "Type de contrat",
     "reportTo": "Rattaché à",
-    "birthday": "Anniversaire",
+    "birthday": "Date de naissance",
     "qualifications": "Qualifications",
     "previousPositions": "Postes précédents",
     "achievements": "Plus grandes réalisations",
@@ -735,7 +737,14 @@
     "allDepartments": "Tous les départements",
     "noDepartment": "Sans département",
     "viewMatrix": "Matrice",
-    "viewObjectives": "Objectifs"
+    "viewObjectives": "Objectifs",
+    "sub": {
+      "referential": "Référentiel",
+      "matrix": "Matrice ID-3A",
+      "evaluations": "Évaluations Hard & Soft Skills",
+      "objectives": "ID-3A Objectifs",
+      "final": "Évaluation finale"
+    }
   },
   "myPerformance": {
     "greeting": "Bonjour {{name}}",

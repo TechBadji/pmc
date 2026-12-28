@@ -114,12 +114,15 @@ const TIER_LABELS = ["cohesion.legend.1", "cohesion.legend.2", "cohesion.legend.
 
 /** Encadré valeur (ICE/OCE/Réalisé) — reprend le style "case Excel" de la
  * fiche ID-PMC de référence : boîte bordée avec la valeur en grand. */
-function ValueBox({ label, value, bg, suffix }: { label: string; value: number | string | null; bg?: string; suffix?: string }) {
+function ValueBox({ label, value, bg, suffix, hint }: { label: string; value: number | string | null; bg?: string; suffix?: string; hint?: string }) {
   return (
     <Stack direction="row" spacing={1} alignItems="center">
-      <Typography variant="subtitle2" fontWeight={700}>
-        {label}
-      </Typography>
+      <Box>
+        <Typography variant="subtitle2" fontWeight={700} lineHeight={1.2}>
+          {label}
+        </Typography>
+        {hint && <Typography sx={{ fontSize: 10.5, color: "text.secondary", lineHeight: 1.2, maxWidth: 130 }}>{hint}</Typography>}
+      </Box>
       <Box
         sx={{
           minWidth: 64,
@@ -1143,11 +1146,6 @@ export default function CohesionFormPage() {
                 label={t("cohesion.iceLabel")}
                 value={orgView ? sheetOpinion?.score ?? null : ice ?? opinionIce}
               />
-              <ValueBox
-                label={t("cohesion.oceLabel")}
-                value={orgView ? sheetOpinion?.oce ?? null : oce}
-                bg="#fff4c2"
-              />
               {orgView ? (
                 /* « Réalisé » et « TCO » se lisent sur la grille de
                    l'encadrant, qui n'existe pas pour l'entreprise. À leur
@@ -1164,8 +1162,9 @@ export default function CohesionFormPage() {
                 />
               ) : (
                 <>
+                  {/* TCO à la place de l'OCE : le taux de réalisation de l'objectif (Réalisé ÷ objectif). */}
+                  <ValueBox label={t("cohesion.tcoLabel")} value={tco} suffix="%" hint={t("cohesion.tcoHint")} bg="#fff4c2" />
                   <ValueBox label={t("cohesion.achievedLabel")} value={achieved} bg="#dbeeff" />
-                  <ValueBox label={t("cohesion.tcoLabel")} value={tco} suffix="%" />
                 </>
               )}
             </Stack>

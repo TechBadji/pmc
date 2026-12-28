@@ -9,6 +9,7 @@ class ActionPlan(models.Model):
     class Category(models.TextChoices):
         HARD_SKILLS = "HARD_SKILLS", "Hard Skills"
         SOFT_SKILLS = "SOFT_SKILLS", "Soft Skills"
+        PERFORMANCE = "PERFORMANCE", "Performance"
 
     class Status(models.TextChoices):
         TODO = "TODO", "À faire"

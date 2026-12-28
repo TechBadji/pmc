@@ -162,7 +162,7 @@ class ActionPlanViewSet(CompanyScopedQuerySetMixin, viewsets.ModelViewSet):
             if (item["category"], priority_order, order) in seen:
                 continue
             seen.add((item["category"], priority_order, order))
-            where = f"{'Hard Skills' if item['category'] == 'HARD_SKILLS' else 'Soft Skills'} — priorité {priority_order}, action {order}"
+            where = f"{ {'HARD_SKILLS': 'Hard Skills', 'PERFORMANCE': 'Performance'}.get(item['category'], 'Soft Skills')} — priorité {priority_order}, action {order}"
             start_date, due_date = item.get("start_date") or None, item.get("due_date") or None
             for label, raw in (("de début", start_date), ("de fin", due_date)):
                 if raw is not None and parse_date(str(raw)) is None:

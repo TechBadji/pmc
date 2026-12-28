@@ -33,6 +33,7 @@ import {
 } from "@mui/material";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router-dom";
 import {
   Area,
   AreaChart,
@@ -1039,6 +1040,8 @@ export default function ID3AMatrixPage() {
     [selectedUserHistory]
   );
 
+  const navigate = useNavigate();
+
   function handlePointClick(data: any) {
     const userId = data?.userId ?? data?.payload?.userId;
     if (userId) setSelectedUserId(userId);
@@ -1065,6 +1068,31 @@ export default function ID3AMatrixPage() {
               defaultCompare={compareCampaignId !== NONE_PERIOD ? compareCampaignId : ""}
             />}
       />
+
+
+      {/* Sous-menu de la rubrique, comme sur la page Cohésion d'équipe : le parcours ID-3A de bout en bout. */}
+      <ToggleButtonGroup
+        size="small"
+        exclusive
+        value={viewMode}
+        onChange={(_, v) => {
+          if (!v) return;
+          if (v === "matrix" || v === "objectives") setViewMode(v);
+          else navigate(v);
+        }}
+        className="pmc-no-print"
+        sx={{
+          flexWrap: "wrap", alignSelf: "flex-start",
+          "& .MuiToggleButton-root": { px: 2, height: 40, fontWeight: 700, borderColor: "primary.main", color: "primary.main", textTransform: "none" },
+          "& .Mui-selected": { bgcolor: "primary.main", color: "#fff !important", "&:hover": { bgcolor: "primary.dark" } },
+        }}
+      >
+        {isCompanyAdmin && <ToggleButton value="/skills">{t("id3aMatrix.sub.referential")}</ToggleButton>}
+        {!displayScope.viewHidden("matrix.matrix") && <ToggleButton value="matrix">{t("id3aMatrix.sub.matrix")}</ToggleButton>}
+        <ToggleButton value="/evaluations">{t("id3aMatrix.sub.evaluations")}</ToggleButton>
+        {!displayScope.viewHidden("matrix.objectives") && <ToggleButton value="objectives">{t("id3aMatrix.sub.objectives")}</ToggleButton>}
+        <ToggleButton value="/performances">{t("id3aMatrix.sub.final")}</ToggleButton>
+      </ToggleButtonGroup>
 
       {canFilterLeadership && viewMode === "matrix" && teamKpis && (
         <Stack direction="row" spacing={2} flexWrap="wrap">
@@ -1098,10 +1126,6 @@ export default function ID3AMatrixPage() {
         * les deux périodes, puis les filtres du plus large (directeur,
         * département) au plus fin (collaborateur, palier). */}
       <Stack direction="row" spacing={2} flexWrap="wrap" alignItems="center">
-        <ToggleButtonGroup size="small" exclusive value={viewMode} onChange={(_, v) => v && setViewMode(v)}>
-          {!displayScope.viewHidden("matrix.matrix") && <ToggleButton value="matrix">{t("id3aMatrix.matrixTab")}</ToggleButton>}
-          {!displayScope.viewHidden("matrix.objectives") && <ToggleButton value="objectives">{t("id3aMatrix.objectivesTab")}</ToggleButton>}
-        </ToggleButtonGroup>
 
         {canFilterLeadership && (
           <ToggleButtonGroup

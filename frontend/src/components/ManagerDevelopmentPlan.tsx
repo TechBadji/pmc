@@ -26,10 +26,11 @@ import ValidationSummary from "@/components/feedback/ValidationSummary";
 import { isBlank, isRealDate, useIssues, type Rule } from "@/utils/validation";
 
 const PRIORITIES = [1, 2, 3];
-const CATEGORIES: DevCategory[] = ["SOFT_SKILLS", "HARD_SKILLS"];
+const CATEGORIES: DevCategory[] = ["SOFT_SKILLS", "HARD_SKILLS", "PERFORMANCE"];
+const PERFORMANCE_COLOR = "#1F2A44";
 const HEADER_ORANGE = "#E08A34"; // orange du logo (theme.palette.warning.main)
 
-type DevCategory = "SOFT_SKILLS" | "HARD_SKILLS";
+type DevCategory = "SOFT_SKILLS" | "HARD_SKILLS" | "PERFORMANCE";
 
 /** Une action du plan : c'est la ligne qui se répète sous une priorité, avec
  * ses propres Échéance / Coût / Responsable / Éval. */
@@ -230,6 +231,8 @@ export default function ManagerDevelopmentPlan({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scope.kind, scope.id]);
 
+  const categories = scope.kind === "user" ? CATEGORIES : CATEGORIES.filter((c) => c !== "PERFORMANCE");
+
   function group(category: DevCategory, priorityOrder: number): PriorityGroup {
     return groups[key(category, priorityOrder)] ?? emptyGroup();
   }
@@ -262,8 +265,8 @@ export default function ManagerDevelopmentPlan({
   /** Contrôle de la grille avant l'envoi : ce que le serveur refuserait ou, pire, tronquerait sans le dire. */
   function validateGrid(): boolean {
     const rules: Rule[] = [];
-    for (const category of CATEGORIES) {
-      const categoryLabel = t(category === "SOFT_SKILLS" ? "managerDevPlan.softSkills" : "managerDevPlan.hardSkills");
+    for (const category of categories) {
+      const categoryLabel = t(category === "SOFT_SKILLS" ? "managerDevPlan.softSkills" : category === "PERFORMANCE" ? "managerDevPlan.performance" : "managerDevPlan.hardSkills");
       for (const priorityOrder of PRIORITIES) {
         const g = group(category, priorityOrder);
         const where = t("validation.devPlan.wherePriority", { category: categoryLabel, priority: priorityOrder });
@@ -307,7 +310,7 @@ export default function ManagerDevelopmentPlan({
     try {
       // Une ligne d'API par action : la priorité et ses KPIs sont recopiés sur
       // chacune (chaque plan d'action reste lisible seul, hors de la grille).
-      const items = CATEGORIES.flatMap((category) =>
+      const items = categories.flatMap((category) =>
         PRIORITIES.flatMap((priorityOrder) => {
           const g = group(category, priorityOrder);
           return g.actions.map((a, i) => ({
@@ -531,6 +534,7 @@ export default function ManagerDevelopmentPlan({
           <TableBody>
             {renderCategory("SOFT_SKILLS", SOFT_SKILLS_COLOR, t("managerDevPlan.softSkills"))}
             {renderCategory("HARD_SKILLS", HARD_SKILLS_COLOR, t("managerDevPlan.hardSkills"))}
+            {scope.kind === "user" && renderCategory("PERFORMANCE", PERFORMANCE_COLOR, t("managerDevPlan.performance"))}
           </TableBody>
         </Table>
       </TableContainer>

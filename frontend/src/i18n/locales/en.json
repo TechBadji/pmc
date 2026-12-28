@@ -505,7 +505,8 @@
     "pickTeamFirst": "Pick a division to display its cohesion sheet.",
     "organisationOption": "{{company}}",
     "opinionMean": "mean {{value}}",
-    "respondentsLabel": "Respondents"
+    "respondentsLabel": "Respondents",
+    "tcoHint": "Objective achievement rate"
   },
   "evaluations": {
     "title": "ID-3A Evaluations",
@@ -630,6 +631,7 @@
     "eval": "Eval.",
     "softSkills": "SOFT SKILLS",
     "hardSkills": "HARD SKILLS",
+    "performance": "PERFORMANCE",
     "saved": "Saved.",
     "actionsColTeam": "Action plan to strengthen the team's performance"
   },
@@ -645,7 +647,7 @@
     "gender": "Gender",
     "contractType": "Contract type",
     "reportTo": "Reports to",
-    "birthday": "Birthday",
+    "birthday": "Date of birth",
     "qualifications": "Qualifications",
     "previousPositions": "Previous positions",
     "achievements": "Greatest achievements",
@@ -735,7 +737,14 @@
     "allDepartments": "All departments",
     "noDepartment": "No department",
     "viewMatrix": "Matrix",
-    "viewObjectives": "Objectives"
+    "viewObjectives": "Objectives",
+    "sub": {
+      "referential": "Framework",
+      "matrix": "ID-3A Matrix",
+      "evaluations": "Hard & Soft Skills evaluations",
+      "objectives": "ID-3A Objectives",
+      "final": "Final evaluation"
+    }
   },
   "myPerformance": {
     "greeting": "Hello {{name}}",

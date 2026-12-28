@@ -351,7 +351,7 @@ export interface ActionPlan {
   team_name: string;
   target_user: number | null;
   target_user_name: string | null;
-  category: "HARD_SKILLS" | "SOFT_SKILLS";
+  category: "HARD_SKILLS" | "SOFT_SKILLS" | "PERFORMANCE";
   priority: string;
   objective: string;
   baseline: string;
