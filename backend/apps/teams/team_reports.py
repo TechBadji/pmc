@@ -14,6 +14,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from django.utils import timezone
 from reportlab.lib.units import mm
+from reportlab.platypus import CondPageBreak, Spacer
 
 from apps.core.models import Department
 from apps.evaluations.feedforward_report import (
@@ -48,6 +49,7 @@ from apps.evaluations.report_ai import render_executive, render_recommendations,
 
 from .psi_texts import DIMENSION_NAME, DIMENSION_QUESTION, DIMENSION_TITLE, STATEMENTS, STATEMENTS_ORG
 from .serializers import PSI_DIMENSIONS
+from .psi_pdf import DimensionGauges, DirectionsRanking, HeadlineBand, HistoryBars, dim_reading, heatmap_table
 
 PSI_ADVICE = {
     "belonging": ("Renforcer l'inclusion : rituels d'accueil, règles de respect partagées, attention aux personnes en marge des échanges", "Managers"),
@@ -141,21 +143,22 @@ def build_psi_report(company, campaign, team, prepared_for):
     period_filters(b, scope.name, campaign, headcount, s["n"], threshold, "Indices de la période",
                    ["Indice", "Score / 5", "Lecture"],
                    [["PSI global", fmt_num(s["global"], 2), psi_global_level(s["global"])]]
-                   + [[f"{DIMENSION_NAME[k]} — {escape(DIMENSION_TITLE[k])}", fmt_num(v, 2), psi_level(v)] for k, v in s["dims"].items()],
+                   + [[f"{DIMENSION_NAME[k]} — {escape(DIMENSION_TITLE[k])}", fmt_num(v, 2), dim_reading(v)[0]] for k, v in s["dims"].items()],
                    [100 * mm, 30 * mm, 40 * mm], team=team, company=company)
 
     delta = s["global"] - prev["global"] if prev else None
     ai = strategic_summary("Psychological Safety Index (PSI)", scope.label, campaign.name, {
         "grille_du_cabinet": {"dimensions": {DIMENSION_NAME[k]: f"{DIMENSION_TITLE[k]} — {DIMENSION_QUESTION[k]}" for k in PSI_DIMENSIONS},
                               "lecture_indice_global": PSI_GLOBAL_GRID,
-                              "lecture_dimensions": "moins de 2,5 fragile ; 2,5 à 3,25 à consolider ; 3,25 à 4 solide ; 4 et plus forte", "avis_bas": "notes de 1 ou 2"},
+                              "lecture_dimensions": "moins de 3,1 priorité ; 3,1 à 3,5 vigilance ; 3,6 à 3,9 à consolider ; 4 et plus forte", "avis_bas": "notes de 1 ou 2"},
         "anonymat": f"réponses anonymes, publiées à partir de {threshold} répondants",
         "repondants": s["n"], "effectif": headcount, "indice_global": round(s["global"], 2),
         "dimensions": {DIMENSION_NAME[k]: round(v, 2) for k, v in s["dims"].items()},
         "affirmations": [{"texte": statements[i], "moyenne": round(s["items"][i], 2), "avis_bas_pct": round(100 * s["low"][i])} for i in range(12)],
         "historique": {c.name: {"global": round(h["global"], 2), **{DIMENSION_NAME[k]: round(h["dims"][k], 2) for k in PSI_DIMENSIONS}} for c, h in history},
     })
-    b.h1("Synthèse exécutive", ai.headline if ai else (f"Une sécurité psychologique {psi_global_level(s['global'])}, portée par « {DIMENSION_TITLE[strongest_dim[0]]} »"))
+    b.h1("Synthèse exécutive")
+    b.add(HeadlineBand(f"Message clé · {campaign.name}", escape(ai.headline) if ai else (f"Une sécurité psychologique {psi_global_level(s['global'])}, portée par « {escape(DIMENSION_TITLE[strongest_dim[0]])} »")), Spacer(1, 10))
     b.kpis([(f"{fmt_num(s['global'], 2)} / 5", "indice PSI global"), (fmt_pct(pct(s["n"], headcount)) if headcount else str(s["n"]), f"de participation ({s['n']} répondants)"),
             (fmt_num(strongest_dim[1], 2), f"dimension la plus forte : {DIMENSION_NAME[strongest_dim[0]]}"),
             (fmt_num(weakest_dim[1], 2), f"dimension la plus faible : {DIMENSION_NAME[weakest_dim[0]]}"),
@@ -174,20 +177,24 @@ def build_psi_report(company, campaign, team, prepared_for):
     b.h1("Méthodologie", "Douze affirmations, quatre dimensions, un seuil d'anonymat")
     b.bullets([f"<b>{DIMENSION_NAME[k]} — {DIMENSION_TITLE[k]}.</b> {escape(DIMENSION_QUESTION[k])}" for k in PSI_DIMENSIONS] + [
         "<b>Calcul.</b> Chaque dimension est la moyenne de ses trois affirmations ; l'indice global est la moyenne des quatre dimensions.",
-        "<b>Lecture.</b> Moins de 2,5 : fragile · 2,5 à 3,25 : à consolider · 3,25 à 4 : solide · 4 et plus : forte.",
+        "<b>Lecture des dimensions.</b> Moins de 3,1 : priorité · 3,1 à 3,5 : vigilance · 3,6 à 3,9 : à consolider · 4 et plus : forte.",
+        "<b>Lecture de l'indice global.</b> Moins de 3,1 : fragile · 3,1 à 3,9 : perfectible · 4 et plus : solide.",
     ])
 
     b.h1("Les quatre dimensions", "Ce qui sécurise et ce qui retient la parole")
-    b.figure_block("Indice par dimension (sur 5)", BarList([(f"{DIMENSION_NAME[k]} — {DIMENSION_TITLE[k][:40]}", v, fmt_num(v, 2)) for k, v in s["dims"].items()],
-                                                       color=TEAL, max_value=5, label_width=85 * mm))
+    b.figure_block("Position des quatre dimensions sur l'échelle de lecture (sur 5)",
+                   DimensionGauges([(DIMENSION_NAME[k], DIMENSION_TITLE[k], v, prev["dims"][k] if prev else None) for k, v in s["dims"].items()],
+                                   previous_label=f"campagne précédente ({history[-2][0].name})" if prev else ""),
+                   note="repère foncé au-dessus : score de la campagne ; repère gris en dessous : campagne précédente")
     for d, key in enumerate(PSI_DIMENSIONS):
-        b.h2(f"{DIMENSION_NAME[key]} — {fmt_num(s['dims'][key], 2)} ({psi_level(s['dims'][key])})")
+        b.h2(f"{DIMENSION_NAME[key]} — {fmt_num(s['dims'][key], 2)} ({dim_reading(s['dims'][key])[0]})")
         b.table(f"{DIMENSION_TITLE[key]}", ["Affirmation", "Moyenne", "Avis bas"],
                 [[escape(statements[i]), fmt_num(s["items"][i], 2), fmt_pct(round(100 * s["low"][i]))] for i in range(d * 3, d * 3 + 3)],
                 [130 * mm, 20 * mm, 20 * mm], align=["left", "center", "center"], note="avis bas = notes de 1 ou 2")
 
     if len(history) >= 2:
         b.h1("Évolution", "La trajectoire de la sécurité psychologique")
+        b.figure_block("Indice PSI global par campagne (sur 5)", HistoryBars([(c.name, h["global"], c.pk == campaign.pk) for c, h in history[-6:]]))
         b.table("Indice par campagne", ["Campagne", "Répondants", "Global"] + [DIMENSION_NAME[k].split()[0] for k in PSI_DIMENSIONS],
                 [[escape(c.name), str(h["n"]), fmt_num(h["global"], 2)] + [fmt_num(h["dims"][k], 2) for k in PSI_DIMENSIONS] for c, h in history],
                 [40 * mm, 22 * mm, 20 * mm] + [22 * mm] * 4, align=["left"] + ["center"] * 6)
@@ -200,10 +207,40 @@ def build_psi_report(company, campaign, team, prepared_for):
         teams = [t for t in teams if t[1]]
         if teams:
             b.h1("Lecture par direction", "Les avis des collaborateurs sur leur propre équipe")
-            b.table("Indice PSI par direction (portée équipe)", ["Direction", "Répondants", "Global"] + [DIMENSION_NAME[k].split()[0] for k in PSI_DIMENSIONS],
-                    [[escape(d.name), str(n)] + ([fmt_num(h["global"], 2)] + [fmt_num(h["dims"][k], 2) for k in PSI_DIMENSIONS] if h else ["non publié"] + [""] * 4)
-                     for d, n, h in teams], [42 * mm, 22 * mm, 22 * mm] + [21 * mm] * 4, align=["left"] + ["center"] * 6,
-                    note=f"une direction n'est publiée qu'à partir de {threshold} répondants")
+            pub = [(d, n, h) for d, n, h in teams if h]
+            if pub:
+                prev_camp = history[-2][0] if prev else None
+                before = {}
+                if prev_camp:
+                    for d, _n, _h in pub:
+                        rs = _psi_rows(company, d, prev_camp)
+                        if len(rs) >= threshold:
+                            before[d.pk] = _psi_summary(rs)["global"]
+                heads = {d.pk: People(company, d).users().filter(is_active=True).count() for d, _n, _h in pub}
+                ranked = sorted(pub, key=lambda t: -t[2]["global"])
+                solid = sum(1 for _d, _n, h in pub if psi_global_level(h["global"]) == "solide")
+                fragile = sum(1 for _d, _n, h in pub if psi_global_level(h["global"]) == "fragile")
+                spread = ranked[0][2]["global"] - ranked[-1][2]["global"]
+                b.kpis([(f"{solid} / {len(pub)}", "directions solides (4 et plus)"), (str(fragile), "directions fragiles (moins de 3,1)"),
+                        (fmt_num(spread, 2), f"d'écart entre la plus solide et la plus fragile")])
+                b.figure_block("Classement des directions sur l'échelle de lecture", DirectionsRanking(
+                    [(d.name, n, max(heads[d.pk], n), h["global"], before.get(d.pk)) for d, n, h in ranked], org=s["global"],
+                    previous_label="campagne précédente" if before else ""), note="repère pointillé : indice de l'organisation")
+                hidden = any(not h for _d, _n, h in teams)
+                b.add(CondPageBreak(60 * mm))
+                b.figure_block("Carte de chaleur : directions × dimensions", heatmap_table(
+                    [(escape(d.name), [h["dims"][k] for k in PSI_DIMENSIONS], h["global"], f"{n}") for d, n, h in ranked],
+                    None if hidden else ("Organisation", [s["dims"][k] for k in PSI_DIMENSIONS], s["global"], str(s["n"])),
+                    [DIMENSION_NAME[k].split()[0] for k in PSI_DIMENSIONS], b.s), note="teinte = lecture de la case")
+                b.table("Points d'attention par direction", ["Direction", "Dimension la plus faible", "Action recommandée"],
+                        [[escape(d.name), f"{DIMENSION_NAME[w]} ({fmt_num(h['dims'][w], 2)})", escape(PSI_ADVICE[w][0])]
+                         for d, n, h in sorted(pub, key=lambda t: t[2]["global"]) for w in [min(PSI_DIMENSIONS, key=lambda k: h["dims"][k])]],
+                        [45 * mm, 40 * mm, 85 * mm], align=["left", "left", "left"])
+            if any(not h for _d, _n, h in teams) or not pub:
+                b.table("Indice PSI par direction (portée équipe)", ["Direction", "Répondants", "Global"] + [DIMENSION_NAME[k].split()[0] for k in PSI_DIMENSIONS],
+                      [[escape(d.name), str(n)] + ([fmt_num(h["global"], 2)] + [fmt_num(h["dims"][k], 2) for k in PSI_DIMENSIONS] if h else ["non publié"] + [""] * 4)
+                       for d, n, h in teams], [42 * mm, 22 * mm, 22 * mm] + [21 * mm] * 4, align=["left"] + ["center"] * 6,
+                      note=f"une direction n'est publiée qu'à partir de {threshold} répondants")
 
     recs = []
     for key, value in ranked_dims[:2]:
