@@ -63,7 +63,7 @@ export default function SkillsPage() {
           </AccordionSummary>
           <AccordionDetails>
             <Stack direction={{ xs: "column", md: "row" }} spacing={3}>
-              {group.map((matrix) => (
+              {[...group].sort((a, b) => (a.type === b.type ? 0 : a.type === "HARD" ? -1 : 1)).map((matrix) => (
                 <Stack key={matrix.id} sx={{ flex: 1 }} spacing={1}>
                   <Chip
                     size="small"
