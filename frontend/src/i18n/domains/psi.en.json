@@ -186,7 +186,10 @@
       "axisCampaign": "Campaign",
       "currentCampaign": "Current campaign",
       "chartDimsGauge": "Position of the 4 dimensions",
-      "historyEmpty": "No campaign with published results for this scope."
+      "historyEmpty": "No campaign with published results for this scope.",
+      "heatmapRead": "Each cell shows the score and its gap to the organisation.",
+      "heatmapScale": "below 3.1 · 3.1 to 3.5 · 3.6 to 3.9 · 4 and above",
+      "heatmapWeakest": "weakest point of the direction"
     },
     "dirs": {
       "sectionTitle": "How do directions compare on psychological safety?",

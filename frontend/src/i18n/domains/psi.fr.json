@@ -186,7 +186,10 @@
       "axisCampaign": "Campagne",
       "currentCampaign": "Campagne actuelle",
       "chartDimsGauge": "Position des 4 dimensions",
-      "historyEmpty": "Aucune campagne avec des résultats publiés pour ce périmètre."
+      "historyEmpty": "Aucune campagne avec des résultats publiés pour ce périmètre.",
+      "heatmapRead": "Dans chaque case : le score et son écart à l'organisation.",
+      "heatmapScale": "moins de 3,1 · 3,1 à 3,5 · 3,6 à 3,9 · 4 et plus",
+      "heatmapWeakest": "point le plus faible de la direction"
     },
     "dirs": {
       "sectionTitle": "Comment se compare la sécurité psychologique des directions ?",
