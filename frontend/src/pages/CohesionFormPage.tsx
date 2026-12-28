@@ -638,7 +638,7 @@ export default function CohesionFormPage() {
     `${t("cohesion.campaign")} : ${selectedCampaign?.name ?? "—"}`,
     `${t("cohesion.headcount")} : ${departments.find((d) => d.id === teamId)?.member_count ?? "—"}`,
     periodIndices
-      ? `ICE ${fmt1(periodIndices.ice)} · ${t("cohesion.oceLabel")} ${fmt1(periodIndices.oce)} · ${t("cohesion.achievedLabel")} ${fmt1(periodIndices.achieved)} · TCO ${periodIndices.tco === null ? "—" : `${periodIndices.tco} %`}`
+      ? `ICE ${fmt1(periodIndices.ice)} · ${t("cohesion.oceLabel")} ${fmt1(periodIndices.oce)} · ${t("cohesion.achievedLabel")} ${fmt1(periodIndices.achieved)} · ${t("cohesion.rateLabel")} ${periodIndices.tco === null ? "—" : `${periodIndices.tco} %`}`
       : t("reports.noSheetForPeriod"),
   ].join(" · ");
   const opinionIce = !orgView && sheetOpinion?.published && sheetOpinion.score != null ? sheetOpinion.score : null;
@@ -1146,6 +1146,11 @@ export default function CohesionFormPage() {
                 label={t("cohesion.iceLabel")}
                 value={orgView ? sheetOpinion?.score ?? null : ice ?? opinionIce}
               />
+              <ValueBox
+                label={t("cohesion.oceLabel")}
+                value={orgView ? sheetOpinion?.oce ?? null : oce}
+                bg="#fff4c2"
+              />
               {orgView ? (
                 /* « Réalisé » et « TCO » se lisent sur la grille de
                    l'encadrant, qui n'existe pas pour l'entreprise. À leur
@@ -1162,9 +1167,9 @@ export default function CohesionFormPage() {
                 />
               ) : (
                 <>
-                  {/* TCO à la place de l'OCE : le taux de réalisation de l'objectif (Réalisé ÷ objectif). */}
-                  <ValueBox label={t("cohesion.tcoLabel")} value={tco} suffix="%" hint={t("cohesion.tcoHint")} bg="#fff4c2" />
                   <ValueBox label={t("cohesion.achievedLabel")} value={achieved} bg="#dbeeff" />
+                  {/* Le pourcentage seul : taux de réalisation de l'objectif (Réalisé ÷ TCO). */}
+                  <ValueBox label={t("cohesion.rateLabel")} value={tco} suffix="%" />
                 </>
               )}
             </Stack>
@@ -1332,7 +1337,7 @@ export default function CohesionFormPage() {
                         <TableCell align="right">{t("cohesion.iceLabel")}</TableCell>
                         <TableCell align="right">{t("cohesion.oceLabel")}</TableCell>
                         <TableCell align="right">{t("cohesion.achievedLabel")}</TableCell>
-                        <TableCell align="right">{t("cohesion.tcoLabel")}</TableCell>
+                        <TableCell align="right">{t("cohesion.rateLabel")}</TableCell>
                       </TableRow>
                     </TableHead>
                     <TableBody>

@@ -443,7 +443,6 @@
     "oceLabel": "TCO",
     "achievedLabel": "Réalisé",
     "tcoLabel": "TCO",
-    "tcoHint": "Taux de réalisation de l'objectif",
     "save": "Enregistrer l'analyse",
     "saved": "Analyse de cohésion enregistrée.",
     "teamSize": "{{count}} membre",
@@ -506,7 +505,8 @@
     "pickTeamFirst": "Sélectionnez une direction pour afficher sa fiche de cohésion.",
     "organisationOption": "{{company}}",
     "opinionMean": "moyenne {{value}}",
-    "respondentsLabel": "Répondants"
+    "respondentsLabel": "Répondants",
+    "rateLabel": "Taux de réalisation de l'objectif"
   },
   "evaluations": {
     "title": "Évaluations ID-3A",

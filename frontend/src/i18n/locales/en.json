@@ -506,7 +506,7 @@
     "organisationOption": "{{company}}",
     "opinionMean": "mean {{value}}",
     "respondentsLabel": "Respondents",
-    "tcoHint": "Objective achievement rate"
+    "rateLabel": "Objective achievement rate"
   },
   "evaluations": {
     "title": "ID-3A Evaluations",
