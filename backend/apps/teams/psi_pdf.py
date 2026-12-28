@@ -217,25 +217,58 @@ class DirectionsRanking(Flowable):
             c.setFillColor(TEXT); c.drawString(x + 2.8 * mm, 1.6 * mm, "organisation")
 
 
+FILL = {"forte": ("#2F7D4F", "#FFFFFF"), "à consolider": ("#A8D5BA", "#163D27"), "vigilance": ("#F6C98B", "#5A3200"), "priorité": ("#C8423B", "#FFFFFF")}
+GLOBAL_LABEL = {STRONG: "SOLIDE", WATCH: "PERFECTIBLE", PRIORITY: "FRAGILE"}
+
+
+def _signed(d):
+    return "=" if abs(d) < 0.005 else f"{'+' if d > 0 else '−'}{fmt_num(abs(d), 2)}"
+
+
 def heatmap_table(rows, org_row, dim_names, styles):
-    """Carte de chaleur : directions × dimensions + PSI global, chaque case teintée selon sa lecture.
-    rows / org_row : (nom, [scores des 4 dimensions], global, « n/N »)."""
-    head = ["Direction"] + dim_names + ["PSI global", "Rép."]
-    data = [[Paragraph(h, styles["head_center"] if i else styles["head"]) for i, h in enumerate(head)]]
-    style = [("BACKGROUND", (0, 0), (-1, 0), NAVY), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-             ("LINEBELOW", (0, 1), (-1, -1), 0.4, RULE), ("LINEAFTER", (1, 1), (5, -1), 1.2, colors.white),
-             ("TOPPADDING", (0, 0), (-1, -1), 3.5), ("BOTTOMPADDING", (0, 0), (-1, -1), 3.5)]
+    """Carte de chaleur style cabinet, comme à l'écran : cases pleines graduées par lecture, écart à
+    l'organisation sous chaque score (seulement si la ligne Organisation est publiée), point le plus
+    faible de chaque direction encadré, colonne PSI global encadrée avec sa lecture, légende.
+    rows / org_row : (nom, [scores des 4 dimensions], global, répondants)."""
+    cell = ParagraphStyle("hm", parent=styles["cell_center"], fontName=F_BOLD, fontSize=10.5, leading=12)
+    small = '<font size="7">{}</font>'
+    head = [Paragraph("DIRECTION", styles["head"])] + [Paragraph(f'<font size="7">{h.upper()}</font>', styles["head_center"]) for h in dim_names] + ["", Paragraph("PSI GLOBAL", styles["head_center"])]
+    data = [head]
+    style = [("BACKGROUND", (0, 0), (-1, 0), NAVY), ("BACKGROUND", (5, 0), (5, -1), colors.white), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+             ("LINEBELOW", (0, 0), (-1, 0), 1.5, NAVY), ("LEFTPADDING", (1, 0), (4, 0), 1), ("RIGHTPADDING", (1, 0), (4, 0), 1), ("TOPPADDING", (0, 1), (-1, -1), 5), ("BOTTOMPADDING", (0, 1), (-1, -1), 5),
+             ("GRID", (1, 1), (4, -1), 2, colors.white), ("LEFTPADDING", (5, 0), (5, -1), 0), ("RIGHTPADDING", (5, 0), (5, -1), 0)]
+    org_dims, org_glob = (org_row[1], org_row[2]) if org_row else (None, None)
     all_rows = rows + ([org_row] if org_row else [])
     for r, (name, dims, glob, resp) in enumerate(all_rows, start=1):
-        cells = [Paragraph(f"<b>{name}</b>", styles["cell"])]
-        for j, v in enumerate(dims + [glob]):
-            col = global_color(v) if j == 4 else dim_reading(v)[1]
-            style.append(("BACKGROUND", (1 + j, r), (1 + j, r), colors.Color(col.red, col.green, col.blue, alpha=0.2 if j == 4 else 0.14)))
-            cells.append(Paragraph(f'<font color="#{col.hexval()[2:]}"><b>{fmt_num(v, 2)}</b></font>', styles["cell_center"]))
-        cells.append(Paragraph(resp, styles["cell_center"]))
+        is_org = org_row is not None and r == len(all_rows)
+        cells = [Paragraph(f'<b>{name}</b><br/><font size="7" color="#6B7280">{resp} répondants</font>', styles["cell"])]
+        low = min(dims)
+        for j, v in enumerate(dims):
+            label, _c = dim_reading(v)
+            bg, fg = FILL[label]
+            text = f'<font color="{fg}">{fmt_num(v, 2)}'
+            if org_dims is not None and not is_org:
+                text += "<br/>" + small.format(_signed(v - org_dims[j]))
+            cells.append(Paragraph(text + "</font>", cell))
+            style.append(("BACKGROUND", (1 + j, r), (1 + j, r), colors.HexColor(bg)))
+            if v == low and not is_org:
+                style.append(("BOX", (1 + j, r), (1 + j, r), 2, NAVY))
+        gc = global_color(glob)
+        gtext = f'<font color="#{gc.hexval()[2:]}">{fmt_num(glob, 2)}<br/><font size="6.5">{GLOBAL_LABEL[gc]}</font></font>'
+        if org_glob is not None and not is_org:
+            gtext += "<br/>" + small.format(f'<font color="#6B7280">{_signed(glob - org_glob)}</font>')
+        cells += ["", Paragraph(gtext, cell)]
+        style += [("BOX", (6, r), (6, r), 1.5, gc), ("BACKGROUND", (6, r), (6, r), colors.Color(gc.red, gc.green, gc.blue, alpha=0.08))]
         data.append(cells)
     if org_row:
-        style.append(("LINEABOVE", (0, len(all_rows)), (-1, len(all_rows)), 1, NAVY))
-    t = Table(data, colWidths=[44 * mm] + [23 * mm] * 4 + [20 * mm, 14 * mm], repeatRows=1)
+        style.append(("LINEABOVE", (0, len(all_rows)), (-1, len(all_rows)), 1.5, NAVY))
+    t = Table(data, colWidths=[44 * mm] + [24 * mm] * 4 + [3 * mm, 27 * mm], repeatRows=1)
     t.setStyle(TableStyle(style))
-    return t
+    legend = [[Paragraph(f'<font color="{FILL[k][1]}"><b>{k.capitalize()}</b></font>', styles["cell_center"]) for k in ("priorité", "vigilance", "à consolider", "forte")]
+              + [Paragraph('<font size="7" color="#6B7280">moins de 3,1 · 3,1 à 3,5 · 3,6 à 3,9 · 4 et plus — cadre foncé : point le plus faible de la direction</font>', styles["cell"])]]
+    lg = Table(legend, colWidths=[25 * mm] * 4 + [CONTENT_W - 100 * mm])
+    lg.setStyle(TableStyle([("BACKGROUND", (i, 0), (i, 0), colors.HexColor(FILL[k][0])) for i, k in enumerate(("priorité", "vigilance", "à consolider", "forte"))]
+                           + [("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("TOPPADDING", (0, 0), (-1, -1), 2), ("BOTTOMPADDING", (0, 0), (-1, -1), 2)]))
+    outer = Table([[t], [lg]], colWidths=[CONTENT_W])
+    outer.setStyle(TableStyle([("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0), ("TOPPADDING", (0, 1), (0, 1), 8)]))
+    return outer
