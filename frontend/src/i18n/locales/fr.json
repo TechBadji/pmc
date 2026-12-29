@@ -216,7 +216,10 @@
       "yearsInRole": "Experience in current role",
       "yearsInCompany": "Years of experience in company",
       "totalExperience": "Total years of experience",
-      "teamHeadcount": "Nbre de Managers dans l'équipe"
+      "teamHeadcount": "Nbre de Managers dans l'équipe",
+      "directionTitle": "Tableau de bord de la direction {{name}}",
+      "backToCompany": "Tableau de bord de l'entreprise",
+      "noDirection": "Ce dirigeant n'encadre aucune direction : le tableau de bord reste celui de l'entreprise."
     },
     "manager": {
       "member": "Collaborateur",

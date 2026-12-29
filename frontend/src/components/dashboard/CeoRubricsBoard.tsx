@@ -316,9 +316,22 @@ function Ratios({ items }: { items: { key: string; label: string; hint: string; 
   );
 }
 
-export default function CeoRubricsBoard({ members, evaluations }: { departments?: Department[]; members: UserRecord[]; evaluations: Evaluation[] }) {
+/** Périmètre d'une direction : son directeur, ses départements (direction et services) et son nom. */
+export interface DirectionScope { managerId: number; rootId: number; deptIds: number[]; name: string }
+
+export default function CeoRubricsBoard({ members: allMembers, evaluations: allEvaluations, direction }: { departments?: Department[]; members: UserRecord[]; evaluations: Evaluation[]; direction?: DirectionScope | null }) {
   const { t } = useTranslation();
   const user = useAppSelector((s) => s.auth.user);
+  // Tableau de bord d'une direction : toutes les tuiles se recalculent sur ses seules personnes.
+  const members = useMemo(
+    () => (direction ? allMembers.filter((m) => m.id === direction.managerId || (m.department != null && direction.deptIds.includes(m.department))) : allMembers),
+    [allMembers, direction]
+  );
+  const evaluations = useMemo(() => {
+    if (!direction) return allEvaluations;
+    const ids = new Set(members.map((m) => m.id));
+    return allEvaluations.filter((e) => ids.has(e.user));
+  }, [allEvaluations, members, direction]);
   const layoutKey = `ceoRubricsBoard:${user?.id ?? "anon"}`;
   const [layout, setLayout] = useState<Layout>(() => loadLayout(layoutKey));
   const [dragging, setDragging] = useState<TileId | null>(null);
@@ -459,12 +472,13 @@ export default function CeoRubricsBoard({ members, evaluations }: { departments?
   const efficacy = 1 + (Math.min(Math.max(pme, 0), 125) / 125) * 4;
   const efficiency = average(now.map((e) => (Number(e.hsi) + Number(e.ssi)) / 2));
   // Sigle de l'entreprise pour le point de la matrice : initiales des mots significatifs.
-  const words = (user?.company_name ?? "").split(/[\s—–-]+/).filter((w) => w.length > 2 || /^[A-Z0-9]+$/.test(w));
+  const words = ((direction ? direction.name : user?.company_name) ?? "").split(/[\s—–-]+/).filter((w) => w.length > 2 || /^[A-Z0-9]+$/.test(w));
   const shortName = (words.length > 1 ? words.map((w) => w[0]).join("") : words[0] ?? "—").toUpperCase().slice(0, 6);
 
   // --- Cohésion ---
-  const cohScore = cohesion?.organisation?.published && cohesion.organisation.score != null ? cohesion.organisation.score : cohesion?.company_score ?? null;
-  const cohRows = (cohesion?.directions ?? []).filter((d) => d.published && d.score != null).sort((a, b) => (b.score ?? 0) - (a.score ?? 0)).slice(0, 5);
+  const dirCoh = direction ? (cohesion?.directions ?? []).find((d) => d.team === direction.rootId) : undefined;
+  const cohScore = direction ? (dirCoh?.published && dirCoh.score != null ? dirCoh.score : null) : cohesion?.organisation?.published && cohesion.organisation.score != null ? cohesion.organisation.score : cohesion?.company_score ?? null;
+  const cohRows = (cohesion?.directions ?? []).filter((d) => !direction || (d.team !== direction.rootId && direction.deptIds.includes(d.team))).filter((d) => d.published && d.score != null).sort((a, b) => (b.score ?? 0) - (a.score ?? 0)).slice(0, 5);
   const scoreColor = (s: number) => (s >= 4 ? GOOD : s >= 3 ? WARN : BAD);
 
   // --- Comité de direction : les deux avis de chaque binôme, la toile colore chaque moitié du lien ---
@@ -479,7 +493,13 @@ export default function CeoRubricsBoard({ members, evaluations }: { departments?
   // --- PSI ---
   // Même lecture que la page PSI : les avis sur les équipes réunis, sinon les
   // avis donnés sur l'organisation elle-même quand seuls ceux-là existent.
-  const psiSource = (r: PsiResults | null) => (r?.organisation?.respondents && !r.company?.respondents ? r.organisation : r?.company);
+  const psiSource = (r: PsiResults | null) => {
+    if (direction) {
+      const team = r?.teams?.find((x) => x.team === direction.rootId);
+      return team?.consolidated ?? team;
+    }
+    return r?.organisation?.respondents && !r.company?.respondents ? r.organisation : r?.company;
+  };
   const psiCo = psiSource(psi);
   const psiPrevCo = psiSource(psiBefore);
   const psiScore = psiCo?.published && psiCo.global != null ? psiCo.global : null;
@@ -488,7 +508,7 @@ export default function CeoRubricsBoard({ members, evaluations }: { departments?
   const psiPos = psiScore === null ? 0 : ((psiScore - 1) / 4) * 100;
 
   // --- eNPS ---
-  const en = enps?.company;
+  const en = direction ? enps?.teams?.find((x) => x.team === direction.rootId) : enps?.company;
   const enScore = en?.published && en.enps != null ? en.enps : null;
   const dist = en?.distribution ?? [];
   const distMax = Math.max(1, ...dist);
@@ -498,7 +518,8 @@ export default function CeoRubricsBoard({ members, evaluations }: { departments?
   const directorIds = new Set(
     leadershipLine(members.filter((m) => m.is_active), members.find((m) => m.role === "COMPANY_ADMIN")?.id).directors.map((m) => m.id)
   );
-  const nowDirectors = now.filter((e) => directorIds.has(e.user));
+  // Pour une direction : tout son effectif évalué.
+  const nowDirectors = direction ? now : now.filter((e) => directorIds.has(e.user));
   const talents = nowDirectors.map((e) => {
     const perf = Number(e.altitude_percentage);
     const prev = beforeByUser.get(e.user);
@@ -572,7 +593,7 @@ export default function CeoRubricsBoard({ members, evaluations }: { departments?
     >
       {/* Équipe */}
       <Tile id="team" title={t("rubricsBoard.team.title")} to="/teams" span={{ md: 6, lg: 3 }}>
-        <Row label={t("rubricsBoard.team.name")} value={user?.company_name ?? "—"} />
+        <Row label={t("rubricsBoard.team.name")} value={(direction ? direction.name : user?.company_name) ?? "—"} />
         <Row
           label={t("rubricsBoard.team.headcount")}
           value={
@@ -691,7 +712,7 @@ export default function CeoRubricsBoard({ members, evaluations }: { departments?
       </Tile>
 
       {/* Dynamique relationnelle */}
-      <Tile id="relationship" title={t("rubricsBoard.relationship.title")} to="/cohesion?view=relationship" span={{ md: 6, lg: 3 }} show={shows("/cohesion", "cohesion.relationship")}>
+      <Tile id="relationship" title={t("rubricsBoard.relationship.title")} to="/cohesion?view=relationship" span={{ md: 6, lg: 3 }} show={!direction && shows("/cohesion", "cohesion.relationship")}>
         {links.length === 0 ? (
           <Empty text={t("rubricsBoard.relationship.empty")} />
         ) : (

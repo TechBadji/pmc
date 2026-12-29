@@ -107,7 +107,12 @@ export default function LeadershipOverview({
   hidePerformance,
   allPeople,
   departments = [],
+  onSelect,
+  selectedId,
 }: {
+  /** Clic sur un directeur : le tableau de bord passe sur sa direction. */
+  onSelect?: (id: number) => void;
+  selectedId?: number | null;
   /** Tout l'effectif : quand il est fourni, un clic sur une personne déroule sa ligne hiérarchique. */
   allPeople?: UserRecord[];
   departments?: Department[];
@@ -222,15 +227,25 @@ export default function LeadershipOverview({
               {index && (index.get(d.id) ?? []).length > 0 ? (
                 // Un clic déroule toute la ligne hiérarchique de la personne ; un second clic la replie.
                 <ButtonBase
-                  onClick={() => setOpenId((cur) => (cur === d.id ? null : d.id))}
+                  onClick={() => {
+                    setOpenId((cur) => (cur === d.id ? null : d.id));
+                    onSelect?.(d.id);
+                  }}
                   aria-expanded={openId === d.id}
                   sx={{
                     width: "100%",
                     borderRadius: 1.5,
                     p: 0.25,
-                    outline: openId === d.id ? `2px solid ${EXECUTIVE_BADGE_COLOR}` : "2px solid transparent",
+                    outline: openId === d.id || selectedId === d.id ? `2px solid ${EXECUTIVE_BADGE_COLOR}` : "2px solid transparent",
                     "&:hover": { bgcolor: "action.hover" },
                   }}
+                >
+                  <PersonNode name={d.full_name || d.email} position={d.position} avatar={d.avatar} evaluation={lastEvaluationByUser.get(d.id)} hidePerformance={hidePerformance} />
+                </ButtonBase>
+              ) : onSelect ? (
+                <ButtonBase
+                  onClick={() => onSelect(d.id)}
+                  sx={{ width: "100%", borderRadius: 1.5, p: 0.25, outline: selectedId === d.id ? `2px solid ${EXECUTIVE_BADGE_COLOR}` : "2px solid transparent", "&:hover": { bgcolor: "action.hover" } }}
                 >
                   <PersonNode name={d.full_name || d.email} position={d.position} avatar={d.avatar} evaluation={lastEvaluationByUser.get(d.id)} hidePerformance={hidePerformance} />
                 </ButtonBase>
