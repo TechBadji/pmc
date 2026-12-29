@@ -1,4 +1,5 @@
 import AddOutlinedIcon from "@mui/icons-material/AddOutlined";
+import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
 import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
 import NavigateNextOutlinedIcon from "@mui/icons-material/NavigateNextOutlined";
 import TrendingDownOutlinedIcon from "@mui/icons-material/TrendingDownOutlined";
@@ -14,6 +15,7 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  IconButton,
   MenuItem,
   Paper,
   Stack,
@@ -93,6 +95,26 @@ export default function EvaluationsPage() {
   const { user } = useAppSelector((s) => s.auth);
   // Direction d'un pair consultée : lecture seule, sans saisie ni vues personnelles.
   const { readOnly: peerReadOnly } = usePeerDirection();
+  // Supprimer une évaluation saisie par erreur : CEO et managers (le serveur applique la même règle).
+  const canDelete = (user?.role === "COMPANY_ADMIN" || user?.role === "MANAGER") && !peerReadOnly;
+  const [toDelete, setToDelete] = useState<{ evaluation: Evaluation; name: string } | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+  async function confirmDelete() {
+    if (!toDelete) return;
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      await apiClient.delete(`/evaluations/${toDelete.evaluation.id}/`);
+      setEvaluations((list) => list.filter((e) => e.id !== toDelete.evaluation.id));
+      setToDelete(null);
+    } catch (err: any) {
+      const detail = err?.response?.data?.detail ?? (typeof err?.response?.data === "string" ? err.response.data : "");
+      setDeleteError(err?.response?.status === 403 ? t("evaluations.deleteForbidden") : detail || t("evaluations.deleteFailed"));
+    } finally {
+      setDeleting(false);
+    }
+  }
   const scope = useDisplayScope();
   // Un manager évalue les membres de son équipe ; l'Admin Entreprise évalue
   // ses directeurs (rôle MANAGER) — même page, même parcours, scope différent.
@@ -324,6 +346,20 @@ export default function EvaluationsPage() {
 
   return (
     <Stack spacing={3}>
+      <Dialog open={!!toDelete} onClose={() => !deleting && setToDelete(null)} maxWidth="xs" fullWidth>
+        <DialogTitle>{t("evaluations.deleteTitle")}</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" sx={{ mb: 1.5 }}>
+            {toDelete && t("evaluations.deleteConfirm", { name: toDelete.name, campaign: toDelete.evaluation.campaign_name })}
+          </Typography>
+          <Alert severity="warning">{t("evaluations.deleteWarning")}</Alert>
+          {deleteError && <Alert severity="error" sx={{ mt: 1.5 }}>{deleteError}</Alert>}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setToDelete(null)} disabled={deleting}>{t("common.cancel")}</Button>
+          <Button color="error" variant="contained" onClick={confirmDelete} disabled={deleting}>{t("evaluations.deleteAction")}</Button>
+        </DialogActions>
+      </Dialog>
       <Stack direction="row" justifyContent="space-between" alignItems="flex-start" flexWrap="wrap" gap={2} className="pmc-no-print">
         <PageHeader
           title={t(
@@ -493,6 +529,7 @@ export default function EvaluationsPage() {
                 <TableCell align="center">SSI</TableCell>
                 <TableCell align="right">{t("dashboard.manager.altitude")}</TableCell>
                 <TableCell>{t("dashboard.companyAdmin.performance")}</TableCell>
+                {canDelete && <TableCell align="center" sx={{ width: 56 }} />}
               </TableRow>
             </TableHead>
             <TableBody>
@@ -542,6 +579,18 @@ export default function EvaluationsPage() {
                         <Chip size="small" variant="outlined" label={t("evaluations.notEvaluated")} />
                       )}
                     </TableCell>
+                    {canDelete && (
+                      <TableCell align="center" onClick={(e) => e.stopPropagation()}>
+                        {evalRow && (
+                          <Tooltip title={t("evaluations.delete")}>
+                            <IconButton size="small" color="error" aria-label={t("evaluations.delete")}
+                              onClick={() => { setDeleteError(""); setToDelete({ evaluation: evalRow, name: m.full_name || m.email }); }}>
+                              <DeleteOutlineRoundedIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                        )}
+                      </TableCell>
+                    )}
                   </TableRow>
                 );
               })}

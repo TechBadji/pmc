@@ -527,7 +527,14 @@
     "notEvaluated": "Not evaluated",
     "rowsPerPage": "Rows per page",
     "sincePrevious": "vs previous",
-    "stable": "Stable"
+    "stable": "Stable",
+    "delete": "Delete evaluation",
+    "deleteTitle": "Delete this evaluation?",
+    "deleteConfirm": "Evaluation of {{name}} for the \"{{campaign}}\" campaign.",
+    "deleteWarning": "Permanent: skill scores, objectives and strengths & weaknesses of this evaluation are deleted too. It disappears from the ID-3A Matrix, ID-TPD, 9 Box, Performance ID and reports.",
+    "deleteAction": "Delete permanently",
+    "deleteForbidden": "You are not allowed to delete this evaluation: only the CEO and the person's manager can.",
+    "deleteFailed": "Deletion failed. Check your connection and try again."
   },
   "evaluationCampaigns": {
     "title": "Evaluation campaigns",
