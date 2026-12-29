@@ -109,7 +109,10 @@ export default function LeadershipOverview({
   departments = [],
   onSelect,
   selectedId,
+  hideStats,
 }: {
+  /** Masque le tableau de statistiques sous l'organigramme (tableau de bord d'une direction). */
+  hideStats?: boolean;
   /** Clic sur un directeur : le tableau de bord passe sur sa direction. */
   onSelect?: (id: number) => void;
   selectedId?: number | null;
@@ -276,7 +279,7 @@ export default function LeadershipOverview({
             chaque valeur reste alignée sous la photo du bon directeur. */}
         <Box
           sx={{
-            display: "grid",
+            display: hideStats ? "none" : "grid",
             gridTemplateColumns,
             width: `${gridMinWidth}px`,
             flexShrink: 0,

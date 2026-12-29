@@ -79,6 +79,7 @@ export default function CompanyAdminDashboard() {
           allPeople={members}
           departments={departments}
           selectedId={directorId}
+          hideStats={directorId !== null}
           onSelect={(id) => setDirectorId((cur) => (cur === id ? null : id))}
         />
       )}
