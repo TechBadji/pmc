@@ -133,9 +133,9 @@ function Branch({ people, index, evals, path }: { people: UserRecord[]; index: M
   );
 }
 
-function Item({ person, index, evals, path, size }: { person: UserRecord; index: Map<number, UserRecord[]>; evals: Map<number, Evaluation>; path: Set<number>; size?: number }) {
+function Item({ person, index, evals, path, size, startOpen = true }: { person: UserRecord; index: Map<number, UserRecord[]>; evals: Map<number, Evaluation>; path: Set<number>; size?: number; startOpen?: boolean }) {
   const children = (index.get(person.id) ?? []).filter((c) => !path.has(c.id));
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(startOpen);
   const below = useMemo(() => countBelow(person.id, index), [person.id, index]);
   const next = useMemo(() => new Set([...path, person.id]), [path, person.id]);
   return (
@@ -166,8 +166,10 @@ function layout(count: number, available: number) {
   return { cols, width: Math.min(available, Math.max(420, cols * CARD_W + (cols - 1) * GAP + 2 * PAD_X + 2)) };
 }
 
-export default function ReportsCascade({ head, index, evaluations, anchorX, width, hidePerformance = false }: {
+export default function ReportsCascade({ head, index, evaluations, anchorX, width, hidePerformance = false, collapsed = false }: {
   hidePerformance?: boolean;
+  /** Cartes des responsables directs fermées au départ (un clic déroule leur équipe). */
+  collapsed?: boolean;
   head: UserRecord; index: Map<number, UserRecord[]>; evaluations: Map<number, Evaluation>; anchorX: number;
   /** Largeur de l'organigramme, pour centrer le calque sans en sortir quand il y tient. */
   width: number;
@@ -222,7 +224,7 @@ export default function ReportsCascade({ head, index, evaluations, anchorX, widt
           <Box sx={{ display: "grid", gridTemplateColumns: `repeat(${cols}, ${CARD_W}px)`, gap: `${GAP}px`, alignItems: "start" }}>
             {[...leads, ...solo].map((p) => (
               <Box key={p.id} sx={{ bgcolor: "background.paper", borderRadius: 2, border: "1px solid", borderColor: "divider", borderTop: `3px solid ${gold}`, p: 1 }}>
-                <Item person={p} index={index} evals={evaluations} path={root} size={40} />
+                <Item person={p} index={index} evals={evaluations} path={root} size={40} startOpen={!collapsed} />
               </Box>
             ))}
           </Box>
