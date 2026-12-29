@@ -96,6 +96,11 @@ def resolve(request, params):
         if not _can_read_person(request, subject):
             raise PermissionDenied("Vous ne pouvez générer que les rapports des personnes que vous encadrez.")
         target, target_name = (subject if scopes == {PERSON} else T.People(user.company, person=subject)), name_of(subject)
+    elif group == "committee" and kind == "relational":
+        # Onglet « Comité » : regards croisés du comité de direction, lus par le seul CEO.
+        if not is_admin:
+            raise PermissionDenied("Le rapport du comité de direction est réservé au CEO.")
+        target, target_name = C.COMMITTEE, f"Comité {user.company.name}"
     elif group:
         if GROUP not in scopes or group not in T.GROUPS or (kind == "relational" and group != "directors"):
             raise ValidationError({"group": "Ce périmètre n'est pas proposé pour ce rapport."})
@@ -181,6 +186,8 @@ def _page_filters(params, kind, user, campaign, target):
             raise ValidationError({"plane": "Le choix du graphe (« tpd » ou « visio ») ne s'applique qu'au rapport ID-TPD."})
         filters["plane"] = plane
     board_id = params.get("board")
+    if target is C.COMMITTEE:
+        board_id = None  # le comité ne repose pas sur une planche d'équipe : celle de la page est ignorée
     if board_id not in (None, ""):
         if kind not in BOARD_KINDS:
             raise ValidationError({"board": "Une planche d'équipe ne s'applique qu'aux rapports Dynamique relationnelle, Forces & faiblesses et Team Performance ID."})

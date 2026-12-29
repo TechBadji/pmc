@@ -892,7 +892,7 @@ export default function CohesionFormPage() {
                   : campaignId
           }
           defaultDate={boardView ? boardDate : undefined}
-          defaultGroup={directorsView ? "directors" : undefined}
+          defaultGroup={view === "relationship" && relScope === "committee" ? "committee" : directorsView ? "directors" : undefined}
           extraParams={(kind) =>
             boardView && board.currentId !== "" && (kind === "relational" || kind === "strengths" || kind === "team_id")
               ? { board: board.currentId }

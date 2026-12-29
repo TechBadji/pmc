@@ -147,6 +147,24 @@ class ReportPdfTests(TestCase):
         self.assertTrue(service.pk)
 
 
+    def test_committee_relational_report(self):
+        from apps.teams.models import LeadershipRelationship
+
+        # Sans regard posé : refus motivé.
+        empty = self.get(self.ceo, kind="relational", group="committee")
+        self.assertEqual(empty.status_code, 400)
+        self.assertIn("Comité", empty.content.decode())
+        LeadershipRelationship.objects.create(company=self.company, rater=self.ceo, to_user=self.manager, quality="EXCELLENT")
+        LeadershipRelationship.objects.create(company=self.company, rater=self.manager, to_user=self.ceo, quality="DIFFICULT")
+        self.assertPdf(self.get(self.ceo, kind="relational", group="committee"))
+        # La planche de la page est ignorée pour le comité.
+        board = TeamBoard.objects.create(team=self.dept, date=date(2026, 3, 1))
+        self.assertPdf(self.get(self.ceo, kind="relational", group="committee", board=board.id))
+        # Réservé au CEO, et à la seule Dynamique relationnelle.
+        self.assertEqual(self.get(self.manager, kind="relational", group="committee").status_code, 403)
+        self.assertEqual(self.get(self.ceo, kind="strengths", group="committee").status_code, 400)
+
+
 class ReportJobTests(ReportPdfTests):
     """Production en arrière-plan : lancer, suivre, télécharger — pour son seul demandeur."""
 

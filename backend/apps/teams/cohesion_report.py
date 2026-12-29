@@ -772,7 +772,14 @@ def directors_board(company):
     return team, ([ceo] if ceo else []) + ranked
 
 
+COMMITTEE = object()  # périmètre « Comité » : regards croisés du comité de direction
+
+
 def build_relational_report(company, campaign, team, prepared_for):
+    if team is COMMITTEE:
+        from .committee_report import build_committee_report
+
+        return build_committee_report(company, campaign, prepared_for)
     directors_view = getattr(team, "group", None) == "directors"
     if directors_view:
         team, directors = directors_board(company)

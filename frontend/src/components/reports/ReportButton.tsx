@@ -28,7 +28,7 @@ const RATING_ORDER: PerformanceRating[] = ["OUTSTANDING", "GOOD", "AVERAGE", "LO
 export type ReportKind = "cohesion" | "relational" | "psi" | "enps" | "strengths" | "team_id" | "id3a" | "ninebox" | "tpd" | "person_id";
 
 type Scope = "org" | "group" | "team" | "person";
-export type Group = "leadership" | "directors" | "service_heads";
+export type Group = "leadership" | "directors" | "service_heads" | "committee";
 /** Périmètres acceptés par chaque rapport — mêmes règles que le serveur
  * (`report_views.KINDS`). Les rapports fondés sur des avis anonymes ne
  * descendent pas à la personne. */
@@ -44,7 +44,7 @@ const SCOPES: Record<ReportKind, Scope[]> = {
   tpd: ["org", "group", "team", "person"],
   person_id: ["person"],
 };
-const GROUPS: Group[] = ["leadership", "directors", "service_heads"];
+const GROUPS: Group[] = ["leadership", "directors", "service_heads", "committee"];
 interface ReportJob {
   id: number;
   status: "PENDING" | "READY" | "FAILED";
@@ -177,7 +177,9 @@ export default function ReportButton({
     const scopes = SCOPES[next];
     const current: Scope | null =
       perimeter === ORGANISATION ? "org" : perimeter === PERSON ? "person" : typeof perimeter === "number" ? "team" : perimeter ? "group" : null;
-    if (!current || !scopes.includes(current)) setPerimeter(initialPerimeter(next, typeof perimeter === "number" ? perimeter : "", departments));
+    // Le comité n'existe que pour la Dynamique relationnelle.
+    const committeeLost = perimeter === "g:committee" && next !== "relational";
+    if (!current || !scopes.includes(current) || committeeLost) setPerimeter(initialPerimeter(next, typeof perimeter === "number" ? perimeter : "", departments));
   }
 
   /** Directions puis leurs services, en retrait. */
@@ -363,10 +365,11 @@ export default function ReportButton({
                 )}
                 {isCompanyAdmin &&
                   SCOPES[kind].includes("group") &&
-                  // Dynamique relationnelle : seule la planche « Tous les directeurs » existe à l'écran.
-                  GROUPS.filter((g) => (g !== "service_heads" || hasServices) && (kind !== "relational" || g === "directors")).map((g) => (
+                  // Dynamique relationnelle : la planche « Tous les directeurs » et le comité, comme à l'écran.
+                  GROUPS.filter((g) => (g !== "service_heads" || hasServices) && (kind === "relational" ? g === "directors" || g === "committee" : g !== "committee")).map((g) => (
                     <MenuItem key={g} value={`g:${g}`}>
-                      {t(`reports.group.${g}`)}
+                      {/* Comité : regards croisés du comité de direction (onglet « Comité » de la page). */}
+                      {g === "committee" ? t("committee.scopeCommittee", { company: user?.company_name ?? "" }) : t(`reports.group.${g}`)}
                     </MenuItem>
                   ))}
                 {SCOPES[kind].includes("team") &&
