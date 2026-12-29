@@ -577,10 +577,14 @@ class PerformanceObjectiveSerializer(DecimalCommaMixin, serializers.ModelSeriali
         if team is not None:
             if campaign is None:
                 raise serializers.ValidationError({"campaign": "La fiche d'équipe se rapporte à une campagne : choisissez la campagne concernée."})
-            require_same_company(actor, team=team)
+            require_same_company(actor, team=team, campaign=campaign)
+            if team.company_id != campaign.company_id:
+                raise serializers.ValidationError({"campaign": "Cette campagne n'appartient pas à l'entreprise de l'équipe."})
             require_manages_team(actor, team)
         else:
-            require_same_company(actor, target_user=evaluation.user)
+            require_same_company(actor, target_user=evaluation.user, campaign=campaign)
+            if campaign is not None and campaign.pk != evaluation.campaign_id:
+                raise serializers.ValidationError({"campaign": "Une ligne d'objectif suit la campagne de son évaluation."})
         return attrs
 
     def create(self, validated_data):
