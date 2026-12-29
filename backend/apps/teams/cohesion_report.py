@@ -193,8 +193,8 @@ def _campaigns_until(company, campaign):
 class Perimeter:
     """Ce sur quoi porte le rapport : une direction, ou l'organisation entière."""
 
-    def __init__(self, company, team=None):
-        self.company, self.team = company, team
+    def __init__(self, company, team=None, display_name=None):
+        self.company, self.team, self.display_name = company, team, display_name
 
     @property
     def is_org(self):
@@ -202,10 +202,12 @@ class Perimeter:
 
     @property
     def name(self):
-        return self.company.name if self.is_org else self.team.name
+        return self.display_name or (self.company.name if self.is_org else self.team.name)
 
     @property
     def label(self):
+        if self.display_name:
+            return f"le périmètre « {self.display_name} »"
         return f"l'organisation {self.company.name}" if self.is_org else f"la direction « {self.team.name} »"
 
     def responses(self, campaign):
@@ -756,9 +758,33 @@ def _boards(company, team, campaign):
     return boards
 
 
+def directors_board(company):
+    """La planche « Tous les directeurs » de l'écran : celle de l'équipe du dirigeant, avec lui et sa
+    ligne de directeurs — celle fixée par l'entreprise (`leadership_rank`), sinon les managers qui lui
+    sont rattachés ou qui dirigent une direction."""
+    ceo = User.objects.filter(company=company, role=User.Role.COMPANY_ADMIN, is_active=True).order_by("pk").first()
+    team = Department.objects.filter(company=company, manager=ceo).order_by("parent_id", "pk").first() if ceo else None
+    managers = User.objects.filter(company=company, role=User.Role.MANAGER, is_active=True)
+    ranked = list(managers.filter(leadership_rank__isnull=False).order_by("leadership_rank"))
+    if not ranked:
+        heads = Department.objects.filter(company=company, parent__isnull=True).values("manager_id")
+        ranked = list(managers.filter(Q(manager=ceo) | Q(pk__in=heads)).distinct().order_by("last_name"))
+    return team, ([ceo] if ceo else []) + ranked
+
+
 def build_relational_report(company, campaign, team, prepared_for):
-    perimeter = Perimeter(company, team)
-    if team:
+    directors_view = getattr(team, "group", None) == "directors"
+    if directors_view:
+        team, directors = directors_board(company)
+        if team is None:
+            raise ReportError("Aucune équipe de direction n'est configurée pour le dirigeant : la planche « Tous les directeurs » n'existe pas encore. Configurez-la depuis la fiche de cohésion, puis réessayez.")
+        perimeter = Perimeter(company, team, display_name="Tous les directeurs")
+    else:
+        perimeter = Perimeter(company, team)
+    if directors_view:
+        teams = [team]
+        members = list(directors)
+    elif team:
         teams = [team]
         members = list(User.objects.filter(Q(department=team) | Q(pk=team.manager_id)).distinct())
     else:
@@ -806,8 +832,9 @@ def build_relational_report(company, campaign, team, prepared_for):
     tensions = sorted([m for m in members if received[m.id]["TOXIC"] or received[m.id]["DIFFICULT"] >= 2],
                       key=lambda m: -(2 * received[m.id]["TOXIC"] + received[m.id]["DIFFICULT"]))[:6]
     isolated = [m for m in members if m.id not in involved]
-    possible = sum(max(0, len([m for m in members if m.department_id == t.id or m.id == t.manager_id]) - 1)
-                   * len([m for m in members if m.department_id == t.id or m.id == t.manager_id]) for t in teams)
+    possible = (len(members) * (len(members) - 1)) if directors_view else sum(
+        max(0, len([m for m in members if m.department_id == t.id or m.id == t.manager_id]) - 1)
+        * len([m for m in members if m.department_id == t.id or m.id == t.manager_id]) for t in teams)
     coverage = total / possible if possible else None
 
     source = f"ID-PMC, Dynamique relationnelle, {company.name}, {campaign.name} — {total} relations qualifiées, édition du {fr_date(today)}"

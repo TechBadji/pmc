@@ -34,7 +34,7 @@ export type Group = "leadership" | "directors" | "service_heads";
  * descendent pas à la personne. */
 const SCOPES: Record<ReportKind, Scope[]> = {
   cohesion: ["org", "team"],
-  relational: ["org", "team"],
+  relational: ["org", "group", "team"],
   psi: ["org", "team"],
   enps: ["org", "team"],
   strengths: ["org", "group", "team"],
@@ -360,7 +360,8 @@ export default function ReportButton({
                 )}
                 {isCompanyAdmin &&
                   SCOPES[kind].includes("group") &&
-                  GROUPS.filter((g) => g !== "service_heads" || hasServices).map((g) => (
+                  // Dynamique relationnelle : seule la planche « Tous les directeurs » existe à l'écran.
+                  GROUPS.filter((g) => (g !== "service_heads" || hasServices) && (kind !== "relational" || g === "directors")).map((g) => (
                     <MenuItem key={g} value={`g:${g}`}>
                       {t(`reports.group.${g}`)}
                     </MenuItem>

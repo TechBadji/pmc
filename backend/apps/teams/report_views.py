@@ -45,7 +45,7 @@ ORG, GROUP, TEAM, PERSON = "org", "group", "team", "person"
 # la personne ; les rapports de talents acceptent tous les périmètres de l'écran.
 KINDS = {
     "cohesion": ("Cohésion d'équipe", C.build_cohesion_report, COHESION, {ORG, TEAM}, "Cohesion-equipe"),
-    "relational": ("Dynamique relationnelle", C.build_relational_report, COHESION, {ORG, TEAM}, "Dynamique-relationnelle"),
+    "relational": ("Dynamique relationnelle", C.build_relational_report, COHESION, {ORG, GROUP, TEAM}, "Dynamique-relationnelle"),
     "psi": ("Psychological Safety", R.build_psi_report, COHESION, {ORG, TEAM}, "Psychological-Safety"),
     "enps": ("eNPS", E.build_enps_report, COHESION, {ORG, TEAM}, "eNPS"),
     "strengths": ("Forces & faiblesses", R.build_strengths_report, COHESION, {ORG, GROUP, TEAM}, "Forces-faiblesses"),
@@ -97,7 +97,7 @@ def resolve(request, params):
             raise PermissionDenied("Vous ne pouvez générer que les rapports des personnes que vous encadrez.")
         target, target_name = (subject if scopes == {PERSON} else T.People(user.company, person=subject)), name_of(subject)
     elif group:
-        if GROUP not in scopes or group not in T.GROUPS:
+        if GROUP not in scopes or group not in T.GROUPS or (kind == "relational" and group != "directors"):
             raise ValidationError({"group": "Ce périmètre n'est pas proposé pour ce rapport."})
         if not is_admin:
             raise ValidationError({"group": "Les périmètres « équipe dirigeante », « directeurs » et « responsables de services » sont réservés au dirigeant."})
@@ -185,7 +185,12 @@ def _page_filters(params, kind, user, campaign, target):
         if kind not in BOARD_KINDS:
             raise ValidationError({"board": "Une planche d'équipe ne s'applique qu'aux rapports Dynamique relationnelle, Forces & faiblesses et Team Performance ID."})
         board = TeamBoard.objects.filter(pk=board_id, team__company_id=user.company_id).first() if str(board_id).isdigit() else None
-        if board is None or not isinstance(target, Department) or board.team_id != target.id:
+        if kind == "relational" and getattr(target, "group", None) == "directors":
+            dg_team = C.directors_board(user.company)[0]
+            board_team_id = dg_team.id if dg_team else None
+        else:
+            board_team_id = target.id if isinstance(target, Department) else None
+        if board is None or board_team_id is None or board.team_id != board_team_id:
             raise ValidationError({"board": "Cette planche n'appartient pas à l'équipe choisie."})
         filters["board"] = board
     return filters if len(filters) > 1 else None
