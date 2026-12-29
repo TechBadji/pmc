@@ -122,3 +122,10 @@ class DeleteEvaluationPermissionTests(TestCase):
         camp.save()
         self.assertEqual(self.delete(self.manager, self.member).status_code, 403)
         self.assertEqual(self.delete(self.ceo, self.member).status_code, 204)
+
+    def test_patch_cannot_move_an_evaluation_to_bypass_delete_rules(self):
+        self.client.force_authenticate(self.manager)
+        r = self.client.patch(f"/api/evaluations/{self.ev[self.member].pk}/", {"user": self.manager.pk}, format="json", HTTP_HOST="localhost")
+        self.assertEqual(r.status_code, 400)
+        self.ev[self.member].refresh_from_db()
+        self.assertEqual(self.ev[self.member].user_id, self.member.pk)

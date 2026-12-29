@@ -177,6 +177,13 @@ class EvaluationWriteSerializer(DecimalCommaMixin, serializers.ModelSerializer):
 
     def validate(self, attrs):
         actor = self.context["request"].user
+        # Une évaluation reste attachée à sa personne et à sa campagne : les changer
+        # après coup contournerait les règles de modification et de suppression.
+        if self.instance is not None:
+            if "user" in attrs and attrs["user"].pk != self.instance.user_id:
+                raise serializers.ValidationError({"user": "Une évaluation ne change pas de collaborateur : supprimez-la et créez-en une pour la bonne personne."})
+            if "campaign" in attrs and attrs["campaign"].pk != self.instance.campaign_id:
+                raise serializers.ValidationError({"campaign": "Une évaluation ne change pas de campagne : supprimez-la et créez-en une sur la bonne campagne."})
         target_user = attrs.get("user", getattr(self.instance, "user", None))
         campaign = attrs.get("campaign", getattr(self.instance, "campaign", None))
         require_same_company(actor, user=target_user, campaign=campaign)
