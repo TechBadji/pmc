@@ -143,6 +143,21 @@ class EvaluationCampaignViewSet(CompanyScopedQuerySetMixin, viewsets.ModelViewSe
         return Response(self.get_serializer(campaign).data)
 
 
+def check_manager_can_change(actor, instance, verb):
+    """Le CEO modifie ou supprime toute évaluation de son entreprise (le queryset l'y limite) ;
+    un manager, seulement celles des personnes qu'il encadre — jamais la sienne,
+    ni dans une campagne clôturée. Vaut aussi pour les lignes d'objectifs rattachées
+    à une évaluation, qui en changent l'Altitude."""
+    if instance is None or actor.role != User.Role.MANAGER:
+        return
+    if instance.user_id == actor.id:
+        raise PermissionDenied(f"Vous ne pouvez pas {verb} votre propre évaluation : demandez-le à votre CEO.")
+    if not instance.user.department_id or instance.user.department_id not in set(managed_department_ids(actor)):
+        raise PermissionDenied(f"Vous ne pouvez {verb} que les évaluations des personnes que vous encadrez.")
+    if instance.campaign.is_closed:
+        raise PermissionDenied(f"La campagne « {instance.campaign.name} » est clôturée : seul le CEO peut encore {verb} cette évaluation.")
+
+
 class EvaluationViewSet(CompanyScopedQuerySetMixin, viewsets.ModelViewSet):
     # `user__department` est indispensable : le serializer expose le nom du
     # département, qui déclenchait sinon une requête par évaluation.
@@ -185,7 +200,7 @@ class EvaluationViewSet(CompanyScopedQuerySetMixin, viewsets.ModelViewSet):
         )
 
     def perform_update(self, serializer):
-        self._check_manager_can_change(serializer.instance, "modifier")
+        check_manager_can_change(self.request.user, serializer.instance, "modifier")
         evaluation = serializer.save()
         log_event(
             self.request.user,
@@ -194,22 +209,8 @@ class EvaluationViewSet(CompanyScopedQuerySetMixin, viewsets.ModelViewSet):
             company=evaluation.user.company,
         )
 
-    def _check_manager_can_change(self, instance, verb):
-        """Le CEO modifie ou supprime toute évaluation de son entreprise (le queryset l'y limite) ;
-        un manager, seulement celles des personnes qu'il encadre — jamais la sienne,
-        ni dans une campagne clôturée, ni une direction consultée en lecture seule."""
-        actor = self.request.user
-        if actor.role != User.Role.MANAGER:
-            return
-        if instance.user_id == actor.id:
-            raise PermissionDenied(f"Vous ne pouvez pas {verb} votre propre évaluation : demandez-le à votre CEO.")
-        if not instance.user.department_id or instance.user.department_id not in set(managed_department_ids(actor)):
-            raise PermissionDenied(f"Vous ne pouvez {verb} que les évaluations des personnes que vous encadrez.")
-        if instance.campaign.is_closed:
-            raise PermissionDenied(f"La campagne « {instance.campaign.name} » est clôturée : seul le CEO peut encore {verb} cette évaluation.")
-
     def perform_destroy(self, instance):
-        self._check_manager_can_change(instance, "supprimer")
+        check_manager_can_change(self.request.user, instance, "supprimer")
         user_name, campaign_name, company = instance.user.get_full_name(), instance.campaign.name, instance.user.company
         instance.delete()
         log_event(
@@ -497,11 +498,22 @@ class PerformanceObjectiveViewSet(CompanyScopedQuerySetMixin, viewsets.ModelView
             qs = qs.filter(own)
         return qs.distinct()
 
+    def perform_create(self, serializer):
+        check_manager_can_change(self.request.user, serializer.validated_data.get("evaluation"), "modifier")
+        super().perform_create(serializer)
+
+    def perform_update(self, serializer):
+        check_manager_can_change(self.request.user, serializer.instance.evaluation, "modifier")
+        if "evaluation" in serializer.validated_data:
+            check_manager_can_change(self.request.user, serializer.validated_data["evaluation"], "modifier")
+        super().perform_update(serializer)
+
     def perform_destroy(self, instance):
         """Retirer une ligne change la moyenne : le report vaut aussi à la
         suppression, sans quoi l'Altitude garderait la trace d'un objectif
         effacé."""
         evaluation = instance.evaluation
+        check_manager_can_change(self.request.user, evaluation, "modifier")
         super().perform_destroy(instance)
         if evaluation is not None:
             recompute_evaluation_scores(evaluation)

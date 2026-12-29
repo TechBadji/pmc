@@ -136,3 +136,11 @@ class DeleteEvaluationPermissionTests(TestCase):
         self.assertEqual(self.client.patch(url(self.manager), {"notes": "x"}, format="json", HTTP_HOST="localhost").status_code, 403)
         self.assertIn(self.client.patch(url(self.stranger), {"notes": "x"}, format="json", HTTP_HOST="localhost").status_code, (403, 404))
         self.assertEqual(self.client.patch(url(self.member), {"notes": "x"}, format="json", HTTP_HOST="localhost").status_code, 200)
+
+    def test_objective_lines_follow_the_same_rules(self):
+        self.client.force_authenticate(self.manager)
+        camp = self.ev[self.manager].campaign
+        line = lambda u: {"evaluation": self.ev[u].pk, "campaign": camp.pk, "category": "BUSINESS", "order": 1, "label": "CA"}  # noqa: E731
+        post = lambda u: self.client.post("/api/performance-objectives/", line(u), format="json", HTTP_HOST="localhost")  # noqa: E731
+        self.assertEqual(post(self.manager).status_code, 403)
+        self.assertEqual(post(self.member).status_code, 201)
