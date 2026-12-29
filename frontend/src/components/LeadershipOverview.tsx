@@ -195,6 +195,11 @@ export default function LeadershipOverview({
   // Chaque chiffre est celui saisi par le dirigeant quand il existe, sinon le calculé.
   const headcounts = directors.map((d) => leadershipStat(d, "team_managers", headcountById?.get(d.id)));
 
+  // Sans aucune donnée de carrière (âge, ancienneté, expérience), le tableau
+  // ne montrerait que des tirets : il est masqué.
+  const careerKnown = (["age", "years_in_role", "years_in_company", "total_experience"] as const).some((k) =>
+    directors.some((d) => leadershipStat(d, k) != null)
+  );
   const statRows: StatRow[] = [
     { labelKey: "dashboard.companyAdmin.age", values: directors.map((d) => leadershipStat(d, "age")) },
     { labelKey: "dashboard.companyAdmin.yearsInRole", values: directors.map((d) => leadershipStat(d, "years_in_role")) },
@@ -317,7 +322,7 @@ export default function LeadershipOverview({
             chaque valeur reste alignée sous la photo du bon directeur. */}
         <Box
           sx={{
-            display: hideStats ? "none" : "grid",
+            display: hideStats || !careerKnown ? "none" : "grid",
             gridTemplateColumns,
             width: `${gridMinWidth}px`,
             flexShrink: 0,
