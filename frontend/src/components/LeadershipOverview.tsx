@@ -20,6 +20,17 @@ interface PersonNodeProps {
   hidePerformance?: boolean;
 }
 
+/** « Laetitia DANTE » → ["Laetitia", "DANTE"] : les mots en capitales de fin forment
+ * le nom ; à défaut, le dernier mot. Un seul mot → une seule ligne. */
+function splitName(name: string): string[] {
+  const words = name.trim().split(/\s+/);
+  if (words.length < 2) return [name];
+  let i = words.length;
+  while (i > 1 && /\p{Lu}/u.test(words[i - 1]) && words[i - 1] === words[i - 1].toUpperCase()) i--;
+  if (i === words.length) i = words.length - 1;
+  return [words.slice(0, i).join(" "), words.slice(i).join(" ")];
+}
+
 function PersonNode({ name, position, avatar, evaluation, root, hidePerformance }: PersonNodeProps) {
   const size = root ? 70 : 61;
   return (
@@ -46,9 +57,19 @@ function PersonNode({ name, position, avatar, evaluation, root, hidePerformance 
           elevation={0}
           sx={{ px: 1, py: 0.2, border: "1px solid", borderColor: "divider", borderRadius: 1, width: "100%", textAlign: "center" }}
         >
-          <Typography variant="caption" fontWeight={700} noWrap sx={{ fontSize: root ? 14.5 : 13.75 }}>
-            {name}
-          </Typography>
+          {/* Prénom puis NOM, chacun sur sa ligne et coupé par « … » : un nom long ne
+              déborde plus sur la colonne voisine (nom complet dans l'infobulle). */}
+          {splitName(name).map((part, i) => (
+            <Typography
+              key={i}
+              variant="caption"
+              fontWeight={700}
+              noWrap
+              sx={{ display: "block", lineHeight: 1.3, fontSize: root ? 14.5 : 13.75 }}
+            >
+              {part}
+            </Typography>
+          ))}
         </Paper>
         <Box
           sx={{
@@ -63,8 +84,17 @@ function PersonNode({ name, position, avatar, evaluation, root, hidePerformance 
           <Typography
             variant="caption"
             fontWeight={600}
-            noWrap
-            sx={{ color: root ? "#fff" : "text.secondary", lineHeight: 1.25, display: "block", fontSize: root ? 11 : 12 }}
+            sx={{
+              color: root ? "#fff" : "text.secondary",
+              lineHeight: 1.25,
+              fontSize: root ? 11 : 12,
+              // Fonction sur deux lignes au plus, puis « … ».
+              display: "-webkit-box",
+              WebkitLineClamp: 2,
+              WebkitBoxOrient: "vertical",
+              overflow: "hidden",
+              overflowWrap: "anywhere",
+            }}
           >
             {position || "—"}
           </Typography>
