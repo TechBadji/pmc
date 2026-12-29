@@ -307,7 +307,7 @@ export default function LeadershipOverview({
         {index && (
           <Collapse in={openIdx >= 0} timeout={260} unmountOnExit sx={{ width: `${areaW}px`, flexShrink: 0 }}>
             {shown && (
-              <ReportsCascade collapsed={directors.length === 1} head={shown} index={index} evaluations={lastEvaluationByUser} hidePerformance={hidePerformance} anchorX={(areaW - gridMinWidth) / 2 + LABEL_WIDTH + shownIdx * COL_WIDTH + COL_WIDTH / 2} width={areaW} />
+              <ReportsCascade head={shown} index={index} evaluations={lastEvaluationByUser} hidePerformance={hidePerformance} anchorX={(areaW - gridMinWidth) / 2 + LABEL_WIDTH + shownIdx * COL_WIDTH + COL_WIDTH / 2} width={areaW} />
             )}
           </Collapse>
         )}
