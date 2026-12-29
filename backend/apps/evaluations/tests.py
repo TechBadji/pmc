@@ -68,3 +68,57 @@ class CloseCampaignApiTests(TestCase):
         camp.refresh_from_db()
         self.assertFalse(camp.is_closed)
         self.assertIsNone(camp.closed_on)
+
+
+class DeleteEvaluationPermissionTests(TestCase):
+    """Un manager ne supprime que les évaluations des personnes qu'il encadre, jamais la sienne ; le CEO, toutes."""
+
+    def setUp(self):
+        from rest_framework.test import APIClient
+
+        from apps.core.models import Department, User
+        from apps.evaluations.models import Evaluation
+
+        self.Evaluation = Evaluation
+        co = Company.objects.create(name="Del Co", slug="del-co")
+        mk = lambda login, role, dept=None: User.objects.create_user(  # noqa: E731
+            email=f"{login}@del.co", password="x", role=role, company=co, generated_login=login, department=dept
+        )
+        self.ceo = mk("DCEO", User.Role.COMPANY_ADMIN)
+        self.manager = mk("DMAN", User.Role.MANAGER)
+        other_manager = mk("DMAN2", User.Role.MANAGER)
+        mine = Department.objects.create(company=co, name="Mine", code="MIN", manager=self.manager)
+        theirs = Department.objects.create(company=co, name="Theirs", code="THR", manager=other_manager)
+        self.member = mk("DMEM", User.Role.MEMBER, mine)
+        self.stranger = mk("DSTR", User.Role.MEMBER, theirs)
+        camp = EvaluationCampaign.objects.create(company=co, name="S1", start_date=date(2020, 1, 1), end_date=date(2020, 6, 30))
+        self.ev = {u: Evaluation.objects.create(user=u, campaign=camp, evaluator=self.ceo) for u in (self.manager, self.member, self.stranger)}
+        self.client = APIClient()
+
+    def delete(self, actor, target):
+        self.client.force_authenticate(actor)
+        return self.client.delete(f"/api/evaluations/{self.ev[target].pk}/", HTTP_HOST="localhost")
+
+    def test_manager_cannot_delete_own_evaluation(self):
+        self.assertEqual(self.delete(self.manager, self.manager).status_code, 403)
+        self.assertTrue(self.Evaluation.objects.filter(pk=self.ev[self.manager].pk).exists())
+
+    def test_manager_cannot_delete_outside_their_team(self):
+        self.assertIn(self.delete(self.manager, self.stranger).status_code, (403, 404))
+        self.assertTrue(self.Evaluation.objects.filter(pk=self.ev[self.stranger].pk).exists())
+
+    def test_manager_deletes_a_team_member_evaluation(self):
+        self.assertEqual(self.delete(self.manager, self.member).status_code, 204)
+
+    def test_member_cannot_delete(self):
+        self.assertEqual(self.delete(self.member, self.member).status_code, 403)
+
+    def test_ceo_deletes_any_evaluation(self):
+        self.assertEqual(self.delete(self.ceo, self.manager).status_code, 204)
+
+    def test_manager_cannot_delete_in_closed_campaign(self):
+        camp = self.ev[self.member].campaign
+        camp.is_closed = True
+        camp.save()
+        self.assertEqual(self.delete(self.manager, self.member).status_code, 403)
+        self.assertEqual(self.delete(self.ceo, self.member).status_code, 204)

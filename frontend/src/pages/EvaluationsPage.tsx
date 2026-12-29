@@ -581,7 +581,7 @@ export default function EvaluationsPage() {
                     </TableCell>
                     {canDelete && (
                       <TableCell align="center" onClick={(e) => e.stopPropagation()}>
-                        {evalRow && (
+                        {evalRow && (user?.role === "COMPANY_ADMIN" || !evalRow.campaign_is_closed) && (
                           <Tooltip title={t("evaluations.delete")}>
                             <IconButton size="small" color="error" aria-label={t("evaluations.delete")}
                               onClick={() => { setDeleteError(""); setToDelete({ evaluation: evalRow, name: m.full_name || m.email }); }}>
