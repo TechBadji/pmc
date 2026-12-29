@@ -158,6 +158,15 @@ def check_manager_can_change(actor, instance, verb):
         raise PermissionDenied(f"La campagne « {instance.campaign.name} » est clôturée : seul le CEO peut encore {verb} cette évaluation.")
 
 
+def check_manager_campaign_open(actor, *campaigns):
+    """Une campagne clôturée est figée pour un manager, lignes d'équipe comprises ; le CEO garde la main."""
+    if actor.role != User.Role.MANAGER:
+        return
+    for campaign in campaigns:
+        if campaign is not None and campaign.is_closed:
+            raise PermissionDenied(f"La campagne « {campaign.name} » est clôturée : seul le CEO peut encore modifier ses objectifs.")
+
+
 class EvaluationViewSet(CompanyScopedQuerySetMixin, viewsets.ModelViewSet):
     # `user__department` est indispensable : le serializer expose le nom du
     # département, qui déclenchait sinon une requête par évaluation.
@@ -500,12 +509,14 @@ class PerformanceObjectiveViewSet(CompanyScopedQuerySetMixin, viewsets.ModelView
 
     def perform_create(self, serializer):
         check_manager_can_change(self.request.user, serializer.validated_data.get("evaluation"), "modifier")
+        check_manager_campaign_open(self.request.user, serializer.validated_data.get("campaign"))
         super().perform_create(serializer)
 
     def perform_update(self, serializer):
         check_manager_can_change(self.request.user, serializer.instance.evaluation, "modifier")
         if "evaluation" in serializer.validated_data:
             check_manager_can_change(self.request.user, serializer.validated_data["evaluation"], "modifier")
+        check_manager_campaign_open(self.request.user, serializer.instance.campaign, serializer.validated_data.get("campaign"))
         super().perform_update(serializer)
 
     def perform_destroy(self, instance):
@@ -514,6 +525,7 @@ class PerformanceObjectiveViewSet(CompanyScopedQuerySetMixin, viewsets.ModelView
         effacé."""
         evaluation = instance.evaluation
         check_manager_can_change(self.request.user, evaluation, "modifier")
+        check_manager_campaign_open(self.request.user, instance.campaign)
         super().perform_destroy(instance)
         if evaluation is not None:
             recompute_evaluation_scores(evaluation)
