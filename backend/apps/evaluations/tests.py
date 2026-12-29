@@ -129,3 +129,10 @@ class DeleteEvaluationPermissionTests(TestCase):
         self.assertEqual(r.status_code, 400)
         self.ev[self.member].refresh_from_db()
         self.assertEqual(self.ev[self.member].user_id, self.member.pk)
+
+    def test_manager_edit_follows_the_same_rules(self):
+        self.client.force_authenticate(self.manager)
+        url = lambda u: f"/api/evaluations/{self.ev[u].pk}/"  # noqa: E731
+        self.assertEqual(self.client.patch(url(self.manager), {"notes": "x"}, format="json", HTTP_HOST="localhost").status_code, 403)
+        self.assertIn(self.client.patch(url(self.stranger), {"notes": "x"}, format="json", HTTP_HOST="localhost").status_code, (403, 404))
+        self.assertEqual(self.client.patch(url(self.member), {"notes": "x"}, format="json", HTTP_HOST="localhost").status_code, 200)

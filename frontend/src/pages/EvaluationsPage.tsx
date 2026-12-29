@@ -1,5 +1,6 @@
 import AddOutlinedIcon from "@mui/icons-material/AddOutlined";
 import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
+import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
 import NavigateNextOutlinedIcon from "@mui/icons-material/NavigateNextOutlined";
 import TrendingDownOutlinedIcon from "@mui/icons-material/TrendingDownOutlined";
@@ -529,7 +530,7 @@ export default function EvaluationsPage() {
                 <TableCell align="center">SSI</TableCell>
                 <TableCell align="right">{t("dashboard.manager.altitude")}</TableCell>
                 <TableCell>{t("dashboard.companyAdmin.performance")}</TableCell>
-                {canDelete && <TableCell align="center" sx={{ width: 56 }} />}
+                {canDelete && <TableCell align="center" sx={{ width: 96 }} />}
               </TableRow>
             </TableHead>
             <TableBody>
@@ -581,6 +582,13 @@ export default function EvaluationsPage() {
                     </TableCell>
                     {canDelete && (
                       <TableCell align="center" onClick={(e) => e.stopPropagation()}>
+                        {evalRow && (user?.role === "COMPANY_ADMIN" || !evalRow.campaign_is_closed) && (
+                          <Tooltip title={t("evaluations.edit")}>
+                            <IconButton size="small" color="primary" aria-label={t("evaluations.edit")} onClick={() => navigate(`/evaluations/${evalRow.id}`)}>
+                              <EditOutlinedIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                        )}
                         {evalRow && (user?.role === "COMPANY_ADMIN" || !evalRow.campaign_is_closed) && (
                           <Tooltip title={t("evaluations.delete")}>
                             <IconButton size="small" color="error" aria-label={t("evaluations.delete")}

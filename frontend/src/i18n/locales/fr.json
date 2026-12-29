@@ -534,7 +534,8 @@
     "deleteWarning": "Suppression définitive : les notes par compétence, les objectifs et les forces & faiblesses de cette évaluation sont aussi supprimés. Elle disparaît de la Matrice ID-3A, de l'ID-TPD, du 9 Box, de Performance ID et des rapports.",
     "deleteAction": "Supprimer définitivement",
     "deleteForbidden": "Vous n'avez pas le droit de supprimer cette évaluation : seuls le CEO et le manager de la personne le peuvent.",
-    "deleteFailed": "La suppression a échoué. Vérifiez votre connexion et réessayez."
+    "deleteFailed": "La suppression a échoué. Vérifiez votre connexion et réessayez.",
+    "edit": "Modifier l'évaluation"
   },
   "evaluationCampaigns": {
     "title": "Campagnes d'évaluation",

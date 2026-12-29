@@ -185,6 +185,7 @@ class EvaluationViewSet(CompanyScopedQuerySetMixin, viewsets.ModelViewSet):
         )
 
     def perform_update(self, serializer):
+        self._check_manager_can_change(serializer.instance, "modifier")
         evaluation = serializer.save()
         log_event(
             self.request.user,
@@ -193,18 +194,22 @@ class EvaluationViewSet(CompanyScopedQuerySetMixin, viewsets.ModelViewSet):
             company=evaluation.user.company,
         )
 
-    def perform_destroy(self, instance):
-        # Le CEO supprime toute évaluation de son entreprise (le queryset l'y limite) ;
-        # un manager, seulement celles des personnes qu'il encadre — jamais la sienne,
-        # ni une direction consultée en lecture seule.
+    def _check_manager_can_change(self, instance, verb):
+        """Le CEO modifie ou supprime toute évaluation de son entreprise (le queryset l'y limite) ;
+        un manager, seulement celles des personnes qu'il encadre — jamais la sienne,
+        ni dans une campagne clôturée, ni une direction consultée en lecture seule."""
         actor = self.request.user
-        if actor.role == User.Role.MANAGER:
-            if instance.user_id == actor.id:
-                raise PermissionDenied("Vous ne pouvez pas supprimer votre propre évaluation : demandez-le à votre CEO.")
-            if not instance.user.department_id or instance.user.department_id not in set(managed_department_ids(actor)):
-                raise PermissionDenied("Vous ne pouvez supprimer que les évaluations des personnes que vous encadrez.")
-            if instance.campaign.is_closed:
-                raise PermissionDenied(f"La campagne « {instance.campaign.name} » est clôturée : seul le CEO peut encore supprimer cette évaluation.")
+        if actor.role != User.Role.MANAGER:
+            return
+        if instance.user_id == actor.id:
+            raise PermissionDenied(f"Vous ne pouvez pas {verb} votre propre évaluation : demandez-le à votre CEO.")
+        if not instance.user.department_id or instance.user.department_id not in set(managed_department_ids(actor)):
+            raise PermissionDenied(f"Vous ne pouvez {verb} que les évaluations des personnes que vous encadrez.")
+        if instance.campaign.is_closed:
+            raise PermissionDenied(f"La campagne « {instance.campaign.name} » est clôturée : seul le CEO peut encore {verb} cette évaluation.")
+
+    def perform_destroy(self, instance):
+        self._check_manager_can_change(instance, "supprimer")
         user_name, campaign_name, company = instance.user.get_full_name(), instance.campaign.name, instance.user.company
         instance.delete()
         log_event(
