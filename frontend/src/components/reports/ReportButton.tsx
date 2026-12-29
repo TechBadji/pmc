@@ -356,7 +356,10 @@ export default function ReportButton({
                 }}
               >
                 {isCompanyAdmin && SCOPES[kind].includes("org") && (
-                  <MenuItem value={ORGANISATION}>{t("reports.organisation", { company: user?.company_name ?? "" })}</MenuItem>
+                  <MenuItem value={ORGANISATION}>
+                    {/* Dynamique relationnelle : mêmes libellés que le filtre Équipe de la page. */}
+                    {kind === "relational" ? user?.company_name ?? "" : t("reports.organisation", { company: user?.company_name ?? "" })}
+                  </MenuItem>
                 )}
                 {isCompanyAdmin &&
                   SCOPES[kind].includes("group") &&
@@ -369,7 +372,7 @@ export default function ReportButton({
                 {SCOPES[kind].includes("team") &&
                   [...orderedDepartments, ...orphanServices].map((d) => (
                     <MenuItem key={d.id} value={d.id} sx={d.parent !== null ? { pl: 4, fontSize: 14 } : undefined}>
-                      {d.manager === user?.id && isCompanyAdmin ? t("reports.ownTeam", { name: d.name }) : d.name}
+                      {d.manager === user?.id && isCompanyAdmin && kind !== "relational" ? t("reports.ownTeam", { name: d.name }) : d.name}
                     </MenuItem>
                   ))}
                 {SCOPES[kind].includes("person") && <MenuItem value={PERSON}>{t("reports.onePerson")}</MenuItem>}
