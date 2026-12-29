@@ -29,7 +29,21 @@ export function directReportsIndex(people: UserRecord[], departments: Department
     if (!boss || boss === u.id) continue;
     index.set(boss, [...(index.get(boss) ?? []), u]);
   }
-  index.forEach((list) => list.sort((a, b) => (a.full_name || "").localeCompare(b.full_name || "", undefined, { sensitivity: "base" })));
+  // Chefs d'équipe d'abord, dans l'ordre de création de leur équipe (celui de
+  // l'organigramme saisi : Vie, IARD, Business…), puis les autres par nom.
+  const headedDept = new Map<number, number>();
+  departments.forEach((d) => {
+    if (d.manager && !headedDept.has(d.manager)) headedDept.set(d.manager, d.id);
+  });
+  const byName = (a: UserRecord, b: UserRecord) =>
+    (a.full_name || "").localeCompare(b.full_name || "", undefined, { sensitivity: "base" });
+  index.forEach((list) =>
+    list.sort((a, b) => {
+      const da = headedDept.get(a.id) ?? Infinity;
+      const db = headedDept.get(b.id) ?? Infinity;
+      return da !== db ? da - db : byName(a, b);
+    })
+  );
   return index;
 }
 

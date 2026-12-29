@@ -164,6 +164,14 @@ export default function LeadershipOverview({
   const index = useMemo(() => (allPeople ? directReportsIndex(allPeople, departments) : null), [allPeople, departments]);
 
   const directors = people;
+  // Un seul dirigeant sous la racine (ex. le DG sous le directeur de zone) : son
+  // équipe est dépliée d'emblée, une seule fois (on peut ensuite la refermer).
+  const autoOpened = useRef(false);
+  useEffect(() => {
+    if (autoOpened.current || directors.length !== 1 || !index?.get(directors[0].id)?.length) return;
+    autoOpened.current = true;
+    setOpenId(directors[0].id);
+  }, [directors, index]);
   const openIdx = directors.findIndex((d) => d.id === openId);
   // Garde la dernière branche affichée pendant que le panneau se referme.
   const [lastShown, setLastShown] = useState<number>(-1);
