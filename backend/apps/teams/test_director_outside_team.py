@@ -78,3 +78,20 @@ class DirectorOutsideTeamTests(TestCase):
         from apps.evaluations.feedforward_report import ReportError
         with self.assertRaises(ReportError):
             build_enps_report(self.company, self.campaign, None, "x")
+
+    def test_counted_team_is_frozen_at_answer_time(self):
+        for u in (self.chef, self.m1, self.m2):
+            PsychologicalSafetyResponse.objects.create(company=self.company, campaign=self.campaign, respondent=u, team=u.department, scores=PSI)
+            EnpsResponse.objects.create(company=self.company, campaign=self.campaign, respondent=u, team=u.department, score=9, reason="r")
+        CohesionResponse.objects.create(company=self.company, respondent=self.chef, team=self.svc, scope="TEAM", date=date(2026, 6, 1),
+                                        scores=[{"criterion": "c", "score": 4, "index": 1}])
+        # Le chef change après coup : M1 devient chef, CHEF redevient membre.
+        self.svc.manager = self.m1
+        self.svc.save()
+        for url in ("/api/psychological-safety-responses/results/", "/api/enps-responses/results/"):
+            teams = self.results(url)
+            self.assertEqual(teams[self.svc.id]["respondents"], 2, url)
+            self.assertEqual(teams[self.top.id]["respondents"], 1, url)
+        from apps.core.scoping import responses_of_team, without_head
+        self.assertEqual(len(responses_of_team(EnpsResponse.objects.filter(campaign=self.campaign), self.svc)), 2)
+        self.assertFalse(without_head(CohesionResponse.objects.filter(team=self.svc), self.svc).exists())

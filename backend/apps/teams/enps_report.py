@@ -31,7 +31,7 @@ from apps.evaluations.feedforward_report import (
 )
 from apps.evaluations.models import EvaluationCampaign
 from apps.evaluations.report_ai import render_executive, strategic_summary
-from apps.core.scoping import heads_by_department, responses_of_team, team_of
+from apps.core.scoping import counted_team_of, heads_by_department, responses_of_team
 from apps.evaluations.talent_reports import People, _cover, _intro, _recommendations
 
 from .models import EnpsResponse
@@ -199,9 +199,9 @@ def enps_remainder_exposed(company, campaign, threshold):
     équipes, permettrait de les isoler. Partagé par l'écran et le PDF."""
     heads, parents = heads_by_department(company.id)
     per_team = {}
-    rows = list(EnpsResponse.objects.filter(company=company, campaign=campaign).only("respondent_id", "team_id"))
+    rows = list(EnpsResponse.objects.filter(company=company, campaign=campaign).only("respondent_id", "team_id", "team_frozen", "counted_team_id"))
     for r in rows:
-        t = team_of(r.respondent_id, r.team_id, heads, parents)
+        t = counted_team_of(r, heads, parents)
         per_team[t] = per_team.get(t, 0) + 1
     remainder = sum(n for t, n in per_team.items() if t is None or n < threshold)
     return 0 < remainder < threshold

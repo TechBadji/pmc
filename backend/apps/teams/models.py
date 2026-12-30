@@ -190,6 +190,20 @@ class TeamBoard(models.Model):
         return f"Carte {self.team.name} — {self.date}"
 
 
+def freeze_counted_team(response):
+    """Fige, à la réponse, l'équipe dans laquelle elle compte : le chef de
+    l'équipe notée n'y est pas compté (cohésion : réponse écartée ; PSI et
+    eNPS : comptée dans l'équipe du dessus). Un changement de chef ou de
+    rattachement plus tard ne modifie pas les campagnes déjà répondues."""
+    team = response.team
+    response.from_head = bool(team is not None and team.manager_id == response.respondent_id)
+    response.team_frozen = True
+    if hasattr(response, "counted_team_id"):
+        response.counted_team_id = team.parent_id if response.from_head else (team.id if team else None)
+
+
+
+
 class CohesionResponse(models.Model):
     """L'avis d'un collaborateur, pour un tour donné.
 
@@ -249,6 +263,17 @@ class CohesionResponse(models.Model):
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    # Figé à la réponse (voir freeze_counted_team).
+    from_head = models.BooleanField("Réponse du chef de l'équipe", default=False, editable=False)
+    # Faux pour une réponse créée en masse (bulk_create) : elle est alors lue
+    # d'après l'organigramme du jour.
+    team_frozen = models.BooleanField(default=False, editable=False)
+
+    def save(self, *args, **kwargs):
+        if self._state.adding:
+            freeze_counted_team(self)
+        super().save(*args, **kwargs)
 
     class Meta:
         verbose_name = "Avis de cohésion"
@@ -314,6 +339,18 @@ class PsychologicalSafetyResponse(models.Model):
     verdict_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    # Figé à la réponse (voir freeze_counted_team).
+    from_head = models.BooleanField("Réponse du chef de l'équipe", default=False, editable=False)
+    # Faux pour une réponse créée en masse (bulk_create) : elle est alors lue
+    # d'après l'organigramme du jour.
+    team_frozen = models.BooleanField(default=False, editable=False)
+    counted_team = models.ForeignKey("core.Department", null=True, blank=True, on_delete=models.SET_NULL, related_name="+", editable=False)
+
+    def save(self, *args, **kwargs):
+        if self._state.adding:
+            freeze_counted_team(self)
+        super().save(*args, **kwargs)
 
     class Meta:
         verbose_name = "Réponse Psychological Safety"
@@ -382,6 +419,18 @@ class EnpsResponse(models.Model):
     leave_text = models.TextField("Ce que je laisserais derrière moi", blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    # Figé à la réponse (voir freeze_counted_team).
+    from_head = models.BooleanField("Réponse du chef de l'équipe", default=False, editable=False)
+    # Faux pour une réponse créée en masse (bulk_create) : elle est alors lue
+    # d'après l'organigramme du jour.
+    team_frozen = models.BooleanField(default=False, editable=False)
+    counted_team = models.ForeignKey("core.Department", null=True, blank=True, on_delete=models.SET_NULL, related_name="+", editable=False)
+
+    def save(self, *args, **kwargs):
+        if self._state.adding:
+            freeze_counted_team(self)
+        super().save(*args, **kwargs)
 
     class Meta:
         verbose_name = "Réponse eNPS"

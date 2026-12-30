@@ -27,7 +27,7 @@ from reportlab.lib import colors
 from reportlab.lib.units import mm
 from reportlab.platypus import Flowable, NextPageTemplate, Spacer
 
-from apps.core.scoping import responses_of_team
+from apps.core.scoping import responses_of_team, without_head
 from apps.core.models import Department, User
 from apps.evaluations.feedforward_report import (
     BLUE,
@@ -216,9 +216,7 @@ class Perimeter:
             qs = CohesionResponse.objects.filter(scope=CohesionResponse.Scope.ORGANISATION, company=self.company)
         else:
             # Le directeur n'est pas compté dans l'équipe qu'il dirige.
-            qs = CohesionResponse.objects.filter(scope=CohesionResponse.Scope.TEAM, team=self.team)
-            if self.team.manager_id:
-                qs = qs.exclude(respondent_id=self.team.manager_id)
+            qs = without_head(CohesionResponse.objects.filter(scope=CohesionResponse.Scope.TEAM, team=self.team), self.team)
         return _latest(_window(qs, campaign))
 
     def headcount(self):
@@ -373,9 +371,7 @@ def build_cohesion_report(company, campaign, team, prepared_for, analysis=None):
     directions = []
     if perimeter.is_org:
         for dept in Department.objects.filter(company=company).order_by("name"):
-            team_qs = CohesionResponse.objects.filter(scope=CohesionResponse.Scope.TEAM, team=dept)
-            if dept.manager_id:
-                team_qs = team_qs.exclude(respondent_id=dept.manager_id)
+            team_qs = without_head(CohesionResponse.objects.filter(scope=CohesionResponse.Scope.TEAM, team=dept), dept)
             rs = _latest(_window(team_qs, campaign))
             members = dept.members.exclude(pk=dept.manager_id) if dept.manager_id else dept.members
             a = aggregate_responses(rs, headcount=members.count(), min_respondents=threshold)

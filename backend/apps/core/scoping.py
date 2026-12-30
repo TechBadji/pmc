@@ -144,5 +144,33 @@ def responses_of_team(qs, team):
     entreprise, campagne et portée."""
     heads, parents = heads_by_department(team.company_id)
     children = [d for d, p in parents.items() if p == team.id]
-    return [r for r in qs.filter(team__in=[team.id] + children)
-            if team_of(r.respondent_id, r.team_id, heads, parents) == team.id]
+    # Candidats : réponses notant l'équipe ou un service direct (lecture du
+    # jour), et réponses figées comptées dans l'équipe, où qu'elles notent.
+    from django.db.models import Q
+    qs = qs.filter(Q(team__in=[team.id] + children) | Q(team_frozen=True, counted_team=team))
+    return [r for r in qs if counted_team_of(r, heads, parents) == team.id]
+
+
+def counted_team_of(response, heads, parents):
+    """Équipe où compte une réponse PSI/eNPS : celle figée à la réponse, sinon
+    (réponse créée en masse) celle que donne l'organigramme du jour."""
+    if getattr(response, "team_frozen", False):
+        return response.counted_team_id
+    return team_of(response.respondent_id, response.team_id, heads, parents)
+
+
+def is_from_head(response, heads):
+    """Vrai si une réponse de cohésion vient du chef de l'équipe notée."""
+    if getattr(response, "team_frozen", False):
+        return response.from_head
+    return response.team_id is not None and heads.get(response.team_id) == response.respondent_id
+
+
+def without_head(qs, team):
+    """Réponses de cohésion d'une équipe sans celle de son chef : figée à la
+    réponse, ou lue d'après l'organigramme du jour pour une réponse non figée."""
+    from django.db.models import Q
+    qs = qs.exclude(team_frozen=True, from_head=True)
+    if team.manager_id:
+        qs = qs.exclude(Q(team_frozen=False) & Q(respondent_id=team.manager_id))
+    return qs

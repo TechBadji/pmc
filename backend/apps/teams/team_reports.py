@@ -40,7 +40,7 @@ from apps.evaluations import report_filters as RF
 from apps.evaluations.report_photos import team_gallery
 from apps.evaluations.skill_scale import legend as skill_legend
 from apps.evaluations.talent_reports import RATING_COLOR, campaign_label, filters_page, scope_headcount
-from apps.core.scoping import responses_of_team
+from apps.core.scoping import responses_of_team, without_head
 from apps.evaluations.talent_reports import GREEN, QUADRANT, QUADRANTS as QUADRANTS_LIST, People, _cover, _intro, _recommendations, quadrant_of
 
 from .aggregation import MIN_RESPONDENTS, aggregate_responses
@@ -406,9 +406,8 @@ def build_team_id_report(company, campaign, team, prepared_for):
     if board is None and not evals:
         raise ReportError(f"La carte d'identité de « {team.name} » n'est pas renseignée et aucune évaluation n'existe sur « {campaign.name} » : le rapport n'aurait rien à présenter.")
     threshold = _threshold(company)
-    responses = list(CohesionResponse.objects.filter(scope=CohesionResponse.Scope.TEAM, team=team,
-                                                     date__range=(campaign.start_date, campaign.effective_end_date))
-                     .exclude(respondent_id=team.manager_id))
+    responses = list(without_head(CohesionResponse.objects.filter(scope=CohesionResponse.Scope.TEAM, team=team,
+                                                                  date__range=(campaign.start_date, campaign.effective_end_date)), team))
     latest = {r.respondent_id: r for r in sorted(responses, key=lambda r: r.date)}
     cohesion = aggregate_responses(list(latest.values()), min_respondents=threshold)
     today = timezone.localdate()

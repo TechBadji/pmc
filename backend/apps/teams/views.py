@@ -12,7 +12,7 @@ from apps.core.audit import log_event
 from apps.core.models import Department, User
 from apps.evaluations.models import EvaluationCampaign
 from apps.core.permissions import CompanyScopedQuerySetMixin, IsCompanyAdminOrManager, IsSuperAdmin
-from apps.core.scoping import heads_by_department, managed_department_ids, readable_department_ids, team_of
+from apps.core.scoping import counted_team_of, heads_by_department, is_from_head, managed_department_ids, readable_department_ids, team_of
 
 from .aggregation import aggregate_organisation, aggregate_responses, company_score
 from .models import CohesionResponse, EnpsResponse, PsychologicalSafetyResponse, TeamBoard, TeamCohesionAnalysis, TeamRelationship
@@ -276,7 +276,7 @@ class CohesionResponseViewSet(CompanyScopedQuerySetMixin, viewsets.ModelViewSet)
         for response in responses.order_by("date"):
             # Le directeur ne note pas l'équipe qu'il dirige comme un membre :
             # son regard est sa fiche de cohésion, comparée à la note de l'équipe.
-            if response.team_id and heads.get(response.team_id) == response.respondent_id:
+            if is_from_head(response, heads):
                 continue
             latest[(response.team_id, response.respondent_id)] = response
 
@@ -509,7 +509,7 @@ class PsychologicalSafetyResponseViewSet(viewsets.ModelViewSet):
         # et sa place dans l'effectif vont à l'équipe du niveau au-dessus.
         heads, parents_of = heads_by_department(user.company_id)
         for r in all_team_rs:
-            r.team_id = team_of(r.respondent_id, r.team_id, heads, parents_of)
+            r.team_id = counted_team_of(r, heads, parents_of)
         active = [
             team_of(uid, dep, heads, parents_of)
             for uid, dep in User.objects.filter(company_id=user.company_id, is_active=True).values_list("id", "department_id")
@@ -639,7 +639,7 @@ class EnpsResponseViewSet(viewsets.ModelViewSet):
         # Le directeur n'est pas compté dans l'équipe qu'il dirige (réponse et effectif).
         heads, parents_of = heads_by_department(user.company_id)
         for r in all_responses:
-            r.team_id = team_of(r.respondent_id, r.team_id, heads, parents_of)
+            r.team_id = counted_team_of(r, heads, parents_of)
         active = [
             team_of(uid, dep, heads, parents_of)
             for uid, dep in User.objects.filter(company_id=user.company_id, is_active=True).values_list("id", "department_id")
