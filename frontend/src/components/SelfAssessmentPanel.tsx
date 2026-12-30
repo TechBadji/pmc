@@ -88,18 +88,24 @@ export default function SelfAssessmentPanel({
   evaluations,
   selfMode,
   currentUserId,
+  me,
+  canSelf = true,
 }: {
   people: UserRecord[];
   campaigns: EvaluationCampaign[];
   evaluations: Evaluation[];
   selfMode: boolean;
   currentUserId: number | undefined;
+  /** Le compte connecté : un manager s'auto-évalue lui aussi (il est le collaborateur de son directeur). */
+  me?: Pick<UserRecord, "id" | "full_name" | "position" | "department" | "avatar"> | null;
+  /** Faux pour le CEO, qui n'a pas de manager au-dessus de lui. */
+  canSelf?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const { issues, check, clear } = useIssues();
   const sortedCampaigns = useMemo(() => [...campaigns].sort((a, b) => b.start_date.localeCompare(a.start_date)), [campaigns]);
   const [campaignId, setCampaignId] = useState<number | "">("");
-  const [personId, setPersonId] = useState<number | "">(selfMode && currentUserId ? currentUserId : "");
+  const [personId, setPersonId] = useState<number | "">(canSelf && currentUserId ? currentUserId : "");
   const [matrices, setMatrices] = useState<SkillMatrix[]>([]);
   const [objectives, setObjectives] = useState<PerformanceObjective[]>([]);
   const [record, setRecord] = useState<EmployeeSelfAssessment | null>(null);
@@ -118,8 +124,13 @@ export default function SelfAssessmentPanel({
     if (campaignId === "" && sortedCampaigns.length) setCampaignId(sortedCampaigns[0].id);
   }, [sortedCampaigns, campaignId]);
   useEffect(() => {
-    if (selfMode && currentUserId) setPersonId(currentUserId);
-  }, [selfMode, currentUserId]);
+    if (canSelf && currentUserId) setPersonId((prev) => (prev === "" ? currentUserId : prev));
+  }, [canSelf, currentUserId]);
+  // Moi-même d'abord (s'il s'auto-évalue), puis les personnes de son périmètre, en lecture.
+  const others = useMemo(
+    () => (selfMode ? [] : [...people].filter((p) => p.id !== currentUserId).sort((a, b) => a.full_name.localeCompare(b.full_name))),
+    [people, selfMode, currentUserId]
+  );
   useEffect(() => {
     apiClient
       .get<Paginated<SkillMatrix>>("/skill-matrices/", { params: { page_size: 500 } })
@@ -127,7 +138,7 @@ export default function SelfAssessmentPanel({
       .catch(() => setLoadError(true));
   }, []);
 
-  const person = people.find((p) => p.id === personId) ?? null;
+  const person = (personId === currentUserId && me ? (me as UserRecord) : null) ?? people.find((p) => p.id === personId) ?? null;
   const campaign = campaigns.find((c) => c.id === campaignId) ?? null;
   const evaluation = evaluations.find((e) => e.user === personId && e.campaign === campaignId) ?? null;
   const previousEvaluation = useMemo(() => {
@@ -178,7 +189,7 @@ export default function SelfAssessmentPanel({
   }, [personId, campaignId, evaluation?.id]);
 
   const selfAltitude = businessScore === "" || peopleScore === "" ? null : Math.round(((businessScore + peopleScore) / 2) * 10) / 10;
-  const ownSheet = selfMode && personId === currentUserId;
+  const ownSheet = canSelf && personId !== "" && personId === currentUserId;
   const locked = !!record?.submitted_at || !!campaign?.is_closed;
   const editable = ownSheet && !locked;
 
@@ -383,24 +394,18 @@ export default function SelfAssessmentPanel({
   return (
     <Stack spacing={2}>
       <Typography variant="body2" color="text.secondary">
-        {selfMode ? t("selfAssessment.subtitle") : t("selfAssessment.subtitleManager")}
+        {ownSheet ? t("selfAssessment.subtitle") : t("selfAssessment.subtitleManager")}
       </Typography>
 
       {/* Qui, quand — comme le formulaire du manager */}
       <Paper elevation={0} sx={{ p: 2.5, border: "1px solid", borderColor: "divider" }}>
         <Stack direction={{ xs: "column", sm: "row" }} spacing={2} alignItems={{ sm: "center" }} flexWrap="wrap" useFlexGap>
-          {selfMode && person && (
-            <TextField select size="small" label={t("dashboard.manager.member")} value={person.id} sx={{ minWidth: 240 }}>
-              <MenuItem value={person.id}>{t("selfAssessment.myself", { name: person.full_name })}</MenuItem>
-            </TextField>
-          )}
-          {!selfMode && (
-            <TextField select size="small" label={t("dashboard.manager.member")} value={personId} onChange={(e) => setPersonId(Number(e.target.value))} sx={{ minWidth: 240 }}>
-              {[...people].sort((a, b) => a.full_name.localeCompare(b.full_name)).map((p) => (
-                <MenuItem key={p.id} value={p.id}>{p.full_name}{p.position ? ` — ${p.position}` : ""}</MenuItem>
-              ))}
-            </TextField>
-          )}
+          <TextField select size="small" label={t("dashboard.manager.member")} value={personId} onChange={(e) => setPersonId(Number(e.target.value))} sx={{ minWidth: 260 }}>
+            {canSelf && me && <MenuItem value={me.id}>{t("selfAssessment.myself", { name: me.full_name })}</MenuItem>}
+            {others.map((p) => (
+              <MenuItem key={p.id} value={p.id}>{p.full_name}{p.position ? ` — ${p.position}` : ""}</MenuItem>
+            ))}
+          </TextField>
           <TextField select size="small" label={t("evaluationCampaigns.selectCampaign")} value={campaignId} onChange={(e) => setCampaignId(Number(e.target.value))} sx={{ minWidth: 240 }}>
             {sortedCampaigns.map((c) => (
               <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>

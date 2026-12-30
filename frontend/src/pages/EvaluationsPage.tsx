@@ -373,6 +373,8 @@ export default function EvaluationsPage() {
                 ? "objectivesSheet.title"
                 : view === "team"
                   ? "objectivesSheet.titleTeam"
+                  : view === "self"
+                    ? "objectivesSheet.viewSelfAssessment"
                   : view === "managerial"
                     ? "managerialSelfAssessment.title"
                     : view === "feedback"
@@ -479,7 +481,8 @@ export default function EvaluationsPage() {
       )}
 
       {view === "self" && (
-        <SelfAssessmentPanel people={members} campaigns={campaigns} evaluations={evaluations} selfMode={selfMode} currentUserId={user?.id} />
+        <SelfAssessmentPanel people={members} campaigns={campaigns} evaluations={evaluations} selfMode={selfMode} currentUserId={user?.id}
+          me={user} canSelf={user?.role !== "COMPANY_ADMIN"} />
       )}
       {view === "managerial" && <ManagerialSelfAssessmentPanel />}
       {view === "monkey" && <MonkeyManagementPanel />}
