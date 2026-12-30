@@ -137,6 +137,10 @@ export default function SelfAssessmentPanel({
       .then((r) => setMatrices(r.data.results))
       .catch(() => setLoadError(true));
   }, []);
+  // Lecture seule (directeur, CEO) : première personne de l'équipe ouverte d'office.
+  useEffect(() => {
+    if (!canSelf && personId === "" && others.length > 0) setPersonId(others[0].id);
+  }, [canSelf, personId, others]);
 
   const person = (personId === currentUserId && me ? (me as UserRecord) : null) ?? people.find((p) => p.id === personId) ?? null;
   const campaign = campaigns.find((c) => c.id === campaignId) ?? null;
