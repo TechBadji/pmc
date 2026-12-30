@@ -34,6 +34,7 @@
     "score": "eNPS",
     "average": "Note moyenne : {{value}} / 10",
     "respondents": "{{n}} répondant(s) sur {{headcount}}",
+    "withheld": "Résultat global masqué : sans les équipes publiées, il resterait trop peu de réponses, qui pourraient être isolées.",
     "notPublished": "Pas encore publié : {{n}} réponse(s), il en faut au moins {{min}} pour préserver l'anonymat.",
     "distribution": "Répartition des notes",
     "byDirection": "Par direction",

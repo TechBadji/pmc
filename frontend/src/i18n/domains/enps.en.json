@@ -34,6 +34,7 @@
     "score": "eNPS",
     "average": "Average score: {{value}} / 10",
     "respondents": "{{n}} respondent(s) out of {{headcount}}",
+    "withheld": "Overall result hidden: outside the published teams too few answers would remain, and they could be singled out.",
     "notPublished": "Not published yet: {{n}} answer(s), at least {{min}} are needed to protect anonymity.",
     "distribution": "Score distribution",
     "byDirection": "By department",

@@ -27,7 +27,7 @@ from reportlab.lib import colors
 from reportlab.lib.units import mm
 from reportlab.platypus import Flowable, NextPageTemplate, Spacer
 
-from apps.core.scoping import heads_by_department, team_of
+from apps.core.scoping import responses_of_team
 from apps.core.models import Department, User
 from apps.evaluations.feedforward_report import (
     BLUE,
@@ -238,11 +238,8 @@ def _psi(perimeter, campaign, threshold):
     else:
         # Comme à l'écran : le chef de l'équipe compte dans celle du dessus, les
         # chefs de ses services directs comptent dans la sienne.
-        heads, parents_of = heads_by_department(perimeter.company.id)
-        candidates = PsychologicalSafetyResponse.objects.filter(
-            company=perimeter.company, campaign=campaign, scope=PsychologicalSafetyResponse.Scope.TEAM,
-            team__in=[perimeter.team.id] + [d for d, p in parents_of.items() if p == perimeter.team.id])
-        rows = [r for r in candidates if team_of(r.respondent_id, r.team_id, heads, parents_of) == perimeter.team.id]
+        rows = responses_of_team(PsychologicalSafetyResponse.objects.filter(
+            company=perimeter.company, campaign=campaign, scope=PsychologicalSafetyResponse.Scope.TEAM), perimeter.team)
     rows = [r for r in rows if len(r.scores or []) >= 12]
     if len(rows) < threshold:
         return None

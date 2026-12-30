@@ -135,3 +135,14 @@ def team_of(user_id, department_id, heads, parents):
     if department_id is not None and heads.get(department_id) == user_id:
         return parents.get(department_id)
     return department_id
+
+
+def responses_of_team(qs, team):
+    """Réponses (PSI, eNPS) à compter pour `team`, comme à l'écran : celles du
+    chef de l'équipe vont à l'équipe du dessus, celles des chefs de ses
+    services directs comptent dans la sienne. `qs` est déjà filtré par
+    entreprise, campagne et portée."""
+    heads, parents = heads_by_department(team.company_id)
+    children = [d for d, p in parents.items() if p == team.id]
+    return [r for r in qs.filter(team__in=[team.id] + children)
+            if team_of(r.respondent_id, r.team_id, heads, parents) == team.id]

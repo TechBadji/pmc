@@ -653,7 +653,16 @@ class EnpsResponseViewSet(viewsets.ModelViewSet):
         payload = {"teams": teams}
         if user.role in (user.Role.COMPANY_ADMIN, user.Role.SUPER_ADMIN) and not team:
             headcount = User.objects.filter(company_id=user.company_id, is_active=True).count()
-            payload["company"] = enps_summary(all_responses, headcount, min_respondents)
+            company = enps_summary(all_responses, headcount, min_respondents)
+            # Pas de soustraction possible : si les réponses hors des équipes
+            # publiées (chefs de direction, petites équipes) sont moins
+            # nombreuses que le seuil, l'ensemble les trahirait.
+            published = {t["team"] for t in teams if t["published"]}
+            remainder = sum(1 for r in all_responses if r.team_id not in published)
+            if company["published"] and 0 < remainder < min_respondents:
+                company = {k: company[k] for k in ("respondents", "headcount", "min_respondents")}
+                company.update({"published": False, "withheld": True})
+            payload["company"] = company
         return Response(payload)
 
 

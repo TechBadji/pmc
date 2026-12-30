@@ -31,6 +31,7 @@ from apps.evaluations.feedforward_report import (
 )
 from apps.evaluations.models import EvaluationCampaign
 from apps.evaluations.report_ai import render_executive, strategic_summary
+from apps.core.scoping import responses_of_team
 from apps.evaluations.talent_reports import People, _cover, _intro, _recommendations
 
 from .models import EnpsResponse
@@ -188,7 +189,7 @@ class EnpsDirectionsChart(Flowable):
 def _rows(company, team, campaign):
     qs = EnpsResponse.objects.filter(company=company, campaign=campaign)
     if team is not None:
-        qs = qs.filter(team=team)
+        return responses_of_team(qs, team)
     return list(qs)
 
 

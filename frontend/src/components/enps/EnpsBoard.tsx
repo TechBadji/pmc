@@ -146,6 +146,9 @@ function SummaryCard({ summary }: { summary: EnpsSummary }) {
   if (!summary.respondents) {
     return <Alert severity="info">{t("enps.noData")}</Alert>;
   }
+  if ((summary as { withheld?: boolean }).withheld) {
+    return <Alert severity="info">{t("enps.withheld")}</Alert>;
+  }
   if (!summary.published || summary.enps === undefined || !summary.percentages || !summary.distribution) {
     return <Alert severity="info">{t("enps.notPublished", { n: summary.respondents, min: summary.min_respondents })}</Alert>;
   }
