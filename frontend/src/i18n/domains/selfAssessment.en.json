@@ -32,7 +32,15 @@
   },
   "performanceScale": {
     "title": "Performance scale (Altitude)",
-    "hint": "The objectives achievement rate places performance on five levels."
+    "hint": "Altitude = achievement rate of Business and People objectives. Colours match the ID-3A matrix.",
+    "headline": "Five Altitude levels place performance, from missed objectives to benchmark performance.",
+    "reading": {
+      "VERY_LOW": "Objectives largely missed; a recovery plan is required.",
+      "LOW": "Results below expectations; targeted support is needed.",
+      "AVERAGE": "Expectations partly met; improvement areas are identified.",
+      "GOOD": "Objectives met; solid, reliable contribution.",
+      "OUTSTANDING": "Objectives exceeded; a benchmark for the organisation."
+    }
   },
   "referential": {
     "subtitle": "Each position's skills, their description, the 1-5 grid and the weighting.",

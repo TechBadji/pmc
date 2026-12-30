@@ -32,7 +32,15 @@
   },
   "performanceScale": {
     "title": "Échelle des performances (Altitude)",
-    "hint": "Le taux d'atteinte des objectifs situe la performance sur cinq paliers."
+    "hint": "Altitude = taux d'atteinte des objectifs Business et People. Les couleurs sont celles de la matrice ID-3A.",
+    "headline": "Cinq paliers d'Altitude situent la performance, de l'objectif manqué à la performance de référence.",
+    "reading": {
+      "VERY_LOW": "Objectifs largement manqués ; un plan de redressement s'impose.",
+      "LOW": "Résultats en deçà des attentes ; un accompagnement ciblé est nécessaire.",
+      "AVERAGE": "Attentes en partie atteintes ; des marges de progrès sont identifiées.",
+      "GOOD": "Objectifs atteints ; contribution solide et fiable.",
+      "OUTSTANDING": "Objectifs dépassés ; performance de référence pour l'organisation."
+    }
   },
   "referential": {
     "subtitle": "Les compétences de chaque poste, leur description, la grille 1 à 5 et la pondération.",
