@@ -10,7 +10,7 @@ from django.db import transaction
 
 from apps.core.models import Company, Department
 from apps.skills.models import SkillItem, SkillMatrix
-from apps.skills.zone_ci_grids import HARD_GRIDS
+from apps.skills.zone_ci_grids import BASE_GRIDS, HARD_GRIDS, UPPER
 
 HARD = {
     "direction": ["Pilotage stratégique et plan triennal", "Gouvernance et réglementation CIMA",
@@ -277,6 +277,7 @@ class Command(BaseCommand):
         except Company.DoesNotExist:
             raise CommandError(f"Entreprise introuvable : « {opts['company']} ».")
         absent = sorted({n for names in HARD.values() for n in names} - set(HARD_GRIDS))
+        absent += sorted(set(UPPER) - set(BASE_GRIDS))
         if absent:
             raise CommandError(f"Grilles manquantes : {', '.join(absent)}")
         depts = {d.code: d for d in Department.objects.filter(company=company)}
@@ -301,7 +302,8 @@ class Command(BaseCommand):
                     SkillItem.objects.bulk_create(
                         SkillItem(matrix=matrix, name=n, order=i) for i, n in enumerate(items, 1))
                 for item in matrix.items.all():
-                    old_template = kind == SkillMatrix.SkillType.HARD and item.level_descriptors == hard_grid(item.name, family)
+                    old_template = kind == SkillMatrix.SkillType.HARD and item.level_descriptors in (
+                        hard_grid(item.name, family), BASE_GRIDS.get(item.name))
                     if item.level_descriptors and not old_template and not opts["force_grids"]:
                         continue
                     if kind == SkillMatrix.SkillType.SOFT:
