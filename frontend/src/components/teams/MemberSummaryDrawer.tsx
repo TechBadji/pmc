@@ -22,9 +22,11 @@ import {
   TextField,
   Box,
   Button,
+  Checkbox,
   Chip,
   CircularProgress,
   Drawer,
+  FormControlLabel,
   IconButton,
   LinearProgress,
   Stack,
@@ -65,6 +67,8 @@ interface Props {
   reports?: UserRecord[];
   /** Présent si l'utilisateur peut réaffecter ce collaborateur : nouveau département et responsable. */
   onReassign?: (member: UserRecord, department: number, manager: number | null) => Promise<void>;
+  /** CEO seulement : place la personne à la tête du service choisi. */
+  onAppointHead?: (member: UserRecord, department: number) => Promise<void>;
   /** Collaborateurs visibles, proposés comme chef direct dans le service choisi. */
   colleagues?: UserRecord[];
   /** Ouvre la fiche d'un de ces collaborateurs. */
@@ -134,7 +138,7 @@ function NotesList({ notes, color, emptyLabel }: { notes: SkillNote[]; color: st
 /** Résumé de la fiche d'un collaborateur, ouvert depuis « Mon équipe » sans
  * quitter la liste, organisé en blocs : parcours, performance, compétences,
  * forces et faiblesses, historique ; la fiche complète reste à un clic. */
-export default function MemberSummaryDrawer({ member, evaluations, canEvaluate, onResetPassword, reports = [], onOpenMember, onReassign, colleagues = [], onClose }: Props) {
+export default function MemberSummaryDrawer({ member, evaluations, canEvaluate, onResetPassword, reports = [], onOpenMember, onReassign, onAppointHead, colleagues = [], onClose }: Props) {
   const [confirmReset, setConfirmReset] = useState(false);
   const [resetDone, setResetDone] = useState(false);
   const [resetError, setResetError] = useState<ApiErrorInfo | null>(null);
@@ -143,6 +147,7 @@ export default function MemberSummaryDrawer({ member, evaluations, canEvaluate, 
   const [targets, setTargets] = useState<ReassignTarget[]>([]);
   const [targetDept, setTargetDept] = useState<number | "">("");
   const [targetManager, setTargetManager] = useState<number | "">("");
+  const [makeHead, setMakeHead] = useState(false);
   const [reassignError, setReassignError] = useState<ApiErrorInfo | null>(null);
   const [reassignDone, setReassignDone] = useState<string | null>(null);
   useEffect(() => {
@@ -173,6 +178,7 @@ export default function MemberSummaryDrawer({ member, evaluations, canEvaluate, 
     setReassignOpen(false);
     setTargetDept("");
     setTargetManager("");
+    setMakeHead(false);
     setReassignError(null);
     setReassignDone(null);
   }, [member?.id]);
@@ -472,6 +478,14 @@ export default function MemberSummaryDrawer({ member, evaluations, canEvaluate, 
                         </MenuItem>
                       ))}
                     </TextField>
+                    {onAppointHead && (
+                      <FormControlLabel
+                        control={<Checkbox size="small" checked={makeHead} onChange={(e) => setMakeHead(e.target.checked)} />}
+                        label={<Typography variant="body2">{t("orgStructure.makeHead")}</Typography>}
+                      />
+                    )}
+                    {makeHead && <Typography variant="caption" color="text.secondary">{t("orgStructure.makeHeadHint")}</Typography>}
+                    {!makeHead && (
                     <TextField
                       select
                       size="small"
@@ -489,6 +503,7 @@ export default function MemberSummaryDrawer({ member, evaluations, canEvaluate, 
                         <MenuItem key={c.id} value={c.id}>{c.full_name || c.email}{c.position ? ` — ${c.position}` : ""}</MenuItem>
                       ))}
                     </TextField>
+                    )}
                     <Stack direction="row" spacing={1} justifyContent="flex-end">
                       <Button size="small" onClick={() => setReassignOpen(false)}>{t("common.cancel")}</Button>
                       <Button
@@ -499,6 +514,14 @@ export default function MemberSummaryDrawer({ member, evaluations, canEvaluate, 
                           if (targetDept === "") return;
                           setReassignError(null);
                           try {
+                            if (makeHead && onAppointHead) {
+                              await onAppointHead(member, targetDept);
+                              const dept = targets.find((x) => x.id === targetDept);
+                              setReassignDone(t("orgStructure.appointed", { name: member.full_name || member.email, team: dept?.name ?? "" }));
+                              setReassignOpen(false);
+                              setTargets([]);
+                              return;
+                            }
                             await onReassign(member, targetDept, targetManager === "" ? null : targetManager);
                             const dept = targets.find((x) => x.id === targetDept);
                             const head = headsOf(targetDept).find((h) => h.id === targetManager) ?? (() => { const c = colleagues.find((x) => x.id === targetManager); return c ? { name: c.full_name || c.email } : undefined; })();

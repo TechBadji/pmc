@@ -1,0 +1,18 @@
+{
+  "orgStructure": {
+    "makeHead": "Make head of this department",
+    "makeHeadHint": "They become its head, become a manager if needed and report to the head one level up. The former head's reports move under them.",
+    "appointed": "{{name}} is now head of “{{team}}”.",
+    "editDept": "Edit department",
+    "editTitle": "Edit “{{name}}”",
+    "head": "Department head",
+    "noHead": "None (vacant)",
+    "headHint": "The new head joins this department and becomes a manager if needed. People who reported to the former head move under them; a vacant post moves them one level up.",
+    "parent": "Part of",
+    "noParent": "None (top-level division)",
+    "parentHint": "The department and everything under it move together. Its head will report to the head of the new place.",
+    "save": "Save",
+    "saved": "“{{name}}” is updated.",
+    "unchanged": "Nothing changed: edit the head or the parent before saving."
+  }
+}

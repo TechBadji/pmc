@@ -72,6 +72,13 @@ export default function TeamsPage() {
   const [deptCode, setDeptCode] = useState("");
   // Rattachement : vide = nouvelle direction, renseigné = service de cette direction.
   const [deptParent, setDeptParent] = useState<number | "">("");
+  // Modification de la structure d'un service par le CEO : chef et rattachement.
+  const [editDept, setEditDept] = useState<Department | null>(null);
+  const [editHead, setEditHead] = useState<number | "">("");
+  const [editParent, setEditParent] = useState<number | "">("");
+  const [editError, setEditError] = useState<ApiErrorInfo | null>(null);
+  const [editNotice, setEditNotice] = useState<string | null>(null);
+  const [editSaving, setEditSaving] = useState(false);
   const [memberForm, setMemberForm] = useState({
     email: "",
     password: "",
@@ -169,6 +176,53 @@ export default function TeamsPage() {
       setSaveError(describeApiError(err));
     } finally {
       setSaving(false);
+    }
+  }
+
+  function openEditDept(dept: Department) {
+    setEditDept(dept);
+    setEditHead(dept.manager ?? "");
+    setEditParent(dept.parent ?? "");
+    setEditError(null);
+    setEditNotice(null);
+  }
+
+  /** Le service lui-même et tout ce qui en dépend : impossible de s'y rattacher. */
+  function subtreeOf(id: number): Set<number> {
+    const out = new Set<number>([id]);
+    let grew = true;
+    while (grew) {
+      grew = false;
+      departments.forEach((d) => {
+        if (d.parent !== null && out.has(d.parent) && !out.has(d.id)) {
+          out.add(d.id);
+          grew = true;
+        }
+      });
+    }
+    return out;
+  }
+
+  async function saveEditDept() {
+    if (!editDept) return;
+    const body: Record<string, number | null> = {};
+    if ((editHead === "" ? null : editHead) !== editDept.manager) body.manager = editHead === "" ? null : editHead;
+    if ((editParent === "" ? null : editParent) !== editDept.parent) body.parent = editParent === "" ? null : editParent;
+    if (Object.keys(body).length === 0) {
+      setEditNotice(t("orgStructure.unchanged"));
+      return;
+    }
+    setEditSaving(true);
+    setEditError(null);
+    try {
+      await apiClient.patch(`/departments/${editDept.id}/`, body, { silent: true });
+      setActionMessage(t("orgStructure.saved", { name: editDept.name }));
+      setEditDept(null);
+      load();
+    } catch (err) {
+      setEditError(describeApiError(err));
+    } finally {
+      setEditSaving(false);
     }
   }
 
@@ -470,6 +524,22 @@ export default function TeamsPage() {
                   <Chip size="small" color="primary" label={t("departments.serviceCount", { count: services.length })} />
                 )}
                 <Chip size="small" label={t("teams.memberCount", { count: dept.member_count })} variant="outlined" />
+                {user?.role === "COMPANY_ADMIN" && (
+                  <Tooltip title={t("orgStructure.editDept")}>
+                    <IconButton
+                      size="small"
+                      aria-label={t("orgStructure.editDept")}
+                      sx={{ ml: "auto" }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openEditDept(dept);
+                      }}
+                      onFocus={(e) => e.stopPropagation()}
+                    >
+                      <EditOutlinedIcon fontSize="small" />
+                    </IconButton>
+                  </Tooltip>
+                )}
               </Stack>
             </AccordionSummary>
             <AccordionDetails>
@@ -755,6 +825,68 @@ export default function TeamsPage() {
         </DialogActions>
       </Dialog>
 
+      <Dialog open={editDept !== null} onClose={() => setEditDept(null)} fullWidth maxWidth="sm">
+        <DialogTitle>{t("orgStructure.editTitle", { name: editDept?.name ?? "" })}</DialogTitle>
+        <DialogContent>
+          <Stack spacing={2} sx={{ mt: 1 }}>
+            <InlineApiError info={editError} onClose={() => setEditError(null)} />
+            {editNotice && <Alert severity="info">{editNotice}</Alert>}
+            <TextField
+              select
+              label={t("orgStructure.head")}
+              value={editHead}
+              onChange={(e) => {
+                setEditHead(e.target.value === "" ? "" : Number(e.target.value));
+                setEditNotice(null);
+              }}
+              helperText={t("orgStructure.headHint")}
+              fullWidth
+            >
+              <MenuItem value="">{t("orgStructure.noHead")}</MenuItem>
+              {members
+                .filter((m) => m.is_active && m.role !== "COMPANY_ADMIN")
+                .sort((a, b) => (a.full_name || a.email).localeCompare(b.full_name || b.email))
+                .map((m) => (
+                  <MenuItem key={m.id} value={m.id}>
+                    {m.full_name || m.email}
+                    {m.department_name ? ` — ${m.department_name}` : ""}
+                  </MenuItem>
+                ))}
+            </TextField>
+            <TextField
+              select
+              label={t("orgStructure.parent")}
+              value={editParent}
+              onChange={(e) => {
+                setEditParent(e.target.value === "" ? "" : Number(e.target.value));
+                setEditNotice(null);
+              }}
+              helperText={t("orgStructure.parentHint")}
+              fullWidth
+            >
+              <MenuItem value="">{t("orgStructure.noParent")}</MenuItem>
+              {editDept &&
+                (() => {
+                  const blocked = subtreeOf(editDept.id);
+                  return tree
+                    .filter(({ dept: d }) => !blocked.has(d.id))
+                    .map(({ dept: d, level }) => (
+                      <MenuItem key={d.id} value={d.id} sx={{ pl: 2 + 2 * level }}>
+                        {level > 0 ? `${"— ".repeat(level)}${d.name}` : d.name}
+                      </MenuItem>
+                    ));
+                })()}
+            </TextField>
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setEditDept(null)}>{t("common.cancel")}</Button>
+          <Button variant="contained" disabled={editSaving} onClick={saveEditDept}>
+            {t("orgStructure.save")}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
       <Dialog open={deptDialog} onClose={() => setDeptDialog(false)} fullWidth maxWidth="xs">
         <DialogTitle>{t("departments.newDepartment")}</DialogTitle>
         <DialogContent>
@@ -964,6 +1096,14 @@ export default function TeamsPage() {
           summaryMember && departments.some((d) => d.id === summaryMember.department && canManage(d, summaryMember))
             ? async (m, department, manager) => {
                 await apiClient.patch(`/users/${m.id}/`, { department, ...(manager !== null && { manager }) }, { silent: true });
+                load();
+              }
+            : undefined
+        }
+        onAppointHead={
+          user?.role === "COMPANY_ADMIN" && summaryMember && summaryMember.role !== "COMPANY_ADMIN"
+            ? async (m, department) => {
+                await apiClient.post(`/users/${m.id}/appoint-head/`, { department }, { silent: true });
                 load();
               }
             : undefined

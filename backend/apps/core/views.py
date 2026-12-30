@@ -2,6 +2,7 @@ import csv
 import io
 
 import django_filters
+from django.db import transaction
 from django.db.models import Q
 from django.http import HttpResponse
 from django.utils import timezone
@@ -881,6 +882,7 @@ class DepartmentViewSet(CompanyScopedQuerySetMixin, viewsets.ModelViewSet):
             company=department.company,
         )
 
+    @transaction.atomic
     def perform_update(self, serializer):
         before = {"name": serializer.instance.name, "code": serializer.instance.code, "manager_id": serializer.instance.manager_id}
         # Structure (chef, rattachement) réservée au CEO : un directeur qui la
@@ -890,7 +892,24 @@ class DepartmentViewSet(CompanyScopedQuerySetMixin, viewsets.ModelViewSet):
             data, inst = serializer.validated_data, serializer.instance
             if ("parent" in data and data["parent"] != inst.parent) or ("manager" in data and data["manager"] != inst.manager):
                 raise PermissionDenied("Seul le CEO peut changer le chef ou le rattachement d'un département.")
+        from apps.core.org_changes import appoint_head, realign_after_move, vacate_head
+
+        # Le chef est posé par appoint_head/vacate_head, qui réalignent aussi les
+        # responsables (membres, chefs des services rattachés).
+        missing = object()
+        new_head = serializer.validated_data.pop("manager", missing)
+        old_parent = serializer.instance.parent_id
+        if new_head is not missing and new_head is not None and not new_head.is_active:
+            raise ValidationError({"manager": f"{new_head.get_full_name()} a un compte bloqué : débloquez-le avant d'en faire le chef du service."})
         department = serializer.save()
+        if new_head is not missing and new_head != department.manager:
+            if new_head is None:
+                vacate_head(department)
+            else:
+                appoint_head(department, new_head)
+            department.refresh_from_db()
+        if department.parent_id != old_parent:
+            realign_after_move(department)
         changed = [field for field, old in before.items() if old != getattr(department, field)]
         if changed:
             log_event(
@@ -1020,6 +1039,37 @@ class UserViewSet(CompanyScopedQuerySetMixin, viewsets.ModelViewSet):
             person.save(update_fields=["leadership_stats"])
         log_event(actor, "leadership.stats_updated", f"a mis à jour les chiffres de l'équipe dirigeante ({len(updates)} personne(s)).", company=actor.company)
         return Response({"updated": len(updates)})
+
+    @action(detail=True, methods=["post"], url_path="appoint-head")
+    def appoint_head(self, request, pk=None):
+        """Le CEO place une personne à la tête d'un service, en une fois : elle
+        y est affectée, devient manager si besoin, rend compte au chef du niveau
+        au-dessus, et les membres de l'ancien chef passent sous elle."""
+        from apps.core.org_changes import appoint_head
+
+        actor = request.user
+        if actor.role != User.Role.COMPANY_ADMIN:
+            raise PermissionDenied("Seul le CEO peut nommer le chef d'un service.")
+        person = self.get_object()
+        if person.company_id != actor.company_id or person.role == User.Role.COMPANY_ADMIN:
+            raise PermissionDenied("Cette personne ne peut pas être nommée chef d'un service.")
+        if not person.is_active:
+            raise ValidationError({"department": f"{person.get_full_name()} a un compte bloqué : débloquez-le avant d'en faire le chef d'un service."})
+        dept_id = request.data.get("department")
+        department = Department.objects.filter(pk=dept_id, company_id=actor.company_id).first() if dept_id else None
+        if department is None:
+            raise ValidationError({"department": "Choisissez le service dont cette personne devient le chef."})
+        previous = department.manager
+        appoint_head(department, person)
+        log_event(
+            actor,
+            "department.head_appointed",
+            f"a nommé {person.get_full_name()} chef de « {department.name} »"
+            + (f" (à la place de {previous.get_full_name()})." if previous and previous.id != person.id else "."),
+            company=actor.company,
+        )
+        person.refresh_from_db()
+        return Response(self.get_serializer(person).data)
 
     @staticmethod
     def _assignable_roles(actor):

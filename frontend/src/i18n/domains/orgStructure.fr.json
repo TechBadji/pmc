@@ -1,0 +1,18 @@
+{
+  "orgStructure": {
+    "makeHead": "Nommer chef de ce service",
+    "makeHeadHint": "Elle en devient la responsable, passe manager si besoin et rend compte au chef du niveau au-dessus. Les membres de l'ancien chef passent sous elle.",
+    "appointed": "{{name}} est maintenant chef de « {{team}} ».",
+    "editDept": "Modifier le service",
+    "editTitle": "Modifier « {{name}} »",
+    "head": "Chef du service",
+    "noHead": "Aucun (poste vacant)",
+    "headHint": "Le nouveau chef rejoint ce service et passe manager si besoin. Les personnes qui relevaient de l'ancien chef passent sous lui ; un poste vacant les fait remonter au niveau au-dessus.",
+    "parent": "Rattaché à",
+    "noParent": "Aucun (direction de premier niveau)",
+    "parentHint": "Le service et tout ce qui en dépend se déplacent ensemble. Son chef rendra compte au chef de la nouvelle place.",
+    "save": "Enregistrer",
+    "saved": "« {{name}} » est mis à jour.",
+    "unchanged": "Rien n'a changé : modifiez le chef ou le rattachement avant d'enregistrer."
+  }
+}
