@@ -159,8 +159,12 @@ export default function GapAnalysisCard({ evaluation }: { evaluation: Evaluation
                 { x: rx, y: ry, c: realColor, title: t("gapAnalysis.actualProfile", { campaign: evaluation.campaign_name }), s: ssi, h: hsi, a: altitude, up: !objAbove },
               ].map((p, i) => {
                 // Au-dessus (ou au-dessous) du portrait ; sur le côté s'il sortirait du cadre.
-                const side = p.up && p.y - r - 36 <= 12;
-                const right = p.x < ML + pw * 0.6;
+                // … ou s'il toucherait l'accolade GAP SSI en bas ; du côté opposé à l'autre portrait.
+                const side = (p.up && p.y - r - 36 <= 12) || (!p.up && p.y + r + 40 > bracketY - 34);
+                const otherX = i === 0 ? rx : ox;
+                let right = Math.abs(p.x - otherX) > 1 ? p.x >= otherX : p.x < ML + pw * 0.6;
+                if (right && p.x + r + 120 > ML + pw) right = false;
+                else if (!right && p.x - r - 120 < bracketX + 80) right = true; // libellés de l'accolade HSI
                 const tx = side ? p.x + (right ? r + 10 : -(r + 10)) : p.x;
                 const y0 = side ? p.y - 8 : p.up ? p.y - r - 36 : p.y + r + 16;
                 const anchor = side ? (right ? "start" : "end") : "middle";

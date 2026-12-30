@@ -1,0 +1,218 @@
+"""ID-3A Gap Analysis dans les rapports PDF : le profil objectif (cibles HSI et
+SSI fixées dans l'évaluation, Altitude visée 100 %) face au profil réalisé,
+comme la vue « Évaluation finale » de la Matrice ID-3A. GAP = Réalisé − Objectif."""
+from reportlab.lib import colors
+from reportlab.lib.units import mm
+from reportlab.platypus import Flowable
+
+from .feedforward_report import CONTENT_W, F_BOLD, F_REG, name_of
+from .report_photos import draw_photo
+
+GREEN = colors.HexColor("#1F7A4D")
+RED = colors.HexColor("#C0392B")
+NAVY = colors.HexColor("#1F2A44")
+MUTED = colors.HexColor("#6B7280")
+GRID = colors.HexColor("#E5E7EB")
+PANEL = colors.HexColor("#F1F5F4")
+ALTITUDE_TARGET = 100
+
+
+def fmt(v):
+    return f"{v:.1f}".replace(".", ",")
+
+
+def signed(v, unit=""):
+    sign = "+" if v > 0.04 else "−" if v < -0.04 else ""
+    return f"{sign}{fmt(abs(v))}{unit}"
+
+
+def signed_int(v, unit):
+    v = round(v)
+    return f"{'+' if v > 0 else '−' if v < 0 else ''}{abs(v)}{unit}"
+
+
+def gap_values(e):
+    """(hsi, ssi, hso, ssio, altitude) d'une évaluation, ou None sans objectif HSI/SSI."""
+    hso, ssio = float(e.hso or 0), float(e.ssio or 0)
+    if hso <= 0 or ssio <= 0:
+        return None
+    return float(e.hsi), float(e.ssi), hso, ssio, float(e.altitude_percentage)
+
+
+class GapFigure(Flowable):
+    """Une fiche d'analyse des écarts : repère SSI × HSI à gauche, panneau Altitude à droite."""
+
+    def __init__(self, user, values, campaign_name, height=96 * mm):
+        super().__init__()
+        self.user, self.values, self.campaign, self.h = user, values, campaign_name, height
+
+    def wrap(self, *_args):
+        return CONTENT_W, self.h
+
+    def draw(self):
+        c = self.canv
+        hsi, ssi, hso, ssio, alt = self.values
+        gh, gs, ga = hsi - hso, ssi - ssio, alt - ALTITUDE_TARGET
+        real = GREEN if gh >= 0 and gs >= 0 else RED
+        altc = GREEN if ga >= 0 else RED
+        H = self.h
+
+        # Titre
+        c.setFillColor(NAVY)
+        c.setFont(F_BOLD, 10.5)
+        title = f"ID-3A  |  GAP ANALYSIS {self.campaign.upper()}"
+        c.drawString(0, H - 5 * mm, title)
+        c.setFont(F_REG, 8)
+        c.setFillColor(MUTED)
+        c.drawString(c.stringWidth(title, F_BOLD, 10.5) + 4 * mm, H - 5 * mm,
+                     name_of(self.user) + (f" · {self.user.position}" if self.user.position else ""))
+        c.setStrokeColor(GREEN)
+        c.setLineWidth(1.2)
+        c.line(0, H - 7.5 * mm, CONTENT_W, H - 7.5 * mm)
+
+        # Repère 1 à 5
+        panel_w = 52 * mm
+        x0, y0 = 14 * mm, 12 * mm
+        pw, ph = CONTENT_W - panel_w - 6 * mm - x0, H - 7.5 * mm - 6 * mm - y0
+        clamp = lambda v: min(5, max(1, v))  # noqa: E731
+        sx = lambda v: x0 + (clamp(v) - 1) / 4 * pw  # noqa: E731
+        sy = lambda v: y0 + (clamp(v) - 1) / 4 * ph  # noqa: E731
+        c.setFont(F_REG, 6.5)
+        for v in range(1, 6):
+            c.setStrokeColor(GRID)
+            c.setLineWidth(0.4)
+            c.line(sx(v), y0, sx(v), y0 + ph)
+            c.line(x0, sy(v), x0 + pw, sy(v))
+            c.setFillColor(MUTED)
+            c.drawCentredString(sx(v), y0 - 3.5 * mm, str(v))
+            c.drawRightString(x0 - 2 * mm, sy(v) - 2, str(v))
+        c.setStrokeColor(NAVY)
+        c.setLineWidth(1)
+        c.line(x0, y0, x0, y0 + ph)
+        c.line(x0, y0, x0 + pw, y0)
+        c.setFillColor(NAVY)
+        c.setFont(F_BOLD, 7)
+        c.drawCentredString(x0 + pw / 2, 2 * mm, "ATTITUDES — Soft Skills Index (SSI) /5")
+        c.saveState()
+        c.translate(3 * mm, y0 + ph / 2)
+        c.rotate(90)
+        c.drawCentredString(0, 0, "APTITUDES — Hard Skills Index (HSI) /5")
+        c.restoreState()
+
+        ox, oy, rx, ry = sx(ssio), sy(hso), sx(ssi), sy(hsi)
+        bx, by = x0 + 4 * mm, y0 + 5 * mm
+        # Projections
+        for x, y, col in ((ox, oy, GREEN), (rx, ry, real)):
+            c.saveState()
+            c.setStrokeColor(col)
+            c.setLineWidth(0.6)
+            c.setDash(1.2, 1.8)
+            c.line(bx, y, x, y)
+            c.line(x, y, x, by)
+            c.restoreState()
+        # Accolades GAP
+        for (x1, y1, x2, y2), g in (((bx, oy, bx, ry), gh), ((ox, by, rx, by), gs)):
+            col = RED if g < 0 else GREEN
+            c.setStrokeColor(col)
+            c.setFillColor(col)
+            c.setLineWidth(1.3)
+            c.line(x1, y1, x2, y2)
+            c.circle(x1, y1, 0.8 * mm, stroke=0, fill=1)
+            c.circle(x2, y2, 0.8 * mm, stroke=0, fill=1)
+        c.setFont(F_BOLD, 6.5)
+        obj_above = oy >= ry
+        c.setFillColor(GREEN)
+        c.drawString(bx + 2 * mm, oy + (1.5 * mm if obj_above else -3.5 * mm), f"{fmt(hso)} Objectif")
+        c.setFillColor(real)
+        c.drawString(bx + 2 * mm, ry + (-3.5 * mm if obj_above else 1.5 * mm), f"{fmt(hsi)} Réalisé")
+        if abs(oy - ry) > 9 * mm:
+            c.setFont(F_BOLD, 7.5)
+            c.setFillColor(RED if gh < 0 else GREEN)
+            c.drawString(bx + 2 * mm, (oy + ry) / 2 - 1, f"GAP HSI : {signed(gh)} pt")
+        c.setFont(F_BOLD, 7.5)
+        c.setFillColor(RED if gs < 0 else GREEN)
+        c.drawCentredString((ox + rx) / 2, by + 6.5 * mm, f"GAP SSI : {signed(gs)} pt")
+        c.setFont(F_BOLD, 6.5)
+        left_real = rx < ox
+        c.setFillColor(real)
+        (c.drawRightString if left_real else c.drawString)(rx, by + 2 * mm, f"{fmt(ssi)} Réalisé")
+        c.setFillColor(GREEN)
+        (c.drawString if left_real else c.drawRightString)(ox, by + 2 * mm, f"{fmt(ssio)} Objectif")
+
+        # Portraits et étiquettes
+        r = 5.5 * mm
+        for x, y, col, label, s, h, a, up in ((ox, oy, GREEN, "OBJECTIF", ssio, hso, ALTITUDE_TARGET, obj_above),
+                                              (rx, ry, real, "RÉALISÉ", ssi, hsi, alt, not obj_above)):
+            c.setFillColor(colors.white)
+            c.setStrokeColor(col)
+            c.setLineWidth(1.6)
+            c.circle(x, y, r + 0.8 * mm, stroke=1, fill=1)
+            draw_photo(c, self.user, x, y, r, ring=col)
+            lines = [f"{label} {self.campaign.upper()}", f"SSI {fmt(s)}  |  HSI {fmt(h)}", f"Altitude : {round(a)} %"]
+            # Sur le côté (à l'opposé de l'autre portrait) si l'étiquette sortirait du cadre ou toucherait le GAP SSI.
+            other_x = rx if label == "OBJECTIF" else ox
+            side = (up and y + r + 11 * mm > y0 + ph + 4 * mm) or (not up and y - r - 10 * mm < by + 9 * mm)
+            c.setFont(F_BOLD, 6.3)
+            c.setFillColor(col)
+            for i, txt in enumerate(lines):
+                if side:
+                    right = x >= other_x if abs(x - other_x) > 1 else x < x0 + pw * 0.6
+                    if right and x + r + 30 * mm > x0 + pw:
+                        right = False
+                    elif not right and x - r - 30 * mm < bx + 20 * mm:  # libellés de l'accolade HSI
+                        right = True
+                    tx = x + (r + 2.5 * mm) * (1 if right else -1)
+                    ty = y - 1 * mm - i * 2.8 * mm
+                    (c.drawString if right else c.drawRightString)(tx, ty, txt)
+                else:
+                    ty = (y + r + 8.5 * mm - i * 2.8 * mm) if up else (y - r - 3.5 * mm - i * 2.8 * mm)
+                    c.drawCentredString(x, ty, txt)
+
+        # Panneau Altitude
+        px = CONTENT_W - panel_w
+        top = H - 7.5 * mm - 4 * mm
+        c.setFillColor(PANEL)
+        c.roundRect(px, y0 - 4 * mm, panel_w, top - y0 + 4 * mm, 2 * mm, stroke=0, fill=1)
+        ix = px + 4 * mm
+        c.setFillColor(NAVY)
+        c.setFont(F_BOLD, 9)
+        c.drawString(ix, top - 6 * mm, "ALTITUDE")
+        c.setFont(F_REG, 6.5)
+        c.setFillColor(MUTED)
+        c.drawString(ix, top - 9.5 * mm, "Performance individuelle (%)")
+        for i, (label, value, col) in enumerate((("Objectif initial", f"{ALTITUDE_TARGET} %", GREEN), ("Résultat atteint", f"{round(alt)} %", altc))):
+            yy = top - 17 * mm - i * 10 * mm
+            c.setStrokeColor(col)
+            c.setFillColor(colors.white)
+            c.setLineWidth(1.2)
+            c.circle(ix + 3.5 * mm, yy, 3.6 * mm, stroke=1, fill=1)
+            draw_photo(c, self.user, ix + 3.5 * mm, yy, 3 * mm, ring=col)
+            c.setFont(F_REG, 6.3)
+            c.setFillColor(MUTED)
+            c.drawString(ix + 9 * mm, yy + 1 * mm, label)
+            c.setFont(F_BOLD, 9.5)
+            c.setFillColor(col)
+            c.drawString(ix + 9 * mm, yy - 3 * mm, value)
+        yy = top - 38 * mm
+        c.setStrokeColor(GRID)
+        c.setLineWidth(0.5)
+        c.line(ix, yy + 3 * mm, px + panel_w - 4 * mm, yy + 3 * mm)
+        c.setFont(F_BOLD, 6.5)
+        c.setFillColor(NAVY)
+        c.drawString(ix, yy - 1 * mm, "GAP PERFORMANCE")
+        c.setFont(F_BOLD, 16)
+        c.setFillColor(altc)
+        c.drawString(ix, yy - 8 * mm, signed_int(ga, " pts"))
+        c.setFont(F_REG, 6.3)
+        c.setFillColor(MUTED)
+        c.drawString(ix, yy - 11.5 * mm, f"{round(alt)} % − {ALTITUDE_TARGET} %")
+        # Synthèse des écarts
+        yy -= 15 * mm
+        c.line(ix, yy, px + panel_w - 4 * mm, yy)
+        for i, (k, v, g) in enumerate((("HSI", f"{signed(gh)} pt", gh), ("SSI", f"{signed(gs)} pt", gs), ("Altitude", signed_int(ga, " pp"), ga))):
+            ty = yy - 5 * mm - i * 4.6 * mm
+            c.setFont(F_BOLD, 8.5)
+            c.setFillColor(NAVY)
+            c.drawString(ix, ty, k)
+            c.setFillColor(RED if g < 0 else GREEN)
+            c.drawRightString(px + panel_w - 4 * mm, ty, v)

@@ -20,7 +20,7 @@ from django.db.models import Q
 from django.utils import timezone
 from reportlab.lib import colors
 from reportlab.lib.units import mm
-from reportlab.platypus import Flowable, NextPageTemplate, Spacer
+from reportlab.platypus import CondPageBreak, Flowable, NextPageTemplate, Spacer
 
 from apps.core.models import Department, PerformanceProfile, User
 
@@ -57,6 +57,7 @@ from .report_ai import render_executive, render_recommendations, strategic_summa
 from . import report_filters as RF
 from .skill_scale import legend as skill_legend, score_label
 from .report_photos import PeopleStrip, Portrait, draw_photo, full_body_of
+from .gap_pdf import GapFigure, gap_values
 
 GREEN = colors.HexColor("#4A9A52")
 RATINGS = [("VERY_LOW", "Très faible", "< 50 %", RED), ("LOW", "Faible", "50-74 %", ORANGE), ("AVERAGE", "Moyen", "75-89 %", colors.HexColor("#D9B42C")),
@@ -435,6 +436,45 @@ def scope_headcount(scope):
     return users.filter(is_active=True).count() or users.count()
 
 
+GAP_FIGURES_MAX = 20
+
+
+def _gap_section(b, rows, campaign):
+    """Évaluation finale : le réalisé face aux objectifs HSI/SSI et à l'Altitude visée (100 %)."""
+    with_gap = [r for r in rows if r["gap"]]
+    b.h1("Évaluation finale — analyse des écarts", "Le profil réalisé face au profil objectif, dans les trois dimensions ID-3A")
+    if not with_gap:
+        b.p("Aucune évaluation de la sélection ne porte d'objectifs HSI et SSI : l'analyse des écarts n'est pas possible. "
+            "Les objectifs se fixent compétence par compétence dans l'évaluation.")
+        return
+    gaps = [(r, r["gap"][0] - r["gap"][2], r["gap"][1] - r["gap"][3], r["gap"][4] - 100) for r in with_gap]
+    n = len(gaps)
+    b.p("Pour chaque personne, l'écart (GAP) est le réalisé moins l'objectif : en points pour les indices HSI et SSI, notés de 1 à 5, "
+        "en points de pourcentage (pp) pour l'Altitude, dont l'objectif est 100 %. Les objectifs HSI et SSI sont ceux fixés dans l'évaluation.")
+    b.kpis([
+        (str(n), "personnes avec des objectifs HSI / SSI"),
+        (signed_avg(sum(g[1] for g in gaps) / n, " pt"), "écart HSI moyen"),
+        (signed_avg(sum(g[2] for g in gaps) / n, " pt"), "écart SSI moyen"),
+        (fmt_pct(pct(sum(1 for g in gaps if g[1] >= 0 and g[2] >= 0), n)), "atteignent leurs deux cibles"),
+    ])
+    ordered = sorted(gaps, key=lambda g: g[3] + 20 * (g[1] + g[2]))
+    b.table("Écarts par personne (Réalisé − Objectif)", ["Personne", "HSI obj.", "HSI réal.", "GAP HSI", "SSI obj.", "SSI réal.", "GAP SSI", "Altitude", "GAP Alt."],
+            [[escape(name_of(r["user"])), fmt_num(r["gap"][2], 1), fmt_num(r["gap"][0], 1), signed_avg(gh, ""), fmt_num(r["gap"][3], 1),
+              fmt_num(r["gap"][1], 1), signed_avg(gs, ""), fmt_pct(round(r["gap"][4])), signed_avg(ga, " pp", 0)] for r, gh, gs, ga in ordered],
+            [40 * mm, 15 * mm, 16 * mm, 16 * mm, 15 * mm, 16 * mm, 16 * mm, 17 * mm, 19 * mm], align=["left"] + ["center"] * 8,
+            note="classement des écarts les plus défavorables aux plus favorables")
+    shown = ordered[:GAP_FIGURES_MAX]
+    b.h2("Fiches individuelles" + (f" — les {GAP_FIGURES_MAX} écarts les plus marqués" if n > GAP_FIGURES_MAX else ""), room=100 * mm)
+    for r, *_ in shown:
+        b.add(CondPageBreak(100 * mm), GapFigure(r["user"], r["gap"], campaign.name), Spacer(1, 4 * mm))
+
+
+def signed_avg(v, unit, digits=1):
+    v = round(v, digits)
+    sign = "+" if v > 0 else "−" if v < 0 else ""
+    return f"{sign}{fmt_num(abs(v), digits)}{unit}"
+
+
 def build_id3a_report(company, campaign, team, prepared_for):
     scope = People.of(company, team)
     evals = scope.evaluations(campaign)
@@ -443,7 +483,7 @@ def build_id3a_report(company, campaign, team, prepared_for):
     rows = []
     for e in evals:
         hsi, ssi, alt = float(e.hsi), float(e.ssi), float(e.altitude_percentage)
-        rows.append(dict(user=e.user, hsi=hsi, ssi=ssi, alt=alt, rating=e.performance_rating, q=quadrant_of(hsi, ssi),
+        rows.append(dict(user=e.user, gap=gap_values(e), hsi=hsi, ssi=ssi, alt=alt, rating=e.performance_rating, q=quadrant_of(hsi, ssi),
                          biz=_f(e.business_objectives_score), ppl=_f(e.people_objectives_score)))
     n = len(rows)
     by_q = Counter(r["q"] for r in rows)
@@ -660,6 +700,8 @@ def build_id3a_report(company, campaign, team, prepared_for):
                   fmt_pct(round(sum(r["alt"] for r in rs) / len(rs))), fmt_pct(pct(sum(1 for r in rs if r["q"] == "talents"), len(rs)))]
                  for d, rs in sorted(by_dept.items())],
                 [56 * mm, 20 * mm, 22 * mm, 22 * mm, 24 * mm, 26 * mm], align=["left", "center", "center", "center", "center", "center"])
+
+    _gap_section(b, rows, campaign)
 
     recs = []
     if by_q["watch"]:
