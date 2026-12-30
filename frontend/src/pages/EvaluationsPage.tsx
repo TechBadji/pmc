@@ -140,7 +140,9 @@ export default function EvaluationsPage() {
   // reste quand certaines sont retirées du périmètre affiché de l'entreprise.
   const [view, setView] = useState<"id3a" | "employee" | "self" | "team" | "managerial" | "monkey" | "feedback" | "forward">(
     () =>
-      scope.firstShown("evaluations", ["id3a", "employee", "self", "team", "managerial", "monkey", "feedback", "forward"] as const)
+      selfMode
+        ? scope.firstShown("evaluations", ["id3a", "employee", "self", "team", "monkey"] as const)
+        : scope.firstShown("evaluations", ["id3a", "employee", "self", "team", "managerial", "monkey", "feedback", "forward"] as const)
   );
   const [departments, setDepartments] = useState<Department[]>([]);
 
@@ -427,7 +429,7 @@ export default function EvaluationsPage() {
           onChange={(_, v) => v && setView(v)}
           sx={{
             height: 40,
-            "& .MuiToggleButton-root": { px: 2, fontWeight: 700, borderColor: "primary.main", color: "primary.main" },
+            "& .MuiToggleButton-root": { px: 1.5, fontSize: 12.5, fontWeight: 700, borderColor: "primary.main", color: "primary.main" },
             "& .Mui-selected": { bgcolor: "primary.main", color: "#fff !important", "&:hover": { bgcolor: "primary.dark" } },
           }}
         >
@@ -435,10 +437,10 @@ export default function EvaluationsPage() {
           {!scope.viewHidden("evaluations.employee") && <ToggleButton value="employee">{t("objectivesSheet.viewEmployee")}</ToggleButton>}
           {!peerReadOnly && !scope.viewHidden("evaluations.self") && <ToggleButton value="self">{t("objectivesSheet.viewSelfAssessment")}</ToggleButton>}
           {!scope.viewHidden("evaluations.team") && <ToggleButton value="team">{t("objectivesSheet.viewTeam")}</ToggleButton>}
-          {!peerReadOnly && !scope.viewHidden("evaluations.managerial") && <ToggleButton value="managerial">{t("objectivesSheet.viewManagerial")}</ToggleButton>}
+          {!peerReadOnly && !selfMode && !scope.viewHidden("evaluations.managerial") && <ToggleButton value="managerial">{t("objectivesSheet.viewManagerial")}</ToggleButton>}
           {!peerReadOnly && !scope.viewHidden("evaluations.monkey") && <ToggleButton value="monkey">{t("objectivesSheet.viewMonkeyManagement")}</ToggleButton>}
-          {!peerReadOnly && !scope.viewHidden("evaluations.feedback") && <ToggleButton value="feedback">{t("feedback360.feedbackTitle")}</ToggleButton>}
-          {!peerReadOnly && !scope.viewHidden("evaluations.forward") && <ToggleButton value="forward">{t("feedback360.forwardTitle")}</ToggleButton>}
+          {!peerReadOnly && !selfMode && !scope.viewHidden("evaluations.feedback") && <ToggleButton value="feedback">{t("feedback360.feedbackTitle")}</ToggleButton>}
+          {!peerReadOnly && !selfMode && !scope.viewHidden("evaluations.forward") && <ToggleButton value="forward">{t("feedback360.forwardTitle")}</ToggleButton>}
         </ToggleButtonGroup>
       </Stack>
 
