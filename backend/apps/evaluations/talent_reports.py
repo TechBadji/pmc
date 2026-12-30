@@ -57,7 +57,7 @@ from .report_ai import render_executive, render_recommendations, strategic_summa
 from . import report_filters as RF
 from .skill_scale import legend as skill_legend, score_label
 from .report_photos import PeopleStrip, Portrait, draw_photo, full_body_of
-from .gap_pdf import GapFigure, gap_values
+from .gap_pdf import GapFigure, gap_values, tier_legend_html
 
 GREEN = colors.HexColor("#4A9A52")
 RATINGS = [("VERY_LOW", "Très faible", "< 50 %", RED), ("LOW", "Faible", "50-74 %", ORANGE), ("AVERAGE", "Moyen", "75-89 %", colors.HexColor("#D9B42C")),
@@ -465,6 +465,8 @@ def _gap_section(b, rows, campaign):
             note="classement des écarts les plus défavorables aux plus favorables")
     shown = ordered[:GAP_FIGURES_MAX]
     b.h2("Fiches individuelles" + (f" — les {GAP_FIGURES_MAX} écarts les plus marqués" if n > GAP_FIGURES_MAX else ""), room=100 * mm)
+    b.p("<b>Lecture du contour</b> (paliers de la matrice ID-3A) : " + tier_legend_html()
+        + ". Le pourcentage au-dessus de chaque portrait est l'Altitude ; la flèche va de l'objectif (Obj.) au réalisé (Réal.).")
     for r, *_ in shown:
         b.add(CondPageBreak(100 * mm), GapFigure(r["user"], r["gap"], campaign.name), Spacer(1, 4 * mm))
 

@@ -15,6 +15,19 @@ MUTED = colors.HexColor("#6B7280")
 GRID = colors.HexColor("#E5E7EB")
 PANEL = colors.HexColor("#F1F5F4")
 ALTITUDE_TARGET = 100
+# Paliers de performance de la matrice ID-3A (frontend theme.ts performanceColors).
+TIERS = [("Très faible (< 50 %)", "#d03b3b"), ("Faible (50-74 %)", "#ec835a"), ("Moyenne (75-89 %)", "#898781"),
+         ("Bonne (90-100 %)", "#81C784"), ("Exceptionnelle (> 100 %)", "#0ca30c")]
+
+
+def tier_color(a):
+    i = 0 if a < 50 else 1 if a < 75 else 2 if a < 90 else 3 if a <= 100 else 4
+    return colors.HexColor(TIERS[i][1])
+
+
+def tier_legend_html():
+    """Légende « Lecture du contour » en balisage Paragraph."""
+    return " · ".join(f'<font color="{c}"><b>{label}</b></font>' for label, c in TIERS)
 
 
 def fmt(v):
@@ -53,8 +66,9 @@ class GapFigure(Flowable):
         c = self.canv
         hsi, ssi, hso, ssio, alt = self.values
         gh, gs, ga = hsi - hso, ssi - ssio, alt - ALTITUDE_TARGET
-        real = GREEN if gh >= 0 and gs >= 0 else RED
-        altc = GREEN if ga >= 0 else RED
+        obj = tier_color(ALTITUDE_TARGET)
+        real = tier_color(alt)
+        altc = real
         H = self.h
 
         # Titre
@@ -102,7 +116,7 @@ class GapFigure(Flowable):
         ox, oy, rx, ry = sx(ssio), sy(hso), sx(ssi), sy(hsi)
         bx, by = x0 + 4 * mm, y0 + 5 * mm
         # Projections
-        for x, y, col in ((ox, oy, GREEN), (rx, ry, real)):
+        for x, y, col in ((ox, oy, obj), (rx, ry, real)):
             c.saveState()
             c.setStrokeColor(col)
             c.setLineWidth(0.6)
@@ -121,10 +135,10 @@ class GapFigure(Flowable):
             c.circle(x2, y2, 0.8 * mm, stroke=0, fill=1)
         c.setFont(F_BOLD, 6.5)
         obj_above = oy >= ry
-        c.setFillColor(GREEN)
-        c.drawString(bx + 2 * mm, oy + (1.5 * mm if obj_above else -3.5 * mm), f"{fmt(hso)} Objectif")
+        c.setFillColor(obj)
+        c.drawString(bx + 2 * mm, oy + (1.5 * mm if obj_above else -3.5 * mm), fmt(hso))
         c.setFillColor(real)
-        c.drawString(bx + 2 * mm, ry + (-3.5 * mm if obj_above else 1.5 * mm), f"{fmt(hsi)} Réalisé")
+        c.drawString(bx + 2 * mm, ry + (-3.5 * mm if obj_above else 1.5 * mm), fmt(hsi))
         if abs(oy - ry) > 9 * mm:
             c.setFont(F_BOLD, 7.5)
             c.setFillColor(RED if gh < 0 else GREEN)
@@ -135,38 +149,46 @@ class GapFigure(Flowable):
         c.setFont(F_BOLD, 6.5)
         left_real = rx < ox
         c.setFillColor(real)
-        (c.drawRightString if left_real else c.drawString)(rx, by + 2 * mm, f"{fmt(ssi)} Réalisé")
-        c.setFillColor(GREEN)
-        (c.drawString if left_real else c.drawRightString)(ox, by + 2 * mm, f"{fmt(ssio)} Objectif")
+        (c.drawRightString if left_real else c.drawString)(rx, by + 2 * mm, fmt(ssi))
+        c.setFillColor(obj)
+        (c.drawString if left_real else c.drawRightString)(ox, by + 2 * mm, fmt(ssio))
 
-        # Portraits et étiquettes
+        # Flèche Objectif → Réalisé, dans le sens de la progression
         r = 5.5 * mm
-        for x, y, col, label, s, h, a, up in ((ox, oy, GREEN, "OBJECTIF", ssio, hso, ALTITUDE_TARGET, obj_above),
-                                              (rx, ry, real, "RÉALISÉ", ssi, hsi, alt, not obj_above)):
+        dx, dy = rx - ox, ry - oy
+        d = (dx * dx + dy * dy) ** 0.5
+        if d > 2 * r + 4 * mm:
+            ux, uy, g = dx / d, dy / d, r + 1.6 * mm
+            x1, y1, x2, y2 = ox + ux * g, oy + uy * g, rx - ux * g, ry - uy * g
+            col = RED if ga < 0 or (gh < 0 and gs < 0) else GREEN
+            c.setStrokeColor(col)
+            c.setFillColor(col)
+            c.setLineWidth(1.5)
+            c.line(x1, y1, x2 - ux * 2 * mm, y2 - uy * 2 * mm)
+            p = c.beginPath()
+            p.moveTo(x2, y2)
+            p.lineTo(x2 - ux * 3 * mm - uy * 1.6 * mm, y2 - uy * 3 * mm + ux * 1.6 * mm)
+            p.lineTo(x2 - ux * 3 * mm + uy * 1.6 * mm, y2 - uy * 3 * mm - ux * 1.6 * mm)
+            p.close()
+            c.drawPath(p, stroke=0, fill=1)
+
+        # Portraits : pourcentage au-dessus (comme la matrice), Obj. / Réal. en dessous
+        profiles = ((ox, oy, obj, "Obj.", ALTITUDE_TARGET), (rx, ry, real, "Réal.", alt))
+        for x, y, col, _label, _a in profiles:
             c.setFillColor(colors.white)
             c.setStrokeColor(col)
             c.setLineWidth(1.6)
             c.circle(x, y, r + 0.8 * mm, stroke=1, fill=1)
             draw_photo(c, self.user, x, y, r, ring=col)
-            lines = [f"{label} {self.campaign.upper()}", f"SSI {fmt(s)}  |  HSI {fmt(h)}", f"Altitude : {round(a)} %"]
-            # Sur le côté (à l'opposé de l'autre portrait) si l'étiquette sortirait du cadre ou toucherait le GAP SSI.
-            other_x = rx if label == "OBJECTIF" else ox
-            side = (up and y + r + 11 * mm > y0 + ph + 4 * mm) or (not up and y - r - 10 * mm < by + 9 * mm)
-            c.setFont(F_BOLD, 6.3)
-            c.setFillColor(col)
-            for i, txt in enumerate(lines):
-                if side:
-                    right = x >= other_x if abs(x - other_x) > 1 else x < x0 + pw * 0.6
-                    if right and x + r + 30 * mm > x0 + pw:
-                        right = False
-                    elif not right and x - r - 30 * mm < bx + 20 * mm:  # libellés de l'accolade HSI
-                        right = True
-                    tx = x + (r + 2.5 * mm) * (1 if right else -1)
-                    ty = y - 1 * mm - i * 2.8 * mm
-                    (c.drawString if right else c.drawRightString)(tx, ty, txt)
-                else:
-                    ty = (y + r + 8.5 * mm - i * 2.8 * mm) if up else (y - r - 3.5 * mm - i * 2.8 * mm)
-                    c.drawCentredString(x, ty, txt)
+        # Textes après les portraits, sur fond blanc : lisibles même quand les portraits se chevauchent.
+        for x, y, col, label, a in profiles:
+            for txt, size, ty in ((f"{round(a)}%", 8.5, y + r + 2.2 * mm), (label, 6.5, y - r - 3.6 * mm)):
+                w = c.stringWidth(txt, F_BOLD, size)
+                c.setFillColor(colors.white)
+                c.rect(x - w / 2 - 0.6 * mm, ty - 0.5 * mm, w + 1.2 * mm, size * 0.8 + 0.8 * mm, stroke=0, fill=1)
+                c.setFillColor(col)
+                c.setFont(F_BOLD, size)
+                c.drawCentredString(x, ty, txt)
 
         # Panneau Altitude
         px = CONTENT_W - panel_w
@@ -180,7 +202,7 @@ class GapFigure(Flowable):
         c.setFont(F_REG, 6.5)
         c.setFillColor(MUTED)
         c.drawString(ix, top - 9.5 * mm, "Performance individuelle (%)")
-        for i, (label, value, col) in enumerate((("Objectif initial", f"{ALTITUDE_TARGET} %", GREEN), ("Résultat atteint", f"{round(alt)} %", altc))):
+        for i, (label, value, col) in enumerate((("Objectif initial", f"{ALTITUDE_TARGET} %", obj), ("Résultat atteint", f"{round(alt)} %", altc))):
             yy = top - 17 * mm - i * 10 * mm
             c.setStrokeColor(col)
             c.setFillColor(colors.white)
