@@ -10,6 +10,7 @@ from django.db import transaction
 
 from apps.core.models import Company, Department
 from apps.skills.models import SkillItem, SkillMatrix
+from apps.skills.zone_ci_grids import HARD_GRIDS
 
 HARD = {
     "direction": ["Pilotage stratégique et plan triennal", "Gouvernance et réglementation CIMA",
@@ -234,7 +235,7 @@ SOFT_GRIDS = {
         "Place le client au cœur de l'activité du service ; reconnu par les clients eux-mêmes."],
 }
 
-# Grilles 1 à 5 des Aptitudes : même progression, adaptée au contexte de chaque famille.
+# Ancien modèle commun (2026-12-30), gardé pour reconnaître et remplacer les grilles qu'il a écrites.
 FAMILY_CONTEXT = {
     "direction": "à l'échelle de l'entreprise et du Groupe", "risque": "sur l'ensemble du dispositif de contrôle",
     "rh": "pour l'ensemble du personnel", "sante": "sur tout le portefeuille santé",
@@ -275,6 +276,9 @@ class Command(BaseCommand):
             company = Company.objects.get(name=opts["company"])
         except Company.DoesNotExist:
             raise CommandError(f"Entreprise introuvable : « {opts['company']} ».")
+        absent = sorted({n for names in HARD.values() for n in names} - set(HARD_GRIDS))
+        if absent:
+            raise CommandError(f"Grilles manquantes : {', '.join(absent)}")
         depts = {d.code: d for d in Department.objects.filter(company=company)}
         missing = sorted(set(DEPARTMENTS) - set(depts))
         unknown = sorted(set(depts) - set(DEPARTMENTS))
@@ -297,16 +301,17 @@ class Command(BaseCommand):
                     SkillItem.objects.bulk_create(
                         SkillItem(matrix=matrix, name=n, order=i) for i, n in enumerate(items, 1))
                 for item in matrix.items.all():
-                    if item.level_descriptors and not opts["force_grids"]:
+                    old_template = kind == SkillMatrix.SkillType.HARD and item.level_descriptors == hard_grid(item.name, family)
+                    if item.level_descriptors and not old_template and not opts["force_grids"]:
                         continue
                     if kind == SkillMatrix.SkillType.SOFT:
                         grid = SOFT_GRIDS.get(item.name)
                     else:
-                        grid = hard_grid(item.name, family) if item.name in HARD[family] else None
-                    if grid:
+                        grid = HARD_GRIDS.get(item.name)
+                    if grid and item.level_descriptors != grid:
+                        grids += 1
                         item.level_descriptors = grid
                         item.save(update_fields=["level_descriptors"])
-                        grids += 1
         if opts["dry_run"]:
             transaction.set_rollback(True)
         self.stdout.write(self.style.SUCCESS(
