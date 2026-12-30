@@ -117,3 +117,21 @@ def readable_department_ids(request, rubrics=None) -> list[int]:
     if peer is None:
         return managed_department_ids(request.user)
     return descendant_ids([peer.id], peer.company_id)
+
+
+def heads_by_department(company_id):
+    """{département: son chef} et {département: son parent}, pour l'entreprise."""
+    from apps.core.models import Department
+
+    rows = list(Department.objects.filter(company_id=company_id).values_list("id", "manager_id", "parent_id"))
+    return {d: m for d, m, _ in rows if m}, {d: p for d, _, p in rows}
+
+
+def team_of(user_id, department_id, heads, parents):
+    """Équipe dont une personne fait partie : son département, sauf si elle en
+    est le chef — elle compte alors dans l'équipe du niveau au-dessus (None
+    pour le chef d'une direction de premier niveau). Le directeur n'est jamais
+    compté dans l'équipe qu'il dirige."""
+    if department_id is not None and heads.get(department_id) == user_id:
+        return parents.get(department_id)
+    return department_id

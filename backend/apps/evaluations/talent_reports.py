@@ -144,7 +144,10 @@ class People:
             heads = heads.filter(parent__isnull=self.group == "directors")
             return qs.filter(pk__in=heads.values("manager_id")).distinct()
         if self.team is not None:
-            qs = qs.filter(Q(department_id__in=self.department_ids()) | Q(pk=self.team.manager_id))
+            # Le directeur n'est pas compté dans l'équipe qu'il dirige.
+            qs = qs.filter(department_id__in=self.department_ids())
+            if self.team.manager_id:
+                qs = qs.exclude(pk=self.team.manager_id)
         return qs.distinct()
 
     def evaluations(self, campaign):

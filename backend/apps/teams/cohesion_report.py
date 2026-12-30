@@ -27,6 +27,7 @@ from reportlab.lib import colors
 from reportlab.lib.units import mm
 from reportlab.platypus import Flowable, NextPageTemplate, Spacer
 
+from apps.core.scoping import heads_by_department, team_of
 from apps.core.models import Department, User
 from apps.evaluations.feedforward_report import (
     BLUE,
@@ -214,13 +215,16 @@ class Perimeter:
         if self.is_org:
             qs = CohesionResponse.objects.filter(scope=CohesionResponse.Scope.ORGANISATION, company=self.company)
         else:
+            # Le directeur n'est pas compté dans l'équipe qu'il dirige.
             qs = CohesionResponse.objects.filter(scope=CohesionResponse.Scope.TEAM, team=self.team)
+            if self.team.manager_id:
+                qs = qs.exclude(respondent_id=self.team.manager_id)
         return _latest(_window(qs, campaign))
 
     def headcount(self):
         if self.is_org:
             return User.objects.filter(company=self.company, is_active=True).count()
-        return self.team.members.count()
+        return self.team.members.exclude(pk=self.team.manager_id).count() if self.team.manager_id else self.team.members.count()
 
 
 def _min_respondents(company):
@@ -232,8 +236,13 @@ def _psi(perimeter, campaign, threshold):
         rows = PsychologicalSafetyResponse.objects.filter(
             company=perimeter.company, campaign=campaign, scope=PsychologicalSafetyResponse.Scope.ORGANISATION)
     else:
-        rows = PsychologicalSafetyResponse.objects.filter(
-            team=perimeter.team, campaign=campaign, scope=PsychologicalSafetyResponse.Scope.TEAM)
+        # Comme à l'écran : le chef de l'équipe compte dans celle du dessus, les
+        # chefs de ses services directs comptent dans la sienne.
+        heads, parents_of = heads_by_department(perimeter.company.id)
+        candidates = PsychologicalSafetyResponse.objects.filter(
+            company=perimeter.company, campaign=campaign, scope=PsychologicalSafetyResponse.Scope.TEAM,
+            team__in=[perimeter.team.id] + [d for d, p in parents_of.items() if p == perimeter.team.id])
+        rows = [r for r in candidates if team_of(r.respondent_id, r.team_id, heads, parents_of) == perimeter.team.id]
     rows = [r for r in rows if len(r.scores or []) >= 12]
     if len(rows) < threshold:
         return None
@@ -367,8 +376,12 @@ def build_cohesion_report(company, campaign, team, prepared_for, analysis=None):
     directions = []
     if perimeter.is_org:
         for dept in Department.objects.filter(company=company).order_by("name"):
-            rs = _latest(_window(CohesionResponse.objects.filter(scope=CohesionResponse.Scope.TEAM, team=dept), campaign))
-            a = aggregate_responses(rs, headcount=dept.members.count(), min_respondents=threshold)
+            team_qs = CohesionResponse.objects.filter(scope=CohesionResponse.Scope.TEAM, team=dept)
+            if dept.manager_id:
+                team_qs = team_qs.exclude(respondent_id=dept.manager_id)
+            rs = _latest(_window(team_qs, campaign))
+            members = dept.members.exclude(pk=dept.manager_id) if dept.manager_id else dept.members
+            a = aggregate_responses(rs, headcount=members.count(), min_respondents=threshold)
             if a["respondents"]:
                 directions.append((dept, a))
     psi = _psi(perimeter, campaign, threshold)

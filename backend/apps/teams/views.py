@@ -1,6 +1,6 @@
 from urllib.parse import quote
 
-from django.db.models import Count
+from django.db.models import Count, F, Q
 from django.http import HttpResponse
 from django.utils import timezone
 from rest_framework import mixins, permissions, viewsets
@@ -12,7 +12,7 @@ from apps.core.audit import log_event
 from apps.core.models import Department, User
 from apps.evaluations.models import EvaluationCampaign
 from apps.core.permissions import CompanyScopedQuerySetMixin, IsCompanyAdminOrManager, IsSuperAdmin
-from apps.core.scoping import managed_department_ids, readable_department_ids
+from apps.core.scoping import heads_by_department, managed_department_ids, readable_department_ids, team_of
 
 from .aggregation import aggregate_organisation, aggregate_responses, company_score
 from .models import CohesionResponse, EnpsResponse, PsychologicalSafetyResponse, TeamBoard, TeamCohesionAnalysis, TeamRelationship
@@ -272,16 +272,24 @@ class CohesionResponseViewSet(CompanyScopedQuerySetMixin, viewsets.ModelViewSet)
         # fois qu'elle a répondu, et mêlerait des états d'esprit distants de
         # plusieurs mois.
         latest = {}
+        heads, parents_of = heads_by_department(user.company_id)
         for response in responses.order_by("date"):
+            # Le directeur ne note pas l'équipe qu'il dirige comme un membre :
+            # son regard est sa fiche de cohésion, comparée à la note de l'équipe.
+            if response.team_id and heads.get(response.team_id) == response.respondent_id:
+                continue
             latest[(response.team_id, response.respondent_id)] = response
 
         by_team = {}
         for (team_id, _), response in latest.items():
             by_team.setdefault(team_id, []).append(response)
 
+        # Effectif de l'équipe : ses membres, sans son chef.
         headcounts = {
             row["id"]: row["headcount"]
-            for row in departments.annotate(headcount=Count("members")).values("id", "headcount")
+            for row in departments.annotate(
+                headcount=Count("members", filter=~Q(members__id=F("manager_id")))
+            ).values("id", "headcount")
         }
         # Note portée par l'encadrant sur sa propre fiche, pour l'écart.
         own_sheets = {}
@@ -497,7 +505,15 @@ class PsychologicalSafetyResponseViewSet(viewsets.ModelViewSet):
         all_team_rs = list(PsychologicalSafetyResponse.objects.filter(
             company_id=user.company_id, campaign=campaign, scope=PsychologicalSafetyResponse.Scope.TEAM
         ))
-        active = list(User.objects.filter(company_id=user.company_id, is_active=True).values_list("department_id", flat=True))
+        # Le directeur n'est pas compté dans l'équipe qu'il dirige : sa réponse
+        # et sa place dans l'effectif vont à l'équipe du niveau au-dessus.
+        heads, parents_of = heads_by_department(user.company_id)
+        for r in all_team_rs:
+            r.team_id = team_of(r.respondent_id, r.team_id, heads, parents_of)
+        active = [
+            team_of(uid, dep, heads, parents_of)
+            for uid, dep in User.objects.filter(company_id=user.company_id, is_active=True).values_list("id", "department_id")
+        ]
         parents = dict(tree)
 
         teams, everything = [], []
@@ -620,10 +636,18 @@ class EnpsResponseViewSet(viewsets.ModelViewSet):
         if team:
             departments = departments.filter(id=team)
         all_responses = list(EnpsResponse.objects.filter(company_id=user.company_id, campaign=campaign))
+        # Le directeur n'est pas compté dans l'équipe qu'il dirige (réponse et effectif).
+        heads, parents_of = heads_by_department(user.company_id)
+        for r in all_responses:
+            r.team_id = team_of(r.respondent_id, r.team_id, heads, parents_of)
+        active = [
+            team_of(uid, dep, heads, parents_of)
+            for uid, dep in User.objects.filter(company_id=user.company_id, is_active=True).values_list("id", "department_id")
+        ]
         teams = []
         for dept in departments.order_by("name"):
             rs = [r for r in all_responses if r.team_id == dept.id]
-            summary = enps_summary(rs, User.objects.filter(department=dept, is_active=True).count(), min_respondents)
+            summary = enps_summary(rs, sum(1 for d in active if d == dept.id), min_respondents)
             summary.update({"team": dept.id, "team_name": dept.name})
             teams.append(summary)
         payload = {"teams": teams}

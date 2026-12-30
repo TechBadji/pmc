@@ -80,7 +80,8 @@ class CompanySettingsTests(Base):
     def test_threshold_drives_the_publication_of_cohesion(self):
         aggregate = lambda: self.client.get("/api/cohesion-responses/aggregate/", HTTP_HOST="localhost").data
         team = lambda data: next(d for d in data["directions"] if d["team"] == self.dept_a.pk)
-        CohesionResponse.objects.create(scope="TEAM", team=self.dept_a, company=self.company, respondent=self.ceo, date=date(2025, 6, 1), scores=[{"criterion": "c", "score": 4}])
+        a2 = User.objects.create_user(email="a2@r.co", password="x", role=User.Role.MEMBER, company=self.company, department=self.dept_a, generated_login="RA2")
+        CohesionResponse.objects.create(scope="TEAM", team=self.dept_a, company=self.company, respondent=a2, date=date(2025, 6, 1), scores=[{"criterion": "c", "score": 4}])
         self.assertTrue(team(aggregate())["published"])
         self.call("settings", {"cohesion_min_respondents": 5}, method="patch")
         data = team(aggregate())
