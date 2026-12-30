@@ -1,4 +1,5 @@
 import { useDisplayScope } from "@/utils/displayScope";
+import GapAnalysisCard from "@/components/id3a/GapAnalysisCard";
 import CloseOutlinedIcon from "@mui/icons-material/CloseOutlined";
 import FitScreenOutlinedIcon from "@mui/icons-material/FitScreenOutlined";
 import GridOnOutlinedIcon from "@mui/icons-material/GridOnOutlined";
@@ -792,7 +793,7 @@ export default function ID3AMatrixPage() {
     ...(memberFilter === "" && directorFilter !== "" ? [`${t("reports.filter.person")} : ${allEvaluations.find((e) => e.user === directorFilter)?.user_name ?? "—"}`] : []),
   ].join(" · ");
   const displayScope = useDisplayScope();
-  const [viewMode, setViewMode] = useState<"matrix" | "objectives">(() => displayScope.firstShown("matrix", ["matrix", "objectives"] as const));
+  const [viewMode, setViewMode] = useState<"matrix" | "objectives" | "final">(() => displayScope.firstShown("matrix", ["matrix", "objectives"] as const));
   const [matrixBackground, setMatrixBackground] = useState(true);
   /** Axes ajustés aux notes affichées (par défaut) ou échelle complète 1-6. */
   const [fitToData, setFitToData] = useState(true);
@@ -1019,6 +1020,15 @@ export default function ID3AMatrixPage() {
     return pairs.sort((a, b) => a.current.name.localeCompare(b.current.name));
   }, [scopedEvaluations, viewMode, selectedCampaignId, compareCampaignId]);
 
+  // Évaluation finale : une analyse des écarts objectif / réalisé par personne de la campagne choisie.
+  const finalEvaluations = useMemo(
+    () =>
+      viewMode !== "final" || !selectedCampaignId
+        ? []
+        : scopedEvaluations.filter((e) => e.campaign === selectedCampaignId).sort((a, b) => a.user_name.localeCompare(b.user_name)),
+    [scopedEvaluations, viewMode, selectedCampaignId]
+  );
+
   const selectedUserHistory = useMemo(() => {
     if (!selectedUserId) return [];
     return allEvaluations
@@ -1051,8 +1061,8 @@ export default function ID3AMatrixPage() {
     <Stack spacing={3}>
       <PageHeader
         title={t("id3aMatrix.title")}
-        view={t(viewMode === "matrix" ? "id3aMatrix.viewMatrix" : "id3aMatrix.viewObjectives")}
-        subtitle={viewMode === "matrix" ? t("id3aMatrix.subtitleMatrix") : t("id3aMatrix.subtitleObjectives")}
+        view={t(viewMode === "matrix" ? "id3aMatrix.viewMatrix" : viewMode === "final" ? "gapAnalysis.view" : "id3aMatrix.viewObjectives")}
+        subtitle={viewMode === "matrix" ? t("id3aMatrix.subtitleMatrix") : viewMode === "final" ? t("gapAnalysis.subtitle") : t("id3aMatrix.subtitleObjectives")}
         actions={(isManager || isCompanyAdmin) && <ReportButton
               // Seul le rapport de la rubrique : la Matrice ID-3A.
               kinds={["id3a"]}
@@ -1077,7 +1087,7 @@ export default function ID3AMatrixPage() {
         value={viewMode}
         onChange={(_, v) => {
           if (!v) return;
-          if (v === "matrix" || v === "objectives") setViewMode(v);
+          if (v === "matrix" || v === "objectives" || v === "final") setViewMode(v);
           else navigate(v);
         }}
         className="pmc-no-print"
@@ -1091,7 +1101,7 @@ export default function ID3AMatrixPage() {
         {!displayScope.viewHidden("matrix.matrix") && <ToggleButton value="matrix">{t("id3aMatrix.sub.matrix")}</ToggleButton>}
         <ToggleButton value="/evaluations">{t("id3aMatrix.sub.evaluations")}</ToggleButton>
         {!displayScope.viewHidden("matrix.objectives") && <ToggleButton value="objectives">{t("id3aMatrix.sub.objectives")}</ToggleButton>}
-        <ToggleButton value="/performances">{t("id3aMatrix.sub.final")}</ToggleButton>
+        <ToggleButton value="final">{t("id3aMatrix.sub.final")}</ToggleButton>
       </ToggleButtonGroup>
 
       {canFilterLeadership && viewMode === "matrix" && teamKpis && (
@@ -1166,7 +1176,7 @@ export default function ID3AMatrixPage() {
           ))}
         </TextField>
 
-        <TextField
+        {viewMode !== "final" && <TextField
           select
           label={t("id3aMatrix.compareWith")}
           size="small"
@@ -1192,7 +1202,7 @@ export default function ID3AMatrixPage() {
                 {c.name}
               </MenuItem>
             ))}
-        </TextField>
+        </TextField>}
 
         {showDirectorFilter && (
           <TextField
@@ -1432,6 +1442,17 @@ export default function ID3AMatrixPage() {
           </Stack>
         </Paper>
         )
+      ) : viewMode === "final" ? (
+        <Stack spacing={2}>
+          {finalEvaluations.length === 0 && (
+            <Typography variant="body2" color="text.secondary">
+              {t("id3aMatrix.noData")}
+            </Typography>
+          )}
+          {finalEvaluations.map((e) => (
+            <GapAnalysisCard key={e.id} evaluation={e} />
+          ))}
+        </Stack>
       ) : (
         <Stack direction="row" flexWrap="wrap" gap={2}>
           {objectivePairs.length === 0 && (

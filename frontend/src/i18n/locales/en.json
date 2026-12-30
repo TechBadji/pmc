@@ -1301,5 +1301,25 @@
     "label": "View other directions",
     "mine": "My direction",
     "readOnly": "Read-only view of “{{name}}”: nothing can be entered here."
+  },
+  "gapAnalysis": {
+    "view": "Final evaluation",
+    "subtitle": "Actual profile against target profile, across the three ID-3A dimensions",
+    "title": "Gap analysis {{campaign}}",
+    "noTarget": "No HSI / SSI target was set in this evaluation: the gap analysis is not possible. Fill in the skill targets in the evaluation.",
+    "aria": "ID-3A gap analysis of {{name}}",
+    "axisX": "ATTITUDES — Soft Skills Index (SSI) /5",
+    "axisY": "APTITUDES — Hard Skills Index (HSI) /5",
+    "target": "Target",
+    "actual": "Actual",
+    "targetProfile": "Target {{campaign}}",
+    "actualProfile": "Actual {{campaign}}",
+    "footnote": "GAP = Actual − Target · HSI / SSI targets set in the evaluation, Altitude target 100% · pp = percentage points.",
+    "altitudeHint": "Individual performance (%)",
+    "initialTarget": "Initial target",
+    "reached": "Result achieved",
+    "legendTitle": "OUTLINE",
+    "legendGreen": "Green: initial target, or target reached",
+    "legendRed": "Red: result below target"
   }
 }

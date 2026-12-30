@@ -1301,5 +1301,25 @@
     "label": "Voir les autres directions",
     "mine": "Ma direction",
     "readOnly": "Consultation en lecture seule de « {{name}} » : aucune saisie n'est possible ici."
+  },
+  "gapAnalysis": {
+    "view": "Évaluation finale",
+    "subtitle": "Le profil réalisé face au profil objectif, dans les trois dimensions ID-3A",
+    "title": "Gap analysis {{campaign}}",
+    "noTarget": "Aucun objectif HSI / SSI n'a été fixé dans cette évaluation : l'analyse des écarts n'est pas possible. Renseignez les objectifs des compétences dans l'évaluation.",
+    "aria": "Analyse des écarts ID-3A de {{name}}",
+    "axisX": "ATTITUDES — Soft Skills Index (SSI) /5",
+    "axisY": "APTITUDES — Hard Skills Index (HSI) /5",
+    "target": "Objectif",
+    "actual": "Réalisé",
+    "targetProfile": "Objectif {{campaign}}",
+    "actualProfile": "Réalisé {{campaign}}",
+    "footnote": "GAP = Réalisé − Objectif · objectifs HSI / SSI fixés dans l'évaluation, Altitude visée 100 % · pp = points de pourcentage.",
+    "altitudeHint": "Performance individuelle (%)",
+    "initialTarget": "Objectif initial",
+    "reached": "Résultat atteint",
+    "legendTitle": "LECTURE DU CONTOUR",
+    "legendGreen": "Vert : objectif initial, ou cible atteinte",
+    "legendRed": "Rouge : résultat inférieur à la cible"
   }
 }
