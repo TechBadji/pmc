@@ -31,7 +31,7 @@ from apps.evaluations.feedforward_report import (
 )
 from apps.evaluations.models import EvaluationCampaign
 from apps.evaluations.report_ai import render_executive, strategic_summary
-from apps.core.scoping import responses_of_team
+from apps.core.scoping import heads_by_department, responses_of_team, team_of
 from apps.evaluations.talent_reports import People, _cover, _intro, _recommendations
 
 from .models import EnpsResponse
@@ -193,6 +193,20 @@ def _rows(company, team, campaign):
     return list(qs)
 
 
+def enps_remainder_exposed(company, campaign, threshold):
+    """Vrai si les réponses hors des équipes publiées (chefs de direction,
+    petites équipes) sont entre 1 et seuil-1 : le chiffre global, comparé aux
+    équipes, permettrait de les isoler. Partagé par l'écran et le PDF."""
+    heads, parents = heads_by_department(company.id)
+    per_team = {}
+    rows = list(EnpsResponse.objects.filter(company=company, campaign=campaign).only("respondent_id", "team_id"))
+    for r in rows:
+        t = team_of(r.respondent_id, r.team_id, heads, parents)
+        per_team[t] = per_team.get(t, 0) + 1
+    remainder = sum(n for t, n in per_team.items() if t is None or n < threshold)
+    return 0 < remainder < threshold
+
+
 def _summary(rows):
     n = len(rows)
     counts = {"promoter": 0, "passive": 0, "detractor": 0}
@@ -246,12 +260,16 @@ def build_enps_report(company, campaign, team, prepared_for):
             f"Le rapport eNPS {scope.of_label(bold=False)} sera disponible dès que {threshold} collaborateurs auront répondu "
             f"sur la campagne « {campaign.name} » ({len(rows)} à ce jour) : en dessous, les résultats ne sont pas publiés, pour préserver l'anonymat."
         )
+    if team is None and enps_remainder_exposed(company, campaign, threshold):
+        raise ReportError(
+            f"Le rapport eNPS de l'organisation n'est pas publié pour « {campaign.name} » : hors des équipes publiées, il resterait "
+            f"moins de {threshold} réponses, qu'on pourrait isoler en comparant le chiffre global à celui des équipes.")
     s = _summary(rows)
     headcount = scope.users().filter(is_active=True).count() or scope.users().count()
     history = []
     for camp in EvaluationCampaign.objects.filter(company=company, start_date__lte=campaign.start_date).order_by("start_date"):
         rs = rows if camp.pk == campaign.pk else _rows(company, team, camp)
-        if len(rs) >= threshold:
+        if len(rs) >= threshold and (team is not None or not enps_remainder_exposed(company, camp, threshold)):
             history.append((camp, _summary(rs)))
     prev = history[-2][1] if len(history) >= 2 else None
     delta = s["enps"] - prev["enps"] if prev else None

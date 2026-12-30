@@ -62,3 +62,19 @@ class DirectorOutsideTeamTests(TestCase):
         self.assertEqual(r.status_code, 200, getattr(r, "data", r))
         row = next(d for d in r.data["directions"] if d["team"] == self.svc.id)
         self.assertEqual((row["respondents"], row["headcount"]), (1, 2))
+
+    def test_enps_global_withheld_when_the_remainder_could_be_isolated(self):
+        self.company.cohesion_min_respondents = 2
+        self.company.save()
+        for u in (self.dga, self.m1, self.m2):
+            EnpsResponse.objects.create(company=self.company, campaign=self.campaign, respondent=u, team=u.department, score=9, reason="r")
+        cl = APIClient()
+        cl.force_authenticate(self.ceo)
+        r = cl.get("/api/enps-responses/results/", {"campaign": self.campaign.id}, HTTP_HOST="localhost")
+        # Service publié (2), le DGA seul hors équipe : le global le trahirait.
+        self.assertTrue(r.data["company"].get("withheld"), r.data["company"])
+        self.assertNotIn("distribution", r.data["company"])
+        from apps.teams.enps_report import build_enps_report
+        from apps.evaluations.feedforward_report import ReportError
+        with self.assertRaises(ReportError):
+            build_enps_report(self.company, self.campaign, None, "x")
