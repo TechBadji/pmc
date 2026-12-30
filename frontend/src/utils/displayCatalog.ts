@@ -60,11 +60,15 @@ export const ALWAYS_SHOWN_PATH = "/";
 
 /** Rubriques du menu d'un rôle, chacune avec ses sous-rubriques. Les vues
  * réservées à l'encadrement ne sont pas proposées pour un collaborateur. */
+const MANAGEMENT_ONLY_VIEWS = new Set<string>(["evaluations.managerial", "evaluations.feedback", "evaluations.forward"]);
+
 export function catalogFor(role: ScopedRole) {
   return NAV_BY_ROLE[role].map((item) => ({
     path: item.path,
     labelKey: item.labelKey,
-    views: (VIEWS_BY_PATH[item.path as ScopedPath] ?? []) as readonly { key: ScopedView; labelKey: string }[],
+    views: ((VIEWS_BY_PATH[item.path as ScopedPath] ?? []) as readonly { key: ScopedView; labelKey: string }[]).filter(
+      (v) => role !== "MEMBER" || !MANAGEMENT_ONLY_VIEWS.has(v.key)
+    ),
   }));
 }
 
