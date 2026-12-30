@@ -429,6 +429,19 @@ class EmployeeSelfAssessmentViewSet(mixins.ListModelMixin, mixins.RetrieveModelM
         log_event(request.user, "self_assessment.submitted", f"a soumis son auto-évaluation ({item.campaign.name}) à son manager.", company=request.user.company)
         return Response(self.get_serializer(item).data)
 
+    @action(detail=True, methods=["post"])
+    def reopen(self, request, pk=None):
+        """Seul le collaborateur rouvre sa propre auto-évaluation (get_queryset borne l'écriture à ses lignes)."""
+        item = self.get_object()
+        if not item.submitted_at:
+            raise ValidationError("Votre auto-évaluation n'est pas soumise : elle est déjà modifiable.")
+        if item.campaign.is_closed:
+            raise ValidationError(f"La campagne « {item.campaign.name} » est clôturée : l'auto-évaluation ne peut plus être rouverte.")
+        item.submitted_at = None
+        item.save(update_fields=["submitted_at", "updated_at"])
+        log_event(request.user, "self_assessment.reopened", f"a rouvert son auto-évaluation ({item.campaign.name}) pour la modifier.", company=request.user.company)
+        return Response(self.get_serializer(item).data)
+
 
 class ManagerialSynthesisViewSet(CompanyScopedQuerySetMixin, viewsets.ModelViewSet):
     """Compétences clés / axes d'amélioration de la synthèse — même portée

@@ -1,11 +1,19 @@
 {
-  "objectivesSheet": { "viewSelfAssessment": "Self-assessment" },
+  "objectivesSheet": {
+    "viewSelfAssessment": "Self-assessment"
+  },
   "errors": {
-    "titles": { "submitSelfAssessment": "Could not submit the self-assessment" },
-    "subjects": { "selfAssessment": "the self-assessment" }
+    "titles": {
+      "submitSelfAssessment": "Could not submit the self-assessment"
+    },
+    "subjects": {
+      "selfAssessment": "the self-assessment"
+    }
   },
   "validation": {
-    "skillsAdmin": { "descriptionTooLong": "The description exceeds 2,000 characters ({{count}})." },
+    "skillsAdmin": {
+      "descriptionTooLong": "The description exceeds 2,000 characters ({{count}})."
+    },
     "selfAssessment": {
       "scoreRange": "“{{name}}”: the score must be between 1 and 5.",
       "objectiveNegative": "Objective “{{name}}”: the estimated result cannot be negative.",
@@ -61,14 +69,16 @@
     "save": "Save draft",
     "submit": "Submit to my manager",
     "submitConfirmTitle": "Submit the self-assessment?",
-    "submitConfirm": "Once submitted, your self-assessment can no longer be changed. Your manager will use it for the review, then set the final score.",
+    "submitConfirm": "Your manager will use it for the review, then set the final score. You can reopen it to make changes while the campaign is open.",
     "saved": "Self-assessment saved.",
     "submittedOk": "Self-assessment submitted to your manager.",
-    "locked": "Self-assessment submitted: it can no longer be changed.",
+    "locked": "Self-assessment submitted to your manager. Only you can reopen it to make changes, while the campaign is open.",
     "closed": "Campaign closed: self-assessment is no longer possible.",
     "none": "This employee has not submitted their self-assessment for this campaign yet (a draft stays private until it is submitted).",
     "summarySelf": "Self-assessment",
     "summaryFinal": "Final score",
-    "formHint": "Self: {{value}}"
+    "formHint": "Self: {{value}}",
+    "reopen": "Reopen to edit",
+    "reopenedOk": "Self-assessment reopened: edit it, then submit it again."
   }
 }

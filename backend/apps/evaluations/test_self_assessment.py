@@ -48,6 +48,15 @@ class EmployeeSelfAssessmentApiTests(TestCase):
         r = self.client.patch(f"/api/self-assessments/{pk}/", {"comment": "x"}, format="json", HTTP_HOST="localhost")
         self.assertEqual(r.status_code, 400)
         self.assertIn("soumise", str(r.data))
+        # Le manager ne peut pas la rouvrir ; le collaborateur, oui.
+        self.client.force_authenticate(self.manager)
+        self.assertEqual(self.client.post(f"/api/self-assessments/{pk}/reopen/", HTTP_HOST="localhost").status_code, 404)
+        self.client.force_authenticate(self.member)
+        r = self.client.post(f"/api/self-assessments/{pk}/reopen/", HTTP_HOST="localhost")
+        self.assertEqual(r.status_code, 200)
+        self.assertIsNone(r.data["submitted_at"])
+        r = self.client.patch(f"/api/self-assessments/{pk}/", {"comment": "x"}, format="json", HTTP_HOST="localhost")
+        self.assertEqual(r.status_code, 200)
 
     def test_invalid_inputs_are_explained(self):
         r = self.post(self.member, {"campaign": self.camp.id, "skill_scores": {str(self.item.id): 7}})

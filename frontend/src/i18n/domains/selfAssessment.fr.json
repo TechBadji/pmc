@@ -1,11 +1,19 @@
 {
-  "objectivesSheet": { "viewSelfAssessment": "Auto-évaluation" },
+  "objectivesSheet": {
+    "viewSelfAssessment": "Auto-évaluation"
+  },
   "errors": {
-    "titles": { "submitSelfAssessment": "Impossible de soumettre l'auto-évaluation" },
-    "subjects": { "selfAssessment": "l'auto-évaluation" }
+    "titles": {
+      "submitSelfAssessment": "Impossible de soumettre l'auto-évaluation"
+    },
+    "subjects": {
+      "selfAssessment": "l'auto-évaluation"
+    }
   },
   "validation": {
-    "skillsAdmin": { "descriptionTooLong": "La description dépasse 2 000 caractères ({{count}})." },
+    "skillsAdmin": {
+      "descriptionTooLong": "La description dépasse 2 000 caractères ({{count}})."
+    },
     "selfAssessment": {
       "scoreRange": "« {{name}} » : la note doit être comprise entre 1 et 5.",
       "objectiveNegative": "Objectif « {{name}} » : le réalisé estimé ne peut pas être négatif.",
@@ -61,14 +69,16 @@
     "save": "Enregistrer le brouillon",
     "submit": "Soumettre à mon manager",
     "submitConfirmTitle": "Soumettre l'auto-évaluation ?",
-    "submitConfirm": "Une fois soumise, votre auto-évaluation n'est plus modifiable. Votre manager s'en servira pour l'entretien, puis arrêtera la note finale.",
+    "submitConfirm": "Votre manager s'en servira pour l'entretien, puis arrêtera la note finale. Vous pourrez la rouvrir pour la modifier tant que la campagne est ouverte.",
     "saved": "Auto-évaluation enregistrée.",
     "submittedOk": "Auto-évaluation soumise à votre manager.",
-    "locked": "Auto-évaluation soumise : elle n'est plus modifiable.",
+    "locked": "Auto-évaluation soumise à votre manager. Vous seul pouvez la rouvrir pour la modifier, tant que la campagne est ouverte.",
     "closed": "Campagne clôturée : l'auto-évaluation n'est plus possible.",
     "none": "Ce collaborateur n'a pas encore soumis son auto-évaluation pour cette campagne (un brouillon reste privé jusqu'à la soumission).",
     "summarySelf": "Auto-évaluation",
     "summaryFinal": "Note finale",
-    "formHint": "Auto-éval. : {{value}}"
+    "formHint": "Auto-éval. : {{value}}",
+    "reopen": "Rouvrir pour modifier",
+    "reopenedOk": "Auto-évaluation rouverte : modifiez-la puis soumettez-la de nouveau."
   }
 }

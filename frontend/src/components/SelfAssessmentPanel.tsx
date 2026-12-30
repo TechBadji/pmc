@@ -250,6 +250,21 @@ export default function SelfAssessmentPanel({
     }
   }
 
+  async function onReopen() {
+    if (!record) return;
+    setMessage(null);
+    setSaving(true);
+    try {
+      const res = await apiClient.post<EmployeeSelfAssessment>(`/self-assessments/${record.id}/reopen/`, {}, { silent: true });
+      setRecord(res.data);
+      setMessage({ severity: "success", text: t("selfAssessment.reopenedOk") });
+    } catch (err) {
+      setMessage({ severity: "error", text: apiMessage(err) });
+    } finally {
+      setSaving(false);
+    }
+  }
+
   const dateFmt = (iso: string) => new Date(iso).toLocaleDateString(i18n.language === "en" ? "en-GB" : "fr-FR");
 
   function skillCard(items: SkillItem[], color: string, title: string, indexLabel: string, kind: SkillScaleKind) {
@@ -379,7 +394,16 @@ export default function SelfAssessmentPanel({
 
       {person && campaign && !loading && (
         <>
-          {ownSheet && record?.submitted_at && <Alert severity="info">{t("selfAssessment.locked")}</Alert>}
+          {ownSheet && record?.submitted_at && (
+            <Alert
+              severity="info"
+              action={!campaign.is_closed && (
+                <Button color="inherit" size="small" onClick={onReopen} disabled={saving}>{t("selfAssessment.reopen")}</Button>
+              )}
+            >
+              {t("selfAssessment.locked")}
+            </Alert>
+          )}
           {ownSheet && !record?.submitted_at && campaign.is_closed && <Alert severity="warning">{t("selfAssessment.closed")}</Alert>}
           {!ownSheet && !record && <Alert severity="info">{t("selfAssessment.none")}</Alert>}
 
