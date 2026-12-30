@@ -271,8 +271,11 @@ class CohesionResponse(models.Model):
     team_frozen = models.BooleanField(default=False, editable=False)
 
     def save(self, *args, **kwargs):
-        if self._state.adding:
+        if self._state.adding or type(self).objects.filter(pk=self.pk).values_list("team_id", flat=True).first() != self.team_id:
             freeze_counted_team(self)
+            if kwargs.get("update_fields") is not None:
+                kwargs["update_fields"] = {*kwargs["update_fields"], "from_head", "team_frozen",
+                                           *(["counted_team"] if hasattr(self, "counted_team_id") else [])}
         super().save(*args, **kwargs)
 
     class Meta:
@@ -348,8 +351,11 @@ class PsychologicalSafetyResponse(models.Model):
     counted_team = models.ForeignKey("core.Department", null=True, blank=True, on_delete=models.SET_NULL, related_name="+", editable=False)
 
     def save(self, *args, **kwargs):
-        if self._state.adding:
+        if self._state.adding or type(self).objects.filter(pk=self.pk).values_list("team_id", flat=True).first() != self.team_id:
             freeze_counted_team(self)
+            if kwargs.get("update_fields") is not None:
+                kwargs["update_fields"] = {*kwargs["update_fields"], "from_head", "team_frozen",
+                                           *(["counted_team"] if hasattr(self, "counted_team_id") else [])}
         super().save(*args, **kwargs)
 
     class Meta:
@@ -428,8 +434,11 @@ class EnpsResponse(models.Model):
     counted_team = models.ForeignKey("core.Department", null=True, blank=True, on_delete=models.SET_NULL, related_name="+", editable=False)
 
     def save(self, *args, **kwargs):
-        if self._state.adding:
+        if self._state.adding or type(self).objects.filter(pk=self.pk).values_list("team_id", flat=True).first() != self.team_id:
             freeze_counted_team(self)
+            if kwargs.get("update_fields") is not None:
+                kwargs["update_fields"] = {*kwargs["update_fields"], "from_head", "team_frozen",
+                                           *(["counted_team"] if hasattr(self, "counted_team_id") else [])}
         super().save(*args, **kwargs)
 
     class Meta:
