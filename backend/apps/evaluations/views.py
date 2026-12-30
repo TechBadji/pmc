@@ -395,15 +395,18 @@ class EmployeeSelfAssessmentViewSet(mixins.ListModelMixin, mixins.RetrieveModelM
         user = self.request.user
         if self.action not in ("list", "retrieve"):
             return qs.filter(user=user)
+        # Un brouillon n'appartient qu'à son auteur : les autres ne lisent qu'une auto-évaluation soumise.
+        own = Q(user=user)
+        submitted = Q(submitted_at__isnull=False)
         if user.role == user.Role.SUPER_ADMIN:
-            return qs
+            return qs.filter(own | submitted)
         qs = qs.filter(user__company_id=user.company_id)
         if user.role == user.Role.COMPANY_ADMIN:
-            return qs
+            return qs.filter(own | submitted)
         if user.role == user.Role.MANAGER:
-            scope = readable_department_ids(self.request, ("ID3A", "EVALUATIONS"))
-            return qs.filter(Q(user=user) | Q(user__department_id__in=scope)).distinct()
-        return qs.filter(user=user)
+            # Seules les équipes qu'il encadre : l'accès à une direction paire ne couvre pas les auto-évaluations.
+            return qs.filter(own | (submitted & Q(user__department_id__in=managed_department_ids(user)))).distinct()
+        return qs.filter(own)
 
     def perform_create(self, serializer):
         campaign = serializer.validated_data["campaign"]

@@ -66,7 +66,7 @@
     "submittedOk": "Self-assessment submitted to your manager.",
     "locked": "Self-assessment submitted: it can no longer be changed.",
     "closed": "Campaign closed: self-assessment is no longer possible.",
-    "none": "This employee has not started their self-assessment for this campaign yet.",
+    "none": "This employee has not submitted their self-assessment for this campaign yet (a draft stays private until it is submitted).",
     "summarySelf": "Self-assessment",
     "summaryFinal": "Final score",
     "formHint": "Self: {{value}}"

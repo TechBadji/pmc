@@ -66,7 +66,7 @@
     "submittedOk": "Auto-évaluation soumise à votre manager.",
     "locked": "Auto-évaluation soumise : elle n'est plus modifiable.",
     "closed": "Campagne clôturée : l'auto-évaluation n'est plus possible.",
-    "none": "Ce collaborateur n'a pas encore commencé son auto-évaluation pour cette campagne.",
+    "none": "Ce collaborateur n'a pas encore soumis son auto-évaluation pour cette campagne (un brouillon reste privé jusqu'à la soumission).",
     "summarySelf": "Auto-évaluation",
     "summaryFinal": "Note finale",
     "formHint": "Auto-éval. : {{value}}"

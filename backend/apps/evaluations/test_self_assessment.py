@@ -67,8 +67,15 @@ class EmployeeSelfAssessmentApiTests(TestCase):
         self.assertEqual(self.post(self.member, {"campaign": self.camp.id}).status_code, 400)
 
     def test_visibility(self):
-        mine = self.post(self.member, {"campaign": self.camp.id}).data["id"]
-        self.post(self.stranger, {"campaign": self.camp.id})
+        mine = self.post(self.member, {"campaign": self.camp.id, "skill_scores": {str(self.item.id): 3}}).data["id"]
+        theirs = self.post(self.stranger, {"campaign": self.camp.id, "skill_scores": {str(self.item.id): 3}}).data["id"]
+        # Brouillons : invisibles pour le manager et le CEO.
+        for actor in (self.manager, self.ceo):
+            self.client.force_authenticate(actor)
+            self.assertEqual(self.client.get("/api/self-assessments/", HTTP_HOST="localhost").data["results"], [])
+        for actor, pk in ((self.member, mine), (self.stranger, theirs)):
+            self.client.force_authenticate(actor)
+            self.client.post(f"/api/self-assessments/{pk}/submit/", HTTP_HOST="localhost")
         for actor, expected in ((self.manager, {self.member.id}), (self.ceo, {self.member.id, self.stranger.id}), (self.stranger, {self.stranger.id})):
             self.client.force_authenticate(actor)
             r = self.client.get("/api/self-assessments/", HTTP_HOST="localhost")
