@@ -43,7 +43,7 @@ class EmployeeSelfAssessmentApiTests(TestCase):
         r2 = self.client.post(f"/api/self-assessments/{r.data['id']}/submit/", HTTP_HOST="localhost")
         self.assertEqual(r2.status_code, 400)
         self.assertIn("Reporting", str(r2.data))
-        self.client.patch(f"/api/self-assessments/{r.data['id']}/", {"skill_scores": {str(self.item.id): "3,5", str(self.item2.id): 4}}, format="json", HTTP_HOST="localhost")
+        self.client.patch(f"/api/self-assessments/{r.data['id']}/", {"skill_scores": {str(self.item.id): "3,5", str(self.item2.id): 4}, "business_score": "85,5", "people_score": 90}, format="json", HTTP_HOST="localhost")
         self.assertEqual(r.data["user"], self.member.id)
         self.assertEqual(r.data["skill_scores"], {str(self.item.id): 3.5})
         pk = r.data["id"]
@@ -69,6 +69,8 @@ class EmployeeSelfAssessmentApiTests(TestCase):
         self.assertIn("entre 1 et 5", str(r.data))
         r = self.post(self.member, {"campaign": self.camp.id, "skill_scores": {str(self.foreign_item.id): 3}})
         self.assertIn("n'appartient pas", str(r.data))
+        r = self.post(self.member, {"campaign": self.camp.id, "business_score": 250})
+        self.assertIn("entre 0 et 200", str(r.data))
         r = self.post(self.member, {"campaign": self.closed.id, "skill_scores": {}})
         self.assertIn("clôturée", str(r.data))
         r = self.post(self.stranger, {"campaign": self.camp.id, "objective_scores": {str(self.obj.id): 50}})
@@ -81,8 +83,8 @@ class EmployeeSelfAssessmentApiTests(TestCase):
         self.assertEqual(self.post(self.member, {"campaign": self.camp.id}).status_code, 400)
 
     def test_visibility(self):
-        mine = self.post(self.member, {"campaign": self.camp.id, "skill_scores": {str(self.item.id): 3, str(self.item2.id): 3}}).data["id"]
-        theirs = self.post(self.stranger, {"campaign": self.camp.id, "skill_scores": {str(self.item.id): 3, str(self.item2.id): 3}}).data["id"]
+        mine = self.post(self.member, {"campaign": self.camp.id, "skill_scores": {str(self.item.id): 3, str(self.item2.id): 3}, "business_score": 80, "people_score": 80}).data["id"]
+        theirs = self.post(self.stranger, {"campaign": self.camp.id, "skill_scores": {str(self.item.id): 3, str(self.item2.id): 3}, "business_score": 80, "people_score": 80}).data["id"]
         # Brouillons : invisibles pour le manager et le CEO.
         for actor in (self.manager, self.ceo):
             self.client.force_authenticate(actor)

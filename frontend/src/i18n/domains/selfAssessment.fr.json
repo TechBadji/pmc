@@ -19,7 +19,9 @@
       "objectiveNegative": "Objectif « {{name}} » : le réalisé estimé ne peut pas être négatif.",
       "commentTooLong": "Le commentaire dépasse 4 000 caractères ({{count}}).",
       "nothingToSubmit": "Notez au moins une compétence avant de soumettre.",
-      "scoreRequired": "« {{name}} » : donnez-vous une note avant de soumettre."
+      "scoreRequired": "« {{name}} » : donnez-vous une note avant de soumettre.",
+      "rateRange": "{{name}} : le taux doit être compris entre 0 et 200 %.",
+      "rateRequired": "{{name}} : indiquez votre taux d'atteinte avant de soumettre."
     }
   },
   "skillScale": {

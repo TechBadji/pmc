@@ -1,5 +1,6 @@
 import {
   Alert,
+  Avatar,
   Box,
   Button,
   Chip,
@@ -37,7 +38,8 @@ import ValidationSummary from "@/components/feedback/ValidationSummary";
 import PerformanceScaleLegend from "@/components/PerformanceScaleLegend";
 import SkillLevelGuide from "@/components/SkillLevelGuide";
 import SkillScaleLegend from "@/components/SkillScaleLegend";
-import { HARD_SKILLS_COLOR, SOFT_SKILLS_COLOR } from "@/theme";
+import { HARD_SKILLS_COLOR, SOFT_SKILLS_COLOR, performanceColors } from "@/theme";
+import { ratingForAltitude } from "@/utils/performance";
 import { apiMessage, fmtNum, outOfRange } from "@/utils/evaluationValidation";
 import { skillScoreLabel, type SkillScaleKind } from "@/utils/skillScale";
 import { useIssues } from "@/utils/validation";
@@ -104,6 +106,8 @@ export default function SelfAssessmentPanel({
   const [skillValues, setSkillValues] = useState<Values>({});
   const [objectiveValues, setObjectiveValues] = useState<Values>({});
   const [comment, setComment] = useState("");
+  const [businessScore, setBusinessScore] = useState<number | "">("");
+  const [peopleScore, setPeopleScore] = useState<number | "">("");
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -164,6 +168,8 @@ export default function SelfAssessmentPanel({
         setSkillValues(found ? { ...found.skill_scores } : {});
         setObjectiveValues(found ? { ...found.objective_scores } : {});
         setComment(found?.comment ?? "");
+        setBusinessScore(found?.business_score != null ? Number(found.business_score) : "");
+        setPeopleScore(found?.people_score != null ? Number(found.people_score) : "");
         setObjectives([...(obj.data.results as PerformanceObjective[])].sort((a, b) => a.category.localeCompare(b.category) || a.order - b.order));
       })
       .catch(() => setLoadError(true))
@@ -171,6 +177,7 @@ export default function SelfAssessmentPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [personId, campaignId, evaluation?.id]);
 
+  const selfAltitude = businessScore === "" || peopleScore === "" ? null : Math.round(((businessScore + peopleScore) / 2) * 10) / 10;
   const ownSheet = selfMode && personId === currentUserId;
   const locked = !!record?.submitted_at || !!campaign?.is_closed;
   const editable = ownSheet && !locked;
@@ -195,6 +202,10 @@ export default function SelfAssessmentPanel({
         t("validation.selfAssessment.objectiveNegative", { name: o.label || o.indicator }),
         `objective:${o.id}`,
       ]),
+      [outOfRange(businessScore, 0, 200), t("validation.selfAssessment.rateRange", { name: t("evaluationForm.businessScore") }), "business"],
+      [outOfRange(peopleScore, 0, 200), t("validation.selfAssessment.rateRange", { name: t("evaluationForm.peopleScore") }), "people"],
+      [forSubmit && businessScore === "", t("validation.selfAssessment.rateRequired", { name: t("evaluationForm.businessScore") }), "business"],
+      [forSubmit && peopleScore === "", t("validation.selfAssessment.rateRequired", { name: t("evaluationForm.peopleScore") }), "people"],
       [comment.length > 4000, t("validation.selfAssessment.commentTooLong", { count: comment.length }), "comment"],
       ...(forSubmit
         ? items.map((it): [boolean, string, string] => [typeof skillValues[String(it.id)] !== "number", t("validation.selfAssessment.scoreRequired", { name: it.name }), `skill:${it.id}`])
@@ -211,7 +222,8 @@ export default function SelfAssessmentPanel({
   }
 
   async function save(): Promise<EmployeeSelfAssessment | null> {
-    const payload = { campaign: campaignId, skill_scores: clean(skillValues), objective_scores: clean(objectiveValues), comment };
+    const payload = { campaign: campaignId, skill_scores: clean(skillValues), objective_scores: clean(objectiveValues), comment,
+      business_score: businessScore === "" ? null : businessScore, people_score: peopleScore === "" ? null : peopleScore };
     const res = record
       ? await apiClient.patch<EmployeeSelfAssessment>(`/self-assessments/${record.id}/`, payload, { silent: true })
       : await apiClient.post<EmployeeSelfAssessment>("/self-assessments/", payload, { silent: true });
@@ -271,15 +283,17 @@ export default function SelfAssessmentPanel({
 
   function skillCard(items: SkillItem[], color: string, title: string, indexLabel: string, kind: SkillScaleKind) {
     const selfIdx = weighted(items, skillValues);
+    const targetIdx = weighted(items, targetScores);
     const finalIdx = hasFinal ? weighted(items, finalScores) : null;
     return (
       <Paper elevation={0} sx={{ flex: 1, minWidth: 0, border: "1px solid", borderColor: "divider", overflow: "hidden" }}>
         <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ px: 2, py: 1.25, bgcolor: color }}>
           <Typography sx={{ color: "#fff", fontWeight: 700 }}>{title}</Typography>
           <Stack direction="row" spacing={1}>
-            <Chip size="small" label={`${t("selfAssessment.summarySelf")} ${selfIdx === null ? "—" : fmtNum(Math.round(selfIdx * 100) / 100)}`} sx={{ bgcolor: "rgba(255,255,255,0.2)", color: "#fff", fontWeight: 700 }} />
+            <Chip size="small" label={`${indexLabel} ${selfIdx === null ? "—" : fmtNum(Math.round(selfIdx * 100) / 100)}`} sx={{ bgcolor: "rgba(255,255,255,0.2)", color: "#fff", fontWeight: 700 }} />
+            <Chip size="small" label={`${indexLabel === "HSI" ? "HSO" : "SSO"} ${targetIdx === null ? "—" : fmtNum(Math.round(targetIdx * 100) / 100)}`} sx={{ bgcolor: "rgba(255,255,255,0.2)", color: "#fff", fontWeight: 700 }} />
             {finalIdx !== null && (
-              <Chip size="small" label={`${indexLabel} ${fmtNum(Math.round(finalIdx * 100) / 100)}`} sx={{ bgcolor: "rgba(255,255,255,0.2)", color: "#fff", fontWeight: 700 }} />
+              <Chip size="small" label={`${t("selfAssessment.colFinal")} ${fmtNum(Math.round(finalIdx * 100) / 100)}`} sx={{ bgcolor: "rgba(255,255,255,0.35)", color: "#fff", fontWeight: 700 }} />
             )}
           </Stack>
         </Stack>
@@ -294,10 +308,10 @@ export default function SelfAssessmentPanel({
             <TableHead>
               <TableRow>
                 <TableCell>{t("selfAssessment.colSkill")}</TableCell>
-                <TableCell align="center">{t("selfAssessment.colTarget")}</TableCell>
-                <TableCell align="center">{ownSheet ? t("selfAssessment.colSelf") : t("selfAssessment.colSelfOther")}</TableCell>
-                <TableCell align="center">{t("selfAssessment.colFinal")}</TableCell>
-                <TableCell align="center" title={t("selfAssessment.gapHint")}>{t("selfAssessment.colGap")}</TableCell>
+                <TableCell align="center">{t("evaluationForm.current")}</TableCell>
+                <TableCell align="center">{t("evaluationForm.objective")}</TableCell>
+                {hasFinal && <TableCell align="center">{t("selfAssessment.colFinal")}</TableCell>}
+                {hasFinal && <TableCell align="center" title={t("selfAssessment.gapHint")}>{t("selfAssessment.colGap")}</TableCell>}
               </TableRow>
             </TableHead>
             <TableBody>
@@ -324,7 +338,6 @@ export default function SelfAssessmentPanel({
                         </Typography>
                       )}
                     </TableCell>
-                    <TableCell align="center">{target === undefined ? "—" : fmtNum(target)}</TableCell>
                     <TableCell align="center">
                       {editable ? (
                         <DecimalField
@@ -344,10 +357,13 @@ export default function SelfAssessmentPanel({
                         "—"
                       )}
                     </TableCell>
-                    <TableCell align="center">{fin === undefined ? "—" : <strong>{fmtNum(fin)}</strong>}</TableCell>
-                    <TableCell align="center">
-                      <Gap value={fin !== undefined && typeof self === "number" ? fin - self : null} />
-                    </TableCell>
+                    <TableCell align="center">{target === undefined ? "—" : fmtNum(target)}</TableCell>
+                    {hasFinal && <TableCell align="center">{fin === undefined ? "—" : <strong>{fmtNum(fin)}</strong>}</TableCell>}
+                    {hasFinal && (
+                      <TableCell align="center">
+                        <Gap value={fin !== undefined && typeof self === "number" ? fin - self : null} />
+                      </TableCell>
+                    )}
                   </TableRow>
                 );
               })}
@@ -370,31 +386,40 @@ export default function SelfAssessmentPanel({
         {selfMode ? t("selfAssessment.subtitle") : t("selfAssessment.subtitleManager")}
       </Typography>
 
-      <Stack direction="row" spacing={2} flexWrap="wrap" useFlexGap alignItems="center">
-        <TextField select size="small" label={t("common.period")} value={campaignId} onChange={(e) => setCampaignId(Number(e.target.value))} sx={{ minWidth: 200 }}>
-          {sortedCampaigns.map((c) => (
-            <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>
-          ))}
-        </TextField>
-        {selfMode && person && (
-          <TextField select size="small" label={t("selfAssessment.person")} value={person.id} sx={{ minWidth: 260 }}>
-            <MenuItem value={person.id}>{t("selfAssessment.myself", { name: person.full_name })}</MenuItem>
-          </TextField>
-        )}
-        {!selfMode && (
-          <TextField select size="small" label={t("selfAssessment.person")} value={personId} onChange={(e) => setPersonId(Number(e.target.value))} sx={{ minWidth: 260 }}>
-            {[...people].sort((a, b) => a.full_name.localeCompare(b.full_name)).map((p) => (
-              <MenuItem key={p.id} value={p.id}>{p.full_name}{p.position ? ` · ${p.position}` : ""}</MenuItem>
+      {/* Qui, quand — comme le formulaire du manager */}
+      <Paper elevation={0} sx={{ p: 2.5, border: "1px solid", borderColor: "divider" }}>
+        <Stack direction={{ xs: "column", sm: "row" }} spacing={2} alignItems={{ sm: "center" }} flexWrap="wrap" useFlexGap>
+          {selfMode && person && (
+            <TextField select size="small" label={t("dashboard.manager.member")} value={person.id} sx={{ minWidth: 240 }}>
+              <MenuItem value={person.id}>{t("selfAssessment.myself", { name: person.full_name })}</MenuItem>
+            </TextField>
+          )}
+          {!selfMode && (
+            <TextField select size="small" label={t("dashboard.manager.member")} value={personId} onChange={(e) => setPersonId(Number(e.target.value))} sx={{ minWidth: 240 }}>
+              {[...people].sort((a, b) => a.full_name.localeCompare(b.full_name)).map((p) => (
+                <MenuItem key={p.id} value={p.id}>{p.full_name}{p.position ? ` — ${p.position}` : ""}</MenuItem>
+              ))}
+            </TextField>
+          )}
+          <TextField select size="small" label={t("evaluationCampaigns.selectCampaign")} value={campaignId} onChange={(e) => setCampaignId(Number(e.target.value))} sx={{ minWidth: 240 }}>
+            {sortedCampaigns.map((c) => (
+              <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>
             ))}
           </TextField>
-        )}
-        {person && campaign && (
-          <>
-            <Chip label={status.label} color={status.color} variant="outlined" sx={{ fontWeight: 600 }} />
-            <Chip label={hasFinal ? t("selfAssessment.finalReady") : t("selfAssessment.finalPending")} variant="outlined" color={hasFinal ? "success" : "default"} />
-          </>
-        )}
-      </Stack>
+          {person && campaign && (
+            <>
+              <Chip label={status.label} color={status.color} variant="outlined" sx={{ fontWeight: 600 }} />
+              <Chip label={hasFinal ? t("selfAssessment.finalReady") : t("selfAssessment.finalPending")} variant="outlined" color={hasFinal ? "success" : "default"} />
+            </>
+          )}
+          <Box sx={{ flexGrow: 1 }} />
+          {person && (
+            <Avatar src={person.avatar ?? undefined} sx={{ width: 64, height: 64, fontSize: 24, bgcolor: "primary.main" }}>
+              {person.full_name.charAt(0).toUpperCase()}
+            </Avatar>
+          )}
+        </Stack>
+      </Paper>
 
       {loadError && <Alert severity="error">{t("common.loadError")}</Alert>}
       <PerformanceScaleLegend />
@@ -414,7 +439,46 @@ export default function SelfAssessmentPanel({
           {ownSheet && !record?.submitted_at && campaign.is_closed && <Alert severity="warning">{t("selfAssessment.closed")}</Alert>}
           {!ownSheet && !record && <Alert severity="info">{t("selfAssessment.none")}</Alert>}
 
-          <Typography variant="h6" fontWeight={700}>{t("selfAssessment.skillsTitle")}</Typography>
+          {/* Objectifs globaux + aperçu Altitude — comme le formulaire du manager */}
+          <Paper elevation={0} sx={{ p: 2.5, border: "1px solid", borderColor: "divider" }}>
+            <Stack direction={{ xs: "column", md: "row" }} spacing={3} alignItems={{ md: "center" }}>
+              <Stack direction="row" spacing={2}>
+                {([["business", t("evaluationForm.businessScore"), businessScore, setBusinessScore], ["people", t("evaluationForm.peopleScore"), peopleScore, setPeopleScore]] as const).map(([field, label, value, setter]) =>
+                  editable ? (
+                    <DecimalField key={field} label={label} value={value}
+                      onChange={(v) => { clear(); setter(v); }}
+                      error={issues.some((x) => x.field === field) || outOfRange(value, 0, 200)}
+                      sx={{ maxWidth: 200 }} />
+                  ) : (
+                    <Box key={field}>
+                      <Typography variant="caption" color="text.secondary">{label}</Typography>
+                      <Typography variant="h6" fontWeight={700}>{value === "" ? "—" : `${fmtNum(value)} %`}</Typography>
+                    </Box>
+                  )
+                )}
+              </Stack>
+              <Box sx={{ flexGrow: 1 }} />
+              {selfAltitude !== null && (
+                <Stack direction="row" spacing={1.5} alignItems="center">
+                  <Box sx={{ textAlign: "right" }}>
+                    <Typography variant="caption" color="text.secondary">{t("dashboard.manager.altitude")}</Typography>
+                    <Typography variant="h5" fontWeight={700} sx={{ color: performanceColors[ratingForAltitude(selfAltitude)], lineHeight: 1 }}>{fmtNum(selfAltitude)}%</Typography>
+                  </Box>
+                  <Chip label={t(`common.performance.${ratingForAltitude(selfAltitude)}`)}
+                    sx={{ bgcolor: performanceColors[ratingForAltitude(selfAltitude)] + "22", color: performanceColors[ratingForAltitude(selfAltitude)], fontWeight: 600 }} />
+                </Stack>
+              )}
+              {hasFinal && evaluation && (
+                <Box sx={{ textAlign: "right", pl: 2, borderLeft: "1px solid", borderColor: "divider" }}>
+                  <Typography variant="caption" color="text.secondary">{t("selfAssessment.colFinal")}</Typography>
+                  <Typography variant="h5" fontWeight={700} sx={{ color: performanceColors[ratingForAltitude(Number(evaluation.altitude_percentage))], lineHeight: 1 }}>
+                    {fmtNum(Number(evaluation.altitude_percentage))}%
+                  </Typography>
+                </Box>
+              )}
+            </Stack>
+          </Paper>
+
           {hardItems.length + softItems.length === 0 ? (
             <Alert severity="warning">{t("selfAssessment.noMatrix")}</Alert>
           ) : (
@@ -422,66 +486,6 @@ export default function SelfAssessmentPanel({
               {hardItems.length > 0 && skillCard(hardItems, HARD_SKILLS_COLOR, t("evaluationForm.aptitudes"), "HSI", "hard")}
               {softItems.length > 0 && skillCard(softItems, SOFT_SKILLS_COLOR, t("evaluationForm.attitudes"), "SSI", "soft")}
             </Stack>
-          )}
-
-          <Typography variant="h6" fontWeight={700}>{t("selfAssessment.objectivesTitle")}</Typography>
-          {objectives.length === 0 ? (
-            <Alert severity="info">{t("selfAssessment.noObjectives")}</Alert>
-          ) : (
-            <Paper elevation={0} sx={{ border: "1px solid", borderColor: "divider", overflow: "hidden" }}>
-              <TableContainer>
-                <Table size="small">
-                  <TableHead>
-                    <TableRow>
-                      <TableCell>{t("selfAssessment.colObjective")}</TableCell>
-                      <TableCell>{t("selfAssessment.colIndicator")}</TableCell>
-                      <TableCell align="center">{t("selfAssessment.colGoal")}</TableCell>
-                      <TableCell align="center">{ownSheet ? t("selfAssessment.colSelfActual") : t("selfAssessment.colSelfActualOther")}</TableCell>
-                      <TableCell align="center">{t("selfAssessment.colFinalActual")}</TableCell>
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {objectives.map((o) => {
-                      const key = String(o.id);
-                      const self = objectiveValues[key];
-                      return (
-                        <TableRow key={o.id} hover>
-                          <TableCell>
-                            <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
-                              {o.category === "BUSINESS" ? "Business" : "Leadership"}
-                            </Typography>
-                            {o.label || "—"}
-                          </TableCell>
-                          <TableCell>{o.indicator || "—"}</TableCell>
-                          <TableCell align="center">{o.target_value ?? "—"}</TableCell>
-                          <TableCell align="center">
-                            {editable ? (
-                              <DecimalField
-                                value={self ?? ""}
-                                onChange={(v) => {
-                                  clear();
-                                  setObjectiveValues((prev) => ({ ...prev, [key]: v }));
-                                }}
-                                error={issues.some((x) => x.field === `objective:${o.id}`)}
-                                width={90}
-                                decimals={2}
-                                min={0}
-                                ariaLabel={o.label || o.indicator}
-                              />
-                            ) : typeof self === "number" ? (
-                              <strong>{fmtNum(self)}</strong>
-                            ) : (
-                              "—"
-                            )}
-                          </TableCell>
-                          <TableCell align="center">{o.actual_value ?? "—"}</TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </TableContainer>
-            </Paper>
           )}
 
           {editable ? (

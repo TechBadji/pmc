@@ -711,6 +711,8 @@ export interface EmployeeSelfAssessment {
   skill_scores: Record<string, number>;
   /** {id d'objectif: réalisé estimé} */
   objective_scores: Record<string, number>;
+  business_score: string | null;
+  people_score: string | null;
   comment: string;
   submitted_at: string | null;
   created_at: string;

@@ -442,6 +442,9 @@ class EmployeeSelfAssessmentViewSet(mixins.ListModelMixin, mixins.RetrieveModelM
         if missing:
             listed = ", ".join(missing[:5]) + (f" et {len(missing) - 5} autre(s)" if len(missing) > 5 else "")
             raise ValidationError(f"Donnez-vous une note sur chaque compétence avant de soumettre. Il manque : {listed}.")
+        rates = [label for label, v in (("objectifs business", item.business_score), ("objectifs people", item.people_score)) if v is None]
+        if rates:
+            raise ValidationError(f"Indiquez le taux d'atteinte de vos {' et de vos '.join(rates)} (en %) avant de soumettre.")
         if not item.skill_scores:
             raise ValidationError("Aucun référentiel n'est rattaché à votre poste : prévenez votre manager ou les RH avant de soumettre.")
         item.submitted_at = timezone.now()

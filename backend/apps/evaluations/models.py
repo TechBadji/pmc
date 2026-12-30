@@ -694,6 +694,8 @@ class EmployeeSelfAssessment(models.Model):
     campaign = models.ForeignKey("evaluations.EvaluationCampaign", on_delete=models.CASCADE, related_name="self_assessments")
     skill_scores = models.JSONField("Notes par compétence", default=dict, blank=True, help_text="{id de compétence: note 1 à 5}")
     objective_scores = models.JSONField("Réalisé estimé par objectif", default=dict, blank=True, help_text="{id d'objectif: valeur}")
+    business_score = models.DecimalField("Objectifs business atteints (%) selon le collaborateur", max_digits=5, decimal_places=2, null=True, blank=True)
+    people_score = models.DecimalField("Objectifs people atteints (%) selon le collaborateur", max_digits=5, decimal_places=2, null=True, blank=True)
     comment = models.TextField("Commentaire du collaborateur", blank=True)
     submitted_at = models.DateTimeField("Soumise le", null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)

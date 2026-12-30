@@ -716,7 +716,7 @@ class ReportArchiveSerializer(serializers.ModelSerializer):
 
 
 
-class EmployeeSelfAssessmentSerializer(serializers.ModelSerializer):
+class EmployeeSelfAssessmentSerializer(DecimalCommaMixin, serializers.ModelSerializer):
     """Auto-évaluation du collaborateur : `user` est forcé au compte connecté
     (voir la vue) ; chaque note est contrôlée et chaque refus expliqué."""
 
@@ -727,7 +727,7 @@ class EmployeeSelfAssessmentSerializer(serializers.ModelSerializer):
     class Meta:
         model = EmployeeSelfAssessment
         fields = ["id", "user", "user_name", "campaign", "campaign_name", "campaign_is_closed",
-                  "skill_scores", "objective_scores", "comment", "submitted_at", "created_at", "updated_at"]
+                  "skill_scores", "objective_scores", "business_score", "people_score", "comment", "submitted_at", "created_at", "updated_at"]
         read_only_fields = ["id", "user", "submitted_at", "created_at", "updated_at"]
 
     def _owner(self):
@@ -780,6 +780,19 @@ class EmployeeSelfAssessmentSerializer(serializers.ModelSerializer):
         if not isinstance(value, dict):
             raise serializers.ValidationError("Les réalisés estimés doivent être un objet {objectif: valeur}.")
         return value  # contrôlé dans validate(), qui connaît la campagne
+
+    def _percent(self, value, label):
+        if value is None:
+            return None
+        if value < 0 or value > 200:
+            raise serializers.ValidationError(f"{label} : le taux doit être compris entre 0 et 200 % (reçu {value}).")
+        return value
+
+    def validate_business_score(self, value):
+        return self._percent(value, "Objectifs business")
+
+    def validate_people_score(self, value):
+        return self._percent(value, "Objectifs people")
 
     def validate_comment(self, value):
         if len(value) > 4000:

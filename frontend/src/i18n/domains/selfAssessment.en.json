@@ -19,7 +19,9 @@
       "objectiveNegative": "Objective “{{name}}”: the estimated result cannot be negative.",
       "commentTooLong": "The comment exceeds 4,000 characters ({{count}}).",
       "nothingToSubmit": "Score at least one skill before submitting.",
-      "scoreRequired": "“{{name}}”: give yourself a score before submitting."
+      "scoreRequired": "“{{name}}”: give yourself a score before submitting.",
+      "rateRange": "{{name}}: the rate must be between 0 and 200%.",
+      "rateRequired": "{{name}}: enter your achievement rate before submitting."
     }
   },
   "skillScale": {
