@@ -47,6 +47,8 @@ const ROUTES: RouteRule[] = [
   { match: /^\/evaluation-campaigns\/\d+\/reopen\//, titles: { POST: "reopenCampaign" } },
   { match: /^\/evaluation-campaigns\//, subject: "campaign" },
   { match: /^\/evaluations\//, subject: "evaluation" },
+  { match: /^\/self-assessments\/\d+\/submit\//, titles: { POST: "submitSelfAssessment" } },
+  { match: /^\/self-assessments\//, subject: "selfAssessment" },
   { match: /^\/managerial-self-assessments\//, subject: "managerial" },
   { match: /^\/managerial-syntheses\//, subject: "synthesis" },
   { match: /^\/monkey-management-assessments\//, subject: "monkey" },

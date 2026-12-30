@@ -5,18 +5,14 @@ import {
   AccordionSummary,
   Alert,
   Button,
-  Chip,
   Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableRow,
   Typography,
 } from "@mui/material";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import PageHeader from "@/components/layout/PageHeader";
+import PerformanceScaleLegend from "@/components/PerformanceScaleLegend";
+import SkillReferentialCard from "@/components/skills/SkillReferentialCard";
 import { apiClient } from "@/api/client";
 import type { Paginated, SkillMatrix } from "@/api/types";
 
@@ -24,12 +20,16 @@ export default function SkillsPage() {
   const { t } = useTranslation();
   const [matrices, setMatrices] = useState<SkillMatrix[]>([]);
   const [loadError, setLoadError] = useState(false);
+  const [loaded, setLoaded] = useState(false);
 
   function load() {
     setLoadError(false);
     apiClient
-      .get<Paginated<SkillMatrix>>("/skill-matrices/")
-      .then((r) => setMatrices(r.data.results))
+      .get<Paginated<SkillMatrix>>("/skill-matrices/", { params: { page_size: 500 } })
+      .then((r) => {
+        setMatrices(r.data.results);
+        setLoaded(true);
+      })
       .catch(() => setLoadError(true));
   }
 
@@ -42,7 +42,9 @@ export default function SkillsPage() {
 
   return (
     <Stack spacing={3}>
-      <PageHeader title={t("nav.skillMatrices")} />
+      <PageHeader title={t("nav.skillMatrices")} subtitle={t("referential.subtitle")} />
+      <PerformanceScaleLegend />
+      {loaded && matrices.length === 0 && <Alert severity="info">{t("referential.empty")}</Alert>}
       {loadError && (
         <Alert
           severity="error"
@@ -62,32 +64,9 @@ export default function SkillsPage() {
             <Typography fontWeight={600}>{position}</Typography>
           </AccordionSummary>
           <AccordionDetails>
-            <Stack direction={{ xs: "column", md: "row" }} spacing={3}>
+            <Stack direction={{ xs: "column", md: "row" }} spacing={3} alignItems="flex-start">
               {[...group].sort((a, b) => (a.type === b.type ? 0 : a.type === "HARD" ? -1 : 1)).map((matrix) => (
-                <Stack key={matrix.id} sx={{ flex: 1 }} spacing={1}>
-                  <Chip
-                    size="small"
-                    label={matrix.type === "HARD" ? "Hard Skills" : "Soft Skills"}
-                    color={matrix.type === "HARD" ? "primary" : "secondary"}
-                    sx={{ alignSelf: "flex-start" }}
-                  />
-                  <Table size="small">
-                    <TableHead>
-                      <TableRow>
-                        <TableCell>{t("skills.competency")}</TableCell>
-                        <TableCell align="right">{t("skills.weight")}</TableCell>
-                      </TableRow>
-                    </TableHead>
-                    <TableBody>
-                      {matrix.items.map((item) => (
-                        <TableRow key={item.id}>
-                          <TableCell>{item.name}</TableCell>
-                          <TableCell align="right">{item.weight}</TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </Stack>
+                <SkillReferentialCard key={matrix.id} matrix={matrix} />
               ))}
             </Stack>
           </AccordionDetails>

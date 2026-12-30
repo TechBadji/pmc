@@ -65,6 +65,7 @@ def querysets(company, key, campaigns, department):
     from apps.actionplans.models import ActionPlan
     from apps.core.models import GuessSheet, PerformanceProfile
     from apps.evaluations.models import (
+        EmployeeSelfAssessment,
         Evaluation,
         ManagerialSelfAssessment,
         Feedback360,
@@ -108,7 +109,8 @@ def querysets(company, key, campaigns, department):
         return qs
 
     if key == "evaluations":
-        return [evaluations()]
+        # Les évaluations d'abord (comptées comme la rubrique), puis les auto-évaluations des mêmes campagnes.
+        return [evaluations(), by_user_campaign(EmployeeSelfAssessment)]
     if key == "skill_notes":
         return [SkillNote.objects.filter(evaluation__in=evaluations())]
     if key == "objectives":
@@ -229,7 +231,9 @@ def preview(company, keys, campaigns, department):
                 "skill_scores": EvaluationSkillScore.objects.filter(evaluation__in=evals).count(),
                 "skill_notes": SkillNote.objects.filter(evaluation__in=evals).count(),
                 "objectives": PerformanceObjective.objects.filter(evaluation__in=evals).count(),
+                "self_assessments": sets[1].count(),
             }
+            item["count"] = evals.count()
         result.append(item)
     return result
 
@@ -240,7 +244,7 @@ def execute(company, keys, campaigns, department):
     done = []
     for key in keys:
         sets = querysets(company, key, campaigns, department)
-        count = sum(qs.count() for qs in sets)
+        count = sets[0].count() if key == "evaluations" else sum(qs.count() for qs in sets)
         for qs in sets:
             qs.delete()
         done.append({"key": key, "count": count})

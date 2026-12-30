@@ -46,6 +46,7 @@ export default function SkillGridEditorDialog({ item, kind, isSuperAdmin, onClos
   const { t } = useTranslation();
   const color = kind === "hard" ? HARD_SKILLS_COLOR : SOFT_SKILLS_COLOR;
   const [form, setForm] = useState<string[]>(EMPTY);
+  const [description, setDescription] = useState("");
   const [library, setLibrary] = useState<LibraryGrid[]>([]);
   const [sameCount, setSameCount] = useState(1);
   const [applyAll, setApplyAll] = useState(true);
@@ -56,6 +57,7 @@ export default function SkillGridEditorDialog({ item, kind, isSuperAdmin, onClos
     if (!item) return;
     issues.clear();
     setForm(item.level_descriptors?.length === 5 ? [...item.level_descriptors] : EMPTY);
+    setDescription(item.description ?? "");
     setLibrary([]);
     setSameCount(1);
     setApplyAll(true);
@@ -85,12 +87,14 @@ export default function SkillGridEditorDialog({ item, kind, isSuperAdmin, onClos
     const ok = issues.check([
       ...texts.map((x, i): [boolean, string, string] => [count > 0 && !x, t("validation.skillsAdmin.levelEmpty", { level: i + 1 }), `level${i + 1}`]),
       ...texts.map((x, i): [boolean, string, string] => [x.length > MAX, t("validation.skillsAdmin.levelTooLong", { level: i + 1, count: x.length }), `level${i + 1}`]),
+      [description.trim().length > 2000, t("validation.skillsAdmin.descriptionTooLong", { count: description.trim().length }), "description"],
     ]);
     if (!ok) return;
     setSaving(true);
     try {
       await apiClient.post(`/skill-items/${item!.id}/set-descriptors/`, {
         level_descriptors: count ? texts : [],
+        description: description.trim(),
         apply_to_same_name: applyAll && sameCount > 1,
       });
       onSaved();
@@ -115,6 +119,18 @@ export default function SkillGridEditorDialog({ item, kind, isSuperAdmin, onClos
           <Typography variant="body2">{t("skillScale.editor.method")}</Typography>
         </Alert>
 
+        <TextField
+          label={t("skillScale.editor.description")}
+          helperText={issues.messageFor("description") ?? t("skillScale.editor.descriptionHint")}
+          error={issues.has("description")}
+          value={description}
+          onChange={(e) => { setDescription(e.target.value); issues.clear(); }}
+          multiline
+          minRows={3}
+          fullWidth
+          size="small"
+          sx={{ mb: 2 }}
+        />
         <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap sx={{ mb: 2 }}>
           <Typography variant="body2" fontWeight={600}>{t("skillScale.editor.startFrom")}</Typography>
           <Button size="small" variant="outlined" startIcon={<AutoAwesomeOutlinedIcon />} onClick={fillTemplate}>

@@ -679,3 +679,30 @@ class ReportArchive(models.Model):
     def __str__(self):
         return f"{self.get_kind_display()} — {self.company} — {self.campaign} ({self.get_status_display()})"
 
+
+
+class EmployeeSelfAssessment(models.Model):
+    """Auto-évaluation du collaborateur sur une campagne : il se note sur les
+    compétences de son référentiel (1 à 5) et estime son réalisé sur chacun des
+    objectifs fixés. La note finale reste l'évaluation saisie par le manager
+    direct, après l'entretien ; l'auto-évaluation sert de base à la discussion.
+
+    Une fois soumise, elle n'est plus modifiable (le manager la lit telle que
+    le collaborateur l'a envoyée)."""
+
+    user = models.ForeignKey("core.User", on_delete=models.CASCADE, related_name="self_assessments")
+    campaign = models.ForeignKey("evaluations.EvaluationCampaign", on_delete=models.CASCADE, related_name="self_assessments")
+    skill_scores = models.JSONField("Notes par compétence", default=dict, blank=True, help_text="{id de compétence: note 1 à 5}")
+    objective_scores = models.JSONField("Réalisé estimé par objectif", default=dict, blank=True, help_text="{id d'objectif: valeur}")
+    comment = models.TextField("Commentaire du collaborateur", blank=True)
+    submitted_at = models.DateTimeField("Soumise le", null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Auto-évaluation collaborateur"
+        verbose_name_plural = "Auto-évaluations collaborateurs"
+        constraints = [models.UniqueConstraint(fields=["user", "campaign"], name="unique_employee_self_assessment")]
+
+    def __str__(self):
+        return f"Auto-évaluation {self.user} — {self.campaign}"

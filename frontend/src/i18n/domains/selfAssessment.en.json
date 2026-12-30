@@ -1,0 +1,74 @@
+{
+  "objectivesSheet": { "viewSelfAssessment": "Self-assessment" },
+  "errors": {
+    "titles": { "submitSelfAssessment": "Could not submit the self-assessment" },
+    "subjects": { "selfAssessment": "the self-assessment" }
+  },
+  "validation": {
+    "skillsAdmin": { "descriptionTooLong": "The description exceeds 2,000 characters ({{count}})." },
+    "selfAssessment": {
+      "scoreRange": "“{{name}}”: the score must be between 1 and 5.",
+      "objectiveNegative": "Objective “{{name}}”: the estimated result cannot be negative.",
+      "commentTooLong": "The comment exceeds 4,000 characters ({{count}}).",
+      "nothingToSubmit": "Score at least one skill before submitting."
+    }
+  },
+  "skillScale": {
+    "editor": {
+      "description": "Detailed description of the skill",
+      "descriptionHint": "What the skill covers, shown in the framework and the self-assessment (2,000 characters max)."
+    }
+  },
+  "performanceScale": {
+    "title": "Performance scale (Altitude)",
+    "hint": "The objectives achievement rate places performance on five levels."
+  },
+  "referential": {
+    "subtitle": "Each position's skills, their description, the 1-5 grid and the weighting.",
+    "weight": "Wt.",
+    "noDescription": "Description to be completed",
+    "empty": "No framework yet."
+  },
+  "selfAssessment": {
+    "subtitle": "Assess yourself against the objectives and skills set; the final score is decided with your direct manager after the review meeting.",
+    "subtitleManager": "What the employee thinks of their skills and objectives, next to the final score set by the manager after the review.",
+    "person": "Employee",
+    "steps": "1. I assess myself · 2. I submit to my manager · 3. Review meeting · 4. Final score set by the manager",
+    "draft": "Draft",
+    "notStarted": "Not started",
+    "submitted": "Submitted on {{date}}",
+    "finalReady": "Final score available",
+    "finalPending": "Final score pending the review",
+    "noMatrix": "No skills framework is linked to this position: tell your manager or HR.",
+    "skillsTitle": "Skills",
+    "objectivesTitle": "Objectives",
+    "noObjectives": "No objective has been set for this campaign yet.",
+    "colSkill": "Skill",
+    "colTarget": "Target",
+    "colSelf": "My self-assessment",
+    "colSelfOther": "Self-assessment",
+    "colFinal": "Final score",
+    "colGap": "Gap",
+    "colObjective": "Objective",
+    "colIndicator": "Indicator",
+    "colGoal": "Target",
+    "colSelfActual": "My estimated result",
+    "colSelfActualOther": "Estimated result",
+    "colFinalActual": "Retained result",
+    "gapHint": "Gap = final score − self-assessment",
+    "comment": "My comment for the review",
+    "commentOther": "Employee's comment",
+    "save": "Save draft",
+    "submit": "Submit to my manager",
+    "submitConfirmTitle": "Submit the self-assessment?",
+    "submitConfirm": "Once submitted, your self-assessment can no longer be changed. Your manager will use it for the review, then set the final score.",
+    "saved": "Self-assessment saved.",
+    "submittedOk": "Self-assessment submitted to your manager.",
+    "locked": "Self-assessment submitted: it can no longer be changed.",
+    "closed": "Campaign closed: self-assessment is no longer possible.",
+    "none": "This employee has not started their self-assessment for this campaign yet.",
+    "summarySelf": "Self-assessment",
+    "summaryFinal": "Final score",
+    "formHint": "Self: {{value}}"
+  }
+}

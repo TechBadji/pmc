@@ -93,11 +93,22 @@ class SkillItemViewSet(CompanyScopedQuerySetMixin, viewsets.ModelViewSet):
         serializer = self.get_serializer(item, data={"level_descriptors": request.data.get("level_descriptors")}, partial=True)
         serializer.is_valid(raise_exception=True)
         levels = serializer.validated_data["level_descriptors"]
+        # Description détaillée de la compétence, facultative : absente = inchangée.
+        description = request.data.get("description")
+        if description is not None:
+            if not isinstance(description, str):
+                raise ValidationError({"description": "La description doit être un texte."})
+            description = description.strip()
+            if len(description) > 2000:
+                raise ValidationError({"description": f"La description dépasse 2 000 caractères ({len(description)})."})
         targets = self._same_name_items(item) if request.data.get("apply_to_same_name") else [item]
+        fields = ["level_descriptors"] + (["description"] if description is not None else [])
         with transaction.atomic():
             for target in targets:
                 target.level_descriptors = levels
-                target.save(update_fields=["level_descriptors"])
+                if description is not None:
+                    target.description = description
+                target.save(update_fields=fields)
         verb = "a renseigné" if levels else "a retiré"
         log_event(
             request.user,
@@ -105,7 +116,7 @@ class SkillItemViewSet(CompanyScopedQuerySetMixin, viewsets.ModelViewSet):
             f"{verb} la grille des niveaux de « {item.name} » ({len(targets)} référentiel(s)).",
             company=item.matrix.company,
         )
-        return Response({"updated": len(targets), "level_descriptors": levels})
+        return Response({"updated": len(targets), "level_descriptors": levels, "description": targets[0].description})
 
     @action(detail=True, methods=["get"], url_path="descriptor-library")
     def descriptor_library(self, request, pk=None):

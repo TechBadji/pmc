@@ -25,6 +25,7 @@ export const VIEWS_BY_PATH = {
   "/evaluations": [
     { key: "evaluations.id3a", labelKey: "objectivesSheet.viewId3a" },
     { key: "evaluations.employee", labelKey: "objectivesSheet.viewEmployee" },
+    { key: "evaluations.self", labelKey: "objectivesSheet.viewSelfAssessment" },
     { key: "evaluations.team", labelKey: "objectivesSheet.viewTeam" },
     { key: "evaluations.managerial", labelKey: "objectivesSheet.viewManagerial" },
     { key: "evaluations.monkey", labelKey: "objectivesSheet.viewMonkeyManagement" },

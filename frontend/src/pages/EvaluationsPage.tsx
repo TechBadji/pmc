@@ -42,6 +42,7 @@ import type { Department, Evaluation, EvaluationCampaign, Paginated, SkillScore,
 import ValidationSummary from "@/components/feedback/ValidationSummary";
 import { usePeerDirection } from "@/app/peerDirection";
 import PageHeader from "@/components/layout/PageHeader";
+import SelfAssessmentPanel from "@/components/SelfAssessmentPanel";
 import ManagerialSelfAssessmentPanel from "@/components/ManagerialSelfAssessmentPanel";
 import Feedback360Panel from "@/components/Feedback360Panel";
 import FeedforwardPanel from "@/components/FeedforwardPanel";
@@ -137,9 +138,9 @@ export default function EvaluationsPage() {
   // d'objectifs d'un employé, celle de son équipe.
   // La page s'ouvre sur les évaluations ID-3A, ou sur la première vue qui
   // reste quand certaines sont retirées du périmètre affiché de l'entreprise.
-  const [view, setView] = useState<"id3a" | "employee" | "team" | "managerial" | "monkey" | "feedback" | "forward">(
+  const [view, setView] = useState<"id3a" | "employee" | "self" | "team" | "managerial" | "monkey" | "feedback" | "forward">(
     () =>
-      scope.firstShown("evaluations", ["id3a", "employee", "team", "managerial", "monkey", "feedback", "forward"] as const)
+      scope.firstShown("evaluations", ["id3a", "employee", "self", "team", "managerial", "monkey", "feedback", "forward"] as const)
   );
   const [departments, setDepartments] = useState<Department[]>([]);
 
@@ -383,6 +384,8 @@ export default function EvaluationsPage() {
               ? "objectivesSheet.viewId3a"
               : view === "employee"
                 ? "objectivesSheet.viewEmployee"
+                : view === "self"
+                ? "objectivesSheet.viewSelfAssessment"
                 : view === "team"
                   ? "objectivesSheet.viewTeam"
                   : view === "managerial"
@@ -396,6 +399,8 @@ export default function EvaluationsPage() {
           subtitle={t(
             view === "id3a"
               ? "evaluations.clickHint"
+              : view === "self"
+                ? "selfAssessment.steps"
               : view === "managerial"
                 ? "managerialSelfAssessment.subtitle"
                 : view === "monkey"
@@ -428,6 +433,7 @@ export default function EvaluationsPage() {
         >
           {!scope.viewHidden("evaluations.id3a") && <ToggleButton value="id3a">{t("objectivesSheet.viewId3a")}</ToggleButton>}
           {!scope.viewHidden("evaluations.employee") && <ToggleButton value="employee">{t("objectivesSheet.viewEmployee")}</ToggleButton>}
+          {!peerReadOnly && !scope.viewHidden("evaluations.self") && <ToggleButton value="self">{t("objectivesSheet.viewSelfAssessment")}</ToggleButton>}
           {!scope.viewHidden("evaluations.team") && <ToggleButton value="team">{t("objectivesSheet.viewTeam")}</ToggleButton>}
           {!peerReadOnly && !scope.viewHidden("evaluations.managerial") && <ToggleButton value="managerial">{t("objectivesSheet.viewManagerial")}</ToggleButton>}
           {!peerReadOnly && !scope.viewHidden("evaluations.monkey") && <ToggleButton value="monkey">{t("objectivesSheet.viewMonkeyManagement")}</ToggleButton>}
@@ -468,6 +474,9 @@ export default function EvaluationsPage() {
         />
       )}
 
+      {view === "self" && (
+        <SelfAssessmentPanel people={members} campaigns={campaigns} evaluations={evaluations} selfMode={selfMode} currentUserId={user?.id} />
+      )}
       {view === "managerial" && <ManagerialSelfAssessmentPanel />}
       {view === "monkey" && <MonkeyManagementPanel />}
       {view === "feedback" && <Feedback360Panel />}

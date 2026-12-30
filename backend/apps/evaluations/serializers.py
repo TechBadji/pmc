@@ -9,6 +9,7 @@ from apps.core.scoping import manages_user
 
 from . import feedback360_framework
 from .models import (
+    EmployeeSelfAssessment,
     ReportArchive,
     Feedback360,
     Evaluation,
@@ -713,3 +714,103 @@ class ReportArchiveSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({"campaign": "Cette campagne n'appartient pas à l'entreprise choisie : choisissez l'une de ses campagnes."})
         return attrs
 
+
+
+class EmployeeSelfAssessmentSerializer(serializers.ModelSerializer):
+    """Auto-évaluation du collaborateur : `user` est forcé au compte connecté
+    (voir la vue) ; chaque note est contrôlée et chaque refus expliqué."""
+
+    campaign_name = serializers.CharField(source="campaign.name", read_only=True)
+    campaign_is_closed = serializers.BooleanField(source="campaign.is_closed", read_only=True)
+    user_name = serializers.CharField(source="user.get_full_name", read_only=True)
+
+    class Meta:
+        model = EmployeeSelfAssessment
+        fields = ["id", "user", "user_name", "campaign", "campaign_name", "campaign_is_closed",
+                  "skill_scores", "objective_scores", "comment", "submitted_at", "created_at", "updated_at"]
+        read_only_fields = ["id", "user", "submitted_at", "created_at", "updated_at"]
+
+    def _owner(self):
+        return self.instance.user if self.instance else self.context["request"].user
+
+    def validate_campaign(self, campaign):
+        owner = self._owner()
+        if campaign.company_id != owner.company_id:
+            raise serializers.ValidationError("Cette campagne n'appartient pas à votre entreprise.")
+        if self.instance and self.instance.campaign_id != campaign.id:
+            raise serializers.ValidationError("On ne change pas la campagne d'une auto-évaluation : créez-en une sur l'autre campagne.")
+        if campaign.is_closed:
+            raise serializers.ValidationError(f"La campagne « {campaign.name} » est clôturée : l'auto-évaluation n'est plus possible.")
+        return campaign
+
+    @staticmethod
+    def _number(raw, label, low, high):
+        try:
+            value = float(normalize_decimal(raw) if isinstance(raw, str) else raw)
+        except (TypeError, ValueError):
+            raise serializers.ValidationError(f"{label} : « {raw} » n'est pas un nombre.")
+        if value != value or (low is not None and value < low) or (high is not None and value > high):
+            bounds = f"entre {low} et {high}" if high is not None else f"supérieure ou égale à {low}"
+            raise serializers.ValidationError(f"{label} : la valeur doit être {bounds} (reçu {raw}).")
+        return round(value, 2)
+
+    def validate_skill_scores(self, value):
+        if not isinstance(value, dict):
+            raise serializers.ValidationError("Les notes de compétences doivent être un objet {compétence: note}.")
+        owner = self._owner()
+        ids = {}
+        for key in value:
+            try:
+                ids[int(key)] = key
+            except (TypeError, ValueError):
+                raise serializers.ValidationError(f"Compétence « {key} » inconnue.")
+        items = {i.id: i for i in SkillItem.objects.filter(id__in=ids, matrix__company_id=owner.company_id)}
+        cleaned = {}
+        for item_id, key in ids.items():
+            item = items.get(item_id)
+            if item is None:
+                raise serializers.ValidationError(f"La compétence n°{item_id} n'appartient pas aux référentiels de votre entreprise.")
+            raw = value[key]
+            if raw in (None, ""):
+                continue
+            cleaned[str(item_id)] = self._number(raw, f"« {item.name} »", 1, 5)
+        return cleaned
+
+    def validate_objective_scores(self, value):
+        if not isinstance(value, dict):
+            raise serializers.ValidationError("Les réalisés estimés doivent être un objet {objectif: valeur}.")
+        return value  # contrôlé dans validate(), qui connaît la campagne
+
+    def validate_comment(self, value):
+        if len(value) > 4000:
+            raise serializers.ValidationError(f"Le commentaire dépasse 4 000 caractères ({len(value)}).")
+        return value
+
+    def validate(self, attrs):
+        if self.instance and self.instance.submitted_at:
+            raise serializers.ValidationError("Votre auto-évaluation a déjà été soumise à votre manager : elle n'est plus modifiable.")
+        campaign = attrs.get("campaign") or (self.instance.campaign if self.instance else None)
+        if campaign is None:
+            raise serializers.ValidationError({"campaign": "Choisissez la campagne de l'auto-évaluation."})
+        if self.instance and campaign.is_closed:
+            raise serializers.ValidationError(f"La campagne « {campaign.name} » est clôturée : l'auto-évaluation n'est plus modifiable.")
+        raw = attrs.get("objective_scores")
+        if raw is not None:
+            owner = self._owner()
+            objectives = {o.id: o for o in PerformanceObjective.objects.filter(evaluation__user=owner, evaluation__campaign=campaign)}
+            cleaned = {}
+            for key, val in raw.items():
+                try:
+                    obj = objectives.get(int(key))
+                except (TypeError, ValueError):
+                    obj = None
+                if obj is None:
+                    raise serializers.ValidationError({"objective_scores": f"L'objectif n°{key} ne fait pas partie de vos objectifs pour « {campaign.name} »."})
+                if val in (None, ""):
+                    continue
+                try:
+                    cleaned[str(obj.id)] = self._number(val, f"Objectif « {obj.label or obj.indicator or obj.id} »", 0, None)
+                except serializers.ValidationError as exc:
+                    raise serializers.ValidationError({"objective_scores": exc.detail})
+            attrs["objective_scores"] = cleaned
+        return attrs

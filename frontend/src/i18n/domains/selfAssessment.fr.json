@@ -1,0 +1,74 @@
+{
+  "objectivesSheet": { "viewSelfAssessment": "Auto-évaluation" },
+  "errors": {
+    "titles": { "submitSelfAssessment": "Impossible de soumettre l'auto-évaluation" },
+    "subjects": { "selfAssessment": "l'auto-évaluation" }
+  },
+  "validation": {
+    "skillsAdmin": { "descriptionTooLong": "La description dépasse 2 000 caractères ({{count}})." },
+    "selfAssessment": {
+      "scoreRange": "« {{name}} » : la note doit être comprise entre 1 et 5.",
+      "objectiveNegative": "Objectif « {{name}} » : le réalisé estimé ne peut pas être négatif.",
+      "commentTooLong": "Le commentaire dépasse 4 000 caractères ({{count}}).",
+      "nothingToSubmit": "Notez au moins une compétence avant de soumettre."
+    }
+  },
+  "skillScale": {
+    "editor": {
+      "description": "Description détaillée de la compétence",
+      "descriptionHint": "Ce que recouvre la compétence, affiché dans le référentiel et l'auto-évaluation (2 000 caractères au plus)."
+    }
+  },
+  "performanceScale": {
+    "title": "Échelle des performances (Altitude)",
+    "hint": "Le taux d'atteinte des objectifs situe la performance sur cinq paliers."
+  },
+  "referential": {
+    "subtitle": "Les compétences de chaque poste, leur description, la grille 1 à 5 et la pondération.",
+    "weight": "Pond.",
+    "noDescription": "Description à compléter",
+    "empty": "Aucun référentiel pour le moment."
+  },
+  "selfAssessment": {
+    "subtitle": "Évaluez-vous par rapport aux objectifs et aux compétences fixés ; la note finale est arrêtée avec votre manager direct après l'entretien.",
+    "subtitleManager": "Ce que le collaborateur pense de ses compétences et de ses objectifs, face à la note finale arrêtée par le manager après l'entretien.",
+    "person": "Collaborateur",
+    "steps": "1. Je m'évalue · 2. Je soumets à mon manager · 3. Entretien · 4. Note finale arrêtée par le manager",
+    "draft": "Brouillon",
+    "notStarted": "Non commencée",
+    "submitted": "Soumise le {{date}}",
+    "finalReady": "Note finale disponible",
+    "finalPending": "Note finale en attente de l'entretien",
+    "noMatrix": "Aucun référentiel de compétences n'est rattaché à ce poste : prévenez votre manager ou les RH.",
+    "skillsTitle": "Compétences",
+    "objectivesTitle": "Objectifs",
+    "noObjectives": "Aucun objectif n'a encore été fixé pour cette campagne.",
+    "colSkill": "Compétence",
+    "colTarget": "Objectif fixé",
+    "colSelf": "Mon auto-évaluation",
+    "colSelfOther": "Auto-évaluation",
+    "colFinal": "Note finale",
+    "colGap": "Écart",
+    "colObjective": "Objectif",
+    "colIndicator": "Indicateur",
+    "colGoal": "Cible",
+    "colSelfActual": "Mon réalisé estimé",
+    "colSelfActualOther": "Réalisé estimé",
+    "colFinalActual": "Réalisé retenu",
+    "gapHint": "Écart = note finale − auto-évaluation",
+    "comment": "Mon commentaire pour l'entretien",
+    "commentOther": "Commentaire du collaborateur",
+    "save": "Enregistrer le brouillon",
+    "submit": "Soumettre à mon manager",
+    "submitConfirmTitle": "Soumettre l'auto-évaluation ?",
+    "submitConfirm": "Une fois soumise, votre auto-évaluation n'est plus modifiable. Votre manager s'en servira pour l'entretien, puis arrêtera la note finale.",
+    "saved": "Auto-évaluation enregistrée.",
+    "submittedOk": "Auto-évaluation soumise à votre manager.",
+    "locked": "Auto-évaluation soumise : elle n'est plus modifiable.",
+    "closed": "Campagne clôturée : l'auto-évaluation n'est plus possible.",
+    "none": "Ce collaborateur n'a pas encore commencé son auto-évaluation pour cette campagne.",
+    "summarySelf": "Auto-évaluation",
+    "summaryFinal": "Note finale",
+    "formHint": "Auto-éval. : {{value}}"
+  }
+}

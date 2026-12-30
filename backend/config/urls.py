@@ -39,6 +39,7 @@ from apps.core.settings_views import (
 from apps.evaluations.views import (
     EvaluationCampaignViewSet,
     EvaluationViewSet,
+    EmployeeSelfAssessmentViewSet,
     ManagerialSelfAssessmentViewSet,
     ManagerialSynthesisViewSet,
     Feedback360ViewSet,
@@ -70,6 +71,7 @@ router.register("skill-items", SkillItemViewSet, basename="skill-item")
 router.register("evaluation-campaigns", EvaluationCampaignViewSet, basename="evaluation-campaign")
 router.register("evaluations", EvaluationViewSet, basename="evaluation")
 router.register("skill-notes", SkillNoteViewSet, basename="skill-note")
+router.register("self-assessments", EmployeeSelfAssessmentViewSet, basename="self-assessment")
 router.register("managerial-self-assessments", ManagerialSelfAssessmentViewSet, basename="managerial-self-assessment")
 router.register("managerial-syntheses", ManagerialSynthesisViewSet, basename="managerial-synthesis")
 router.register("feedback-360", Feedback360ViewSet, basename="feedback-360")

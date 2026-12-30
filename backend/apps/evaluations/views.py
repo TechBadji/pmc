@@ -31,6 +31,7 @@ from .models import (
     ReportArchive,
     Evaluation,
     EvaluationCampaign,
+    EmployeeSelfAssessment,
     ManagerialSelfAssessment,
     ManagerialSynthesis,
     MonkeyManagementAssessment,
@@ -44,6 +45,7 @@ from .serializers import (
     EvaluationCampaignSerializer,
     EvaluationSerializer,
     EvaluationWriteSerializer,
+    EmployeeSelfAssessmentSerializer,
     ManagerialSelfAssessmentSerializer,
     ManagerialSynthesisSerializer,
     MonkeyManagementAssessmentSerializer,
@@ -376,6 +378,53 @@ class ManagerialSelfAssessmentViewSet(CompanyScopedQuerySetMixin, viewsets.Model
             f"a mis à jour son auto-évaluation « {assessment.get_category_display()} » ({assessment.campaign.name}).",
             company=self.request.user.company,
         )
+
+
+class EmployeeSelfAssessmentViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.CreateModelMixin,
+                                    mixins.UpdateModelMixin, viewsets.GenericViewSet):
+    """Auto-évaluation du collaborateur. Chacun n'écrit que la sienne ; en
+    lecture, le manager voit celles de son périmètre (pour l'entretien), le CEO
+    celles de son entreprise."""
+
+    serializer_class = EmployeeSelfAssessmentSerializer
+    permission_classes = [permissions.IsAuthenticated]
+    filterset_fields = ["campaign", "user"]
+
+    def get_queryset(self):
+        qs = EmployeeSelfAssessment.objects.select_related("user", "campaign").order_by("-campaign__start_date", "user__last_name", "id")
+        user = self.request.user
+        if self.action not in ("list", "retrieve"):
+            return qs.filter(user=user)
+        if user.role == user.Role.SUPER_ADMIN:
+            return qs
+        qs = qs.filter(user__company_id=user.company_id)
+        if user.role == user.Role.COMPANY_ADMIN:
+            return qs
+        if user.role == user.Role.MANAGER:
+            scope = readable_department_ids(self.request, ("ID3A", "EVALUATIONS"))
+            return qs.filter(Q(user=user) | Q(user__department_id__in=scope)).distinct()
+        return qs.filter(user=user)
+
+    def perform_create(self, serializer):
+        campaign = serializer.validated_data["campaign"]
+        if EmployeeSelfAssessment.objects.filter(user=self.request.user, campaign=campaign).exists():
+            raise ValidationError({"campaign": f"Vous avez déjà une auto-évaluation pour « {campaign.name} » : rouvrez-la pour la compléter."})
+        item = serializer.save(user=self.request.user)
+        log_event(self.request.user, "self_assessment.saved", f"a commencé son auto-évaluation ({item.campaign.name}).", company=self.request.user.company)
+
+    @action(detail=True, methods=["post"])
+    def submit(self, request, pk=None):
+        item = self.get_object()
+        if item.submitted_at:
+            raise ValidationError("Votre auto-évaluation a déjà été soumise.")
+        if item.campaign.is_closed:
+            raise ValidationError(f"La campagne « {item.campaign.name} » est clôturée : la soumission n'est plus possible.")
+        if not item.skill_scores:
+            raise ValidationError("Notez au moins une compétence avant de soumettre votre auto-évaluation.")
+        item.submitted_at = timezone.now()
+        item.save(update_fields=["submitted_at", "updated_at"])
+        log_event(request.user, "self_assessment.submitted", f"a soumis son auto-évaluation ({item.campaign.name}) à son manager.", company=request.user.company)
+        return Response(self.get_serializer(item).data)
 
 
 class ManagerialSynthesisViewSet(CompanyScopedQuerySetMixin, viewsets.ModelViewSet):

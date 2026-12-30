@@ -698,3 +698,21 @@ export interface CompanyBranding {
   email: boolean;
   header_size: "small" | "medium" | "large";
 }
+
+/** Auto-évaluation du collaborateur sur une campagne ; la note finale reste l'évaluation du manager. */
+export interface EmployeeSelfAssessment {
+  id: number;
+  user: number;
+  user_name: string;
+  campaign: number;
+  campaign_name: string;
+  campaign_is_closed: boolean;
+  /** {id de compétence: note 1 à 5} */
+  skill_scores: Record<string, number>;
+  /** {id d'objectif: réalisé estimé} */
+  objective_scores: Record<string, number>;
+  comment: string;
+  submitted_at: string | null;
+  created_at: string;
+  updated_at: string;
+}

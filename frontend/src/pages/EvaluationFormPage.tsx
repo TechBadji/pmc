@@ -31,6 +31,7 @@ import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { apiClient } from "@/api/client";
 import { useAppSelector } from "@/app/hooks";
 import type {
+  EmployeeSelfAssessment,
   Evaluation,
   EvaluationCampaign,
   Paginated,
@@ -196,6 +197,17 @@ export default function EvaluationFormPage() {
   }, [id, isEdit]);
 
   const selectedMember = useMemo(() => members.find((m) => m.id === userId), [members, userId]);
+
+  // Auto-évaluation du collaborateur sur cette campagne : repère pour l'entretien, à côté de chaque note.
+  const [selfScores, setSelfScores] = useState<Record<string, number>>({});
+  useEffect(() => {
+    setSelfScores({});
+    if (userId === "" || campaignId === "") return;
+    apiClient
+      .get<Paginated<EmployeeSelfAssessment>>("/self-assessments/", { params: { user: userId, campaign: campaignId } })
+      .then((r) => setSelfScores(r.data.results[0]?.skill_scores ?? {}))
+      .catch(() => undefined);
+  }, [userId, campaignId]);
 
   useEffect(() => {
     if (!selectedMember?.position) return;
@@ -439,6 +451,10 @@ export default function EvaluationFormPage() {
                       {i + 1}. {item.name}
                       {item.level_descriptors?.length === 5 && (
                         <SkillLevelGuide name={item.name} descriptors={item.level_descriptors} kind={kind} color={color} score={scores[item.id]} />
+                      )}
+                      {selfScores[String(item.id)] !== undefined && (
+                        <Chip size="small" variant="outlined" label={t("selfAssessment.formHint", { value: fmtNum(selfScores[String(item.id)]) })}
+                          sx={{ ml: 0.75, height: 20, fontSize: 11, borderColor: color, color }} />
                       )}
                       {skillScoreLabel(t, kind, scores[item.id]) && (
                         <Typography variant="caption" sx={{ display: "block", color, fontWeight: 500, fontSize: 11.5, lineHeight: 1.3, mt: 0.25 }}>
