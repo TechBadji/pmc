@@ -1312,14 +1312,19 @@
     "axisY": "APTITUDES — Hard Skills Index (HSI) /5",
     "target": "Objectif",
     "actual": "Réalisé",
-    "targetProfile": "Objectif {{campaign}}",
-    "actualProfile": "Réalisé {{campaign}}",
     "footnote": "GAP = Réalisé − Objectif · objectifs HSI / SSI fixés dans l'évaluation, Altitude visée 100 % · pp = points de pourcentage.",
     "altitudeHint": "Performance individuelle (%)",
     "initialTarget": "Objectif initial",
     "reached": "Résultat atteint",
     "legendTitle": "LECTURE DU CONTOUR",
-    "legendGreen": "Vert : objectif initial, ou cible atteinte",
-    "legendRed": "Rouge : résultat inférieur à la cible"
+    "targetShort": "Obj.",
+    "actualShort": "Réal.",
+    "tier": {
+      "VERY_LOW": "Très faible (< 50 %)",
+      "LOW": "Faible (50-74 %)",
+      "AVERAGE": "Moyenne (75-89 %)",
+      "GOOD": "Bonne (90-100 %)",
+      "OUTSTANDING": "Exceptionnelle (> 100 %)"
+    }
   }
 }

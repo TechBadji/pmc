@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { Box, Paper, Stack, Typography, useTheme } from "@mui/material";
+import { performanceColors } from "@/theme";
 import { useTranslation } from "react-i18next";
-import type { Evaluation } from "@/api/types";
+import type { Evaluation, PerformanceRating } from "@/api/types";
 
 /**
  * ID-3A Gap Analysis : le profil objectif (cible HSI/SSI de l'évaluation,
@@ -14,6 +16,10 @@ const NAVY = "#1F2A44";
 const MUTED = "#6B7280";
 const GRID = "#E5E7EB";
 const ALTITUDE_TARGET = 100;
+const TIERS: PerformanceRating[] = ["VERY_LOW", "LOW", "AVERAGE", "GOOD", "OUTSTANDING"];
+/** Palier de performance d'une Altitude, mêmes seuils que la matrice ID-3A. */
+const tierOf = (a: number): PerformanceRating =>
+  a < 50 ? "VERY_LOW" : a < 75 ? "LOW" : a < 90 ? "AVERAGE" : a <= 100 ? "GOOD" : "OUTSTANDING";
 
 const fmt = (v: number) => v.toFixed(1).replace(".", ",");
 const signed = (v: number, unit = "") => `${v > 0 ? "+" : v < 0 ? "−" : ""}${fmt(Math.abs(v))}${unit}`;
@@ -54,9 +60,11 @@ export default function GapAnalysisCard({ evaluation }: { evaluation: Evaluation
   const gapHsi = hsi - hso;
   const gapSsi = ssi - ssio;
   const gapAlt = altitude - ALTITUDE_TARGET;
-  const reached = hasTarget && gapHsi >= 0 && gapSsi >= 0;
-  const realColor = reached ? GREEN : RED;
-  const altColor = gapAlt >= 0 ? GREEN : RED;
+  const [hover, setHover] = useState<number | null>(null);
+  // Couleur du contour : palier de performance, comme dans la matrice ID-3A.
+  const objColor = performanceColors[tierOf(ALTITUDE_TARGET)];
+  const realColor = performanceColors[evaluation.performance_rating ?? tierOf(altitude)];
+  const altColor = realColor;
   const uid = `gap-${evaluation.id}`;
 
   // Repère 1 à 5, comme les notes.
@@ -110,7 +118,7 @@ export default function GapAnalysisCard({ evaluation }: { evaluation: Evaluation
               </text>
 
               {/* Projections en pointillés */}
-              {[[ox, oy, GREEN], [rx, ry, realColor]].map(([x, y, c], i) => (
+              {[[ox, oy, objColor], [rx, ry, realColor]].map(([x, y, c], i) => (
                 <g key={i} stroke={c as string} strokeDasharray="2 3" strokeWidth={1}>
                   <line x1={bracketX} y1={y as number} x2={x as number} y2={y as number} />
                   <line x1={x as number} y1={y as number} x2={x as number} y2={bracketY} />
@@ -123,11 +131,11 @@ export default function GapAnalysisCard({ evaluation }: { evaluation: Evaluation
                 <circle cx={bracketX} cy={oy} r={3} />
                 <circle cx={bracketX} cy={ry} r={3} />
               </g>
-              <text x={bracketX + 8} y={oy + (objAbove ? -5 : 13)} fontSize={10} fontWeight={700} fill={GREEN}>
-                {fmt(hso)} {t("gapAnalysis.target")}
+              <text x={bracketX + 8} y={oy + (objAbove ? -5 : 13)} fontSize={10} fontWeight={700} fill={objColor}>
+                {fmt(hso)}
               </text>
               <text x={bracketX + 8} y={ry + (objAbove ? 13 : -5)} fontSize={10} fontWeight={700} fill={realColor}>
-                {fmt(hsi)} {t("gapAnalysis.actual")}
+                {fmt(hsi)}
               </text>
               {Math.abs(ry - oy) > 30 && (
                 <text x={bracketX + 8} y={(oy + ry) / 2 + 4} fontSize={11} fontWeight={800} fill={gapHsi < 0 ? RED : GREEN}>
@@ -145,37 +153,55 @@ export default function GapAnalysisCard({ evaluation }: { evaluation: Evaluation
                 GAP SSI : {signed(gapSsi)} pt
               </text>
               <text x={rx} y={bracketY - 8} textAnchor={rx < ox ? "end" : "start"} fontSize={10} fontWeight={700} fill={realColor}>
-                {fmt(ssi)} {t("gapAnalysis.actual")}
+                {fmt(ssi)}
               </text>
-              <text x={ox} y={bracketY - 8} textAnchor={rx < ox ? "start" : "end"} fontSize={10} fontWeight={700} fill={GREEN}>
-                {fmt(ssio)} {t("gapAnalysis.target")}
+              <text x={ox} y={bracketY - 8} textAnchor={rx < ox ? "start" : "end"} fontSize={10} fontWeight={700} fill={objColor}>
+                {fmt(ssio)}
               </text>
 
-              {/* Les deux profils */}
-              <Photo cx={ox} cy={oy} r={r} src={evaluation.user_avatar} name={evaluation.user_name} color={GREEN} id={`${uid}-o`} />
-              <Photo cx={rx} cy={ry} r={r} src={evaluation.user_avatar} name={evaluation.user_name} color={realColor} id={`${uid}-r`} />
-              {[
-                { x: ox, y: oy, c: GREEN, title: t("gapAnalysis.targetProfile", { campaign: evaluation.campaign_name }), s: ssio, h: hso, a: ALTITUDE_TARGET, up: objAbove },
-                { x: rx, y: ry, c: realColor, title: t("gapAnalysis.actualProfile", { campaign: evaluation.campaign_name }), s: ssi, h: hsi, a: altitude, up: !objAbove },
-              ].map((p, i) => {
-                // Au-dessus (ou au-dessous) du portrait ; sur le côté s'il sortirait du cadre.
-                // … ou s'il toucherait l'accolade GAP SSI en bas ; du côté opposé à l'autre portrait.
-                const side = (p.up && p.y - r - 36 <= 12) || (!p.up && p.y + r + 40 > bracketY - 34);
-                const otherX = i === 0 ? rx : ox;
-                let right = Math.abs(p.x - otherX) > 1 ? p.x >= otherX : p.x < ML + pw * 0.6;
-                if (right && p.x + r + 120 > ML + pw) right = false;
-                else if (!right && p.x - r - 120 < bracketX + 80) right = true; // libellés de l'accolade HSI
-                const tx = side ? p.x + (right ? r + 10 : -(r + 10)) : p.x;
-                const y0 = side ? p.y - 8 : p.up ? p.y - r - 36 : p.y + r + 16;
-                const anchor = side ? (right ? "start" : "end") : "middle";
+              {/* Flèche Objectif → Réalisé, dans le sens de la progression */}
+              {(() => {
+                const dx = rx - ox, dy = ry - oy, d = Math.hypot(dx, dy);
+                if (d < 2 * r + 14) return null;
+                const ux = dx / d, uy = dy / d, g = r + 6;
+                const x1 = ox + ux * g, y1 = oy + uy * g, x2 = rx - ux * g, y2 = ry - uy * g;
+                const c = gapAlt < 0 || (gapHsi < 0 && gapSsi < 0) ? RED : GREEN;
                 return (
-                  <text key={i} x={tx} y={y0} textAnchor={anchor} fontSize={10} fontWeight={700} fill={p.c} stroke="#fff" strokeWidth={3} paintOrder="stroke">
-                    <tspan x={tx} dy={0}>{p.title.toUpperCase()}</tspan>
-                    <tspan x={tx} dy={12}>SSI {fmt(p.s)}  |  HSI {fmt(p.h)}</tspan>
-                    <tspan x={tx} dy={12}>Altitude : {Math.round(p.a)} %</tspan>
-                  </text>
+                  <g stroke={c} fill={c}>
+                    <line x1={x1} y1={y1} x2={x2 - ux * 8} y2={y2 - uy * 8} strokeWidth={2.5} />
+                    <polygon stroke="none" points={`${x2},${y2} ${x2 - ux * 11 - uy * 6},${y2 - uy * 11 + ux * 6} ${x2 - ux * 11 + uy * 6},${y2 - uy * 11 - ux * 6}`} />
+                  </g>
                 );
-              })}
+              })()}
+
+              {/* Les deux profils : pourcentage au-dessus, comme la matrice ; détail en bulle au survol */}
+              {[
+                { x: ox, y: oy, c: objColor, tag: t("gapAnalysis.targetShort"), s: ssio, h: hso, a: ALTITUDE_TARGET, id: "o" },
+                { x: rx, y: ry, c: realColor, tag: t("gapAnalysis.actualShort"), s: ssi, h: hsi, a: altitude, id: "r" },
+              ].map((p, i) => (
+                <g key={p.id} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} style={{ cursor: "default" }}>
+                  <Photo cx={p.x} cy={p.y} r={r} src={evaluation.user_avatar} name={evaluation.user_name} color={p.c} id={`${uid}-${p.id}`} />
+                  <text x={p.x} y={p.y - r - 8} textAnchor="middle" fontSize={hover === i ? 15 : 13} fontWeight={700} fill={p.c} stroke="#fff" strokeWidth={3} paintOrder="stroke">
+                    {Math.round(p.a)}%
+                  </text>
+                  <text x={p.x} y={p.y + r + 15} textAnchor="middle" fontSize={10} fontWeight={700} fill={p.c} stroke="#fff" strokeWidth={3} paintOrder="stroke">
+                    {p.tag}
+                  </text>
+                </g>
+              ))}
+              {hover !== null && (() => {
+                const p = hover === 0 ? { x: ox, y: oy, c: objColor, s: ssio, h: hso, a: ALTITUDE_TARGET } : { x: rx, y: ry, c: realColor, s: ssi, h: hsi, a: altitude };
+                const label = `SSI ${fmt(p.s)}  |  HSI ${fmt(p.h)}  |  Altitude ${Math.round(p.a)} %`;
+                const bw = label.length * 5.9 + 20, bh = 24;
+                const bx = Math.min(ML + pw - bw, Math.max(ML + 2, p.x - bw / 2));
+                const by = p.y - r - 30 - bh < MT ? p.y + r + 22 : p.y - r - 30 - bh;
+                return (
+                  <g pointerEvents="none">
+                    <rect x={bx} y={by} width={bw} height={bh} rx={6} fill="#fff" stroke={p.c} strokeWidth={1.5} filter="drop-shadow(0 2px 4px rgba(0,0,0,.15))" />
+                    <text x={bx + bw / 2} y={by + 16} textAnchor="middle" fontSize={11} fontWeight={700} fill={NAVY}>{label}</text>
+                  </g>
+                );
+              })()}
             </svg>
             <Typography variant="caption" color="text.secondary">
               {t("gapAnalysis.footnote")}
@@ -187,7 +213,7 @@ export default function GapAnalysisCard({ evaluation }: { evaluation: Evaluation
               <Typography sx={{ fontWeight: 800, color: NAVY, fontSize: 15 }}>ALTITUDE</Typography>
               <Typography variant="caption" color="text.secondary">{t("gapAnalysis.altitudeHint")}</Typography>
               {[
-                { label: t("gapAnalysis.initialTarget"), value: `${ALTITUDE_TARGET} %`, c: GREEN },
+                { label: t("gapAnalysis.initialTarget"), value: `${ALTITUDE_TARGET} %`, c: objColor },
                 { label: t("gapAnalysis.reached"), value: `${Math.round(altitude)} %`, c: altColor },
               ].map((row) => (
                 <Stack key={row.label} direction="row" spacing={1.25} alignItems="center" sx={{ mt: 1.5 }}>
@@ -205,8 +231,12 @@ export default function GapAnalysisCard({ evaluation }: { evaluation: Evaluation
               </Box>
               <Box sx={{ borderTop: "1px solid", borderColor: "divider", mt: 2, pt: 1.5 }}>
                 <Typography sx={{ fontWeight: 800, color: NAVY, fontSize: 12 }}>{t("gapAnalysis.legendTitle")}</Typography>
-                <Typography variant="caption" color="text.secondary" component="div">{t("gapAnalysis.legendGreen")}</Typography>
-                <Typography variant="caption" color="text.secondary" component="div">{t("gapAnalysis.legendRed")}</Typography>
+                {TIERS.map((k) => (
+                  <Stack key={k} direction="row" spacing={1} alignItems="center" sx={{ mt: 0.5 }}>
+                    <Box sx={{ width: 12, height: 12, borderRadius: "50%", border: `2.5px solid ${performanceColors[k]}`, flexShrink: 0 }} />
+                    <Typography variant="caption" color="text.secondary">{t(`gapAnalysis.tier.${k}`)}</Typography>
+                  </Stack>
+                ))}
               </Box>
             </Box>
             <Box sx={{ display: "grid", gridTemplateColumns: "auto 1fr", columnGap: 2, rowGap: 1, alignItems: "baseline", px: 1 }}>
