@@ -102,3 +102,39 @@ class OrgChangesTests(TestCase):
     def test_director_cannot_change_structure(self):
         r = self.client_for(self.dga).patch(f"/api/departments/{self.svc.id}/", {"manager": self.m1.id}, format="json", HTTP_HOST="localhost")
         self.assertEqual(r.status_code, 403)
+
+    def _vacant_middle(self):
+        """Vie (DGA) > Service vacant > Sous (SUBC) : un niveau sans chef au milieu."""
+        self.svc.manager = None
+        self.svc.save()
+        self.subchef.manager = self.dga
+        self.subchef.save()
+
+    def test_new_head_above_a_vacant_level_reaches_the_heads_below(self):
+        self._vacant_middle()
+        r = self.client_for(self.ceo).post(f"/api/users/{self.m1.id}/appoint-head/", {"department": self.vie.id}, format="json", HTTP_HOST="localhost")
+        self.assertEqual(r.status_code, 200, r.data)
+        self.reload(self.subchef)
+        self.assertEqual(self.subchef.manager_id, self.m1.id)  # plus rattaché à l'ancien DGA
+
+    def test_vacating_above_a_vacant_level_reaches_the_heads_below(self):
+        self._vacant_middle()
+        r = self.client_for(self.ceo).patch(f"/api/departments/{self.vie.id}/", {"manager": None}, format="json", HTTP_HOST="localhost")
+        self.assertEqual(r.status_code, 200, r.data)
+        self.reload(self.subchef)
+        self.assertEqual(self.subchef.manager_id, self.ceo.id)
+
+    def test_moving_a_vacant_service_moves_the_heads_below(self):
+        self._vacant_middle()
+        r = self.client_for(self.ceo).patch(f"/api/departments/{self.svc.id}/", {"parent": self.iard.id}, format="json", HTTP_HOST="localhost")
+        self.assertEqual(r.status_code, 200, r.data)
+        self.reload(self.subchef)
+        self.assertEqual(self.subchef.manager_id, self.ceo.id)  # plus sous le DGA de Vie
+
+    def test_ceo_cannot_be_made_head_and_nothing_changes(self):
+        r = self.client_for(self.ceo).patch(f"/api/departments/{self.svc.id}/", {"manager": self.ceo.id}, format="json", HTTP_HOST="localhost")
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("chef", str(r.data))
+        self.reload(self.svc, self.ceo)
+        self.assertEqual(self.svc.manager_id, self.chef.id)
+        self.assertIsNone(self.ceo.department_id)

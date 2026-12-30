@@ -899,14 +899,17 @@ class DepartmentViewSet(CompanyScopedQuerySetMixin, viewsets.ModelViewSet):
         missing = object()
         new_head = serializer.validated_data.pop("manager", missing)
         old_parent = serializer.instance.parent_id
-        if new_head is not missing and new_head is not None and not new_head.is_active:
-            raise ValidationError({"manager": f"{new_head.get_full_name()} a un compte bloqué : débloquez-le avant d'en faire le chef du service."})
         department = serializer.save()
         if new_head is not missing and new_head != department.manager:
             if new_head is None:
                 vacate_head(department)
             else:
-                appoint_head(department, new_head)
+                from apps.core.org_changes import OrgChangeError
+
+                try:
+                    appoint_head(department, new_head)
+                except OrgChangeError as exc:
+                    raise ValidationError({"manager": str(exc)})
             department.refresh_from_db()
         if department.parent_id != old_parent:
             realign_after_move(department)
@@ -1053,14 +1056,17 @@ class UserViewSet(CompanyScopedQuerySetMixin, viewsets.ModelViewSet):
         person = self.get_object()
         if person.company_id != actor.company_id or person.role == User.Role.COMPANY_ADMIN:
             raise PermissionDenied("Cette personne ne peut pas être nommée chef d'un service.")
-        if not person.is_active:
-            raise ValidationError({"department": f"{person.get_full_name()} a un compte bloqué : débloquez-le avant d'en faire le chef d'un service."})
         dept_id = request.data.get("department")
         department = Department.objects.filter(pk=dept_id, company_id=actor.company_id).first() if dept_id else None
         if department is None:
             raise ValidationError({"department": "Choisissez le service dont cette personne devient le chef."})
         previous = department.manager
-        appoint_head(department, person)
+        from apps.core.org_changes import OrgChangeError
+
+        try:
+            appoint_head(department, person)
+        except OrgChangeError as exc:
+            raise ValidationError({"department": str(exc)})
         log_event(
             actor,
             "department.head_appointed",

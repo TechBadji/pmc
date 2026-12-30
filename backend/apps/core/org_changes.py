@@ -12,6 +12,10 @@ from django.db import transaction
 from apps.core.models import Department, User
 
 
+class OrgChangeError(ValueError):
+    """Changement refusé, avec un message à montrer tel quel."""
+
+
 def head_above(department, exclude_id=None):
     """Chef le plus proche au-dessus du service (le service exclu), sinon le CEO."""
     seen = set()
@@ -21,7 +25,10 @@ def head_above(department, exclude_id=None):
         if d.manager_id and d.manager_id != exclude_id:
             return d.manager
         d = d.parent
-    return User.objects.filter(company_id=department.company_id, role=User.Role.COMPANY_ADMIN, is_active=True).order_by("id").first()
+    ceo = User.objects.filter(company_id=department.company_id, role=User.Role.COMPANY_ADMIN, is_active=True)
+    if exclude_id:
+        ceo = ceo.exclude(pk=exclude_id)
+    return ceo.order_by("id").first()
 
 
 def head_of(department, exclude_id=None):
@@ -34,6 +41,12 @@ def head_of(department, exclude_id=None):
 @transaction.atomic
 def appoint_head(department, person):
     """Nomme `person` chef de `department` et réaligne les responsables."""
+    if person.company_id != department.company_id:
+        raise OrgChangeError("Cette personne n'appartient pas à l'entreprise de ce service.")
+    if person.role not in (User.Role.MEMBER, User.Role.MANAGER):
+        raise OrgChangeError("Seul un manager ou un collaborateur peut être nommé chef d'un service.")
+    if not person.is_active:
+        raise OrgChangeError(f"{person.get_full_name()} a un compte bloqué : débloquez-le avant d'en faire le chef d'un service.")
     old = department.manager
     if old is not None and old.id == person.id and person.department_id == department.id:
         return
@@ -84,13 +97,20 @@ def realign_after_move(department):
         User.objects.filter(pk=department.manager_id).update(manager=above)
     else:
         User.objects.filter(department=department).exclude(manager__department=department).update(manager=above)
+        _realign_children(department)
 
 
-def _realign_children(department):
-    """Chefs des services rattachés (et membres des services rattachés sans chef)."""
-    target = head_of(department)
+def _realign_children(department, target=None, seen=None):
+    """Chefs des services rattachés ; à travers un service sans chef, on descend
+    jusqu'aux chefs suivants (ses membres remontent au même responsable)."""
+    target = target or head_of(department)
+    seen = seen if seen is not None else {department.id}
     for child in Department.objects.filter(parent=department):
+        if child.id in seen:
+            continue
+        seen.add(child.id)
         if child.manager_id:
             User.objects.filter(pk=child.manager_id).update(manager=target)
         else:
             User.objects.filter(department=child).exclude(manager__department=child).update(manager=target)
+            _realign_children(child, target, seen)
