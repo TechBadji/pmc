@@ -1,0 +1,28 @@
+{
+  "teamsExplorer": {
+    "search": "Person, position or unit…",
+    "wholeOrg": "Whole organisation",
+    "orgHint": "Pick a division or unit on the left to see its team.",
+    "unassigned": "No team",
+    "unassignedBanner_one": "{{count}} person is not attached to any team.",
+    "unassignedBanner_other": "{{count}} people are not attached to any team.",
+    "assign": "Assign",
+    "head": "Head",
+    "vacant": "Vacant",
+    "notEvaluated": "Not evaluated",
+    "people_one": "{{count}} person",
+    "people_other": "{{count}} people",
+    "services": "Units",
+    "directMembers": "Team ({{count}})",
+    "empty": "Nobody is directly attached to this unit yet.",
+    "editStructure": "Edit",
+    "addPerson": "Add a person",
+    "basedOn_one": "based on {{count}} evaluated person",
+    "basedOn_other": "based on {{count}} evaluated people",
+    "results_one": "{{count}} person found",
+    "results_other": "{{count}} people found",
+    "noResult": "No person matches. Matching units remain listed on the left.",
+    "accounts": "Accounts",
+    "newUnit": "New division or unit"
+  }
+}

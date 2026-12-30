@@ -110,3 +110,31 @@ export function departmentScopeNames(records: Department[], selected: string): s
   const scope = descendantIds(records, record.id);
   return [selected, ...records.filter((d) => d.id !== record.id && scope.has(d.id)).map((d) => d.name)];
 }
+
+/**
+ * Membres d'un service rangés selon la ligne hiérarchique : chacun juste sous
+ * son chef direct quand ce chef est dans la liste, avec son niveau (0 = rattaché
+ * au chef du service ou à quelqu'un d'ailleurs). Une promotion se lit ainsi
+ * dans la liste : d'anciens collègues passent sous la personne promue.
+ */
+export function byReportingLine<T extends { id: number; manager: number | null; full_name: string; email: string }>(people: T[]): (T & { level: number })[] {
+  const ids = new Set(people.map((p) => p.id));
+  const children = new Map<number | null, T[]>();
+  people.forEach((p) => {
+    const key = p.manager !== null && ids.has(p.manager) && p.manager !== p.id ? p.manager : null;
+    children.set(key, [...(children.get(key) ?? []), p]);
+  });
+  const out: (T & { level: number })[] = [];
+  const seen = new Set<number>();
+  const walk = (key: number | null, level: number) => {
+    (children.get(key) ?? []).forEach((p) => {
+      if (seen.has(p.id)) return;
+      seen.add(p.id);
+      out.push({ ...p, level });
+      walk(p.id, level + 1);
+    });
+  };
+  walk(null, 0);
+  people.forEach((p) => { if (!seen.has(p.id)) out.push({ ...p, level: 0 }); });
+  return out;
+}

@@ -1,4 +1,4 @@
-import { departmentTree, managedIds } from "@/utils/departments";
+import { byReportingLine, departmentTree, managedIds } from "@/utils/departments";
 import AddOutlinedIcon from "@mui/icons-material/AddOutlined";
 import BlockOutlinedIcon from "@mui/icons-material/BlockOutlined";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
@@ -21,6 +21,9 @@ import {
   DialogContent,
   DialogTitle,
   IconButton,
+  ListItemIcon,
+  ListItemText,
+  Menu,
   MenuItem,
   Paper,
   Stack,
@@ -44,6 +47,7 @@ import type { Department, Evaluation, Paginated, UserRecord } from "@/api/types"
 import StatCard from "@/components/StatCard";
 import DepartmentsOverviewTable from "@/components/DepartmentsOverviewTable";
 import MemberSummaryDrawer from "@/components/teams/MemberSummaryDrawer";
+import TeamsOrgExplorer from "@/components/teams/TeamsOrgExplorer";
 import InlineApiError from "@/components/feedback/InlineApiError";
 import ValidationSummary from "@/components/feedback/ValidationSummary";
 import { describeApiError, type ApiErrorInfo } from "@/utils/apiError";
@@ -98,6 +102,7 @@ export default function TeamsPage() {
   const [bulkTarget, setBulkTarget] = useState<boolean | null>(null);
   const [bulkError, setBulkError] = useState<ApiErrorInfo | null>(null);
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [accountsMenu, setAccountsMenu] = useState<HTMLElement | null>(null);
 
   function load() {
     setLoadError(false);
@@ -389,6 +394,63 @@ export default function TeamsPage() {
     load();
   }
 
+  // Personnes sans équipe, à réaffecter : vue « Sans équipe » de l'organigramme.
+  const unassignedSection = unassignedMembers.length > 0 ? (
+    <Paper elevation={0} sx={{ p: 2, border: "1px solid", borderColor: "divider" }}>
+          <Typography variant="subtitle1" fontWeight={700}>
+            {t("teams.unassignedTitle")}
+          </Typography>
+          <Typography variant="caption" color="text.secondary">
+            {t("teams.unassignedHint")}
+          </Typography>
+          <Table size="small" sx={{ mt: 1 }}>
+            <TableHead>
+              <TableRow>
+                <TableCell>{t("companies.name")}</TableCell>
+                <TableCell>{t("common.position")}</TableCell>
+                <TableCell>{t("common.role")}</TableCell>
+                <TableCell sx={{ width: 240 }}>{t("teams.assignToTeam")}</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {unassignedMembers.map((m) => (
+                <TableRow key={m.id} hover>
+                  <TableCell>
+                    <Stack direction="row" spacing={1.5} alignItems="center">
+                      <Avatar src={m.avatar ?? undefined} sx={{ width: 32, height: 32, fontSize: 14, bgcolor: "primary.main" }}>
+                        {(m.full_name || m.email).charAt(0).toUpperCase()}
+                      </Avatar>
+                      <span>{m.full_name || m.email}</span>
+                    </Stack>
+                  </TableCell>
+                  <TableCell>{m.position}</TableCell>
+                  <TableCell>{t(`common.roles.${m.role}`)}</TableCell>
+                  <TableCell>
+                    <TextField
+                      select
+                      size="small"
+                      fullWidth
+                      value=""
+                      label={t("teams.assignToTeam")}
+                      onChange={(e) => {
+                        const dept = departments.find((d) => d.id === Number(e.target.value));
+                        if (dept) handleAssignToTeam(m, dept);
+                      }}
+                    >
+                      {departments.map((d) => (
+                        <MenuItem key={d.id} value={d.id}>
+                          {d.name}
+                        </MenuItem>
+                      ))}
+                    </TextField>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Paper>
+  ) : null;
+
   return (
     <Stack spacing={3}>
       <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={2}>
@@ -400,35 +462,26 @@ export default function TeamsPage() {
             <ReportButton kinds={["enps"]} />
             {/* Geste d'entreprise : couper (ou rouvrir) l'accès de tous les
               * collaborateurs en une fois, sans passer ligne par ligne. */}
-            <Button
-              color="error"
-              variant="outlined"
-              startIcon={<BlockOutlinedIcon />}
-              disabled={blockableCount === 0}
-              onClick={() => {
-                setBulkError(null);
-                setBulkTarget(false);
-              }}
-            >
-              {t("teams.blockAll")}
+            {/* Actions rares sur les comptes, regroupées pour ne pas côtoyer les gestes courants. */}
+            <Button variant="outlined" endIcon={<ExpandMoreIcon />} onClick={(e) => setAccountsMenu(e.currentTarget)}>
+              {t("teamsExplorer.accounts")}
             </Button>
-            <Button
-              variant="outlined"
-              startIcon={<CheckCircleOutlineIcon />}
-              disabled={unblockableCount === 0}
-              onClick={() => {
-                setBulkError(null);
-                setBulkTarget(true);
-              }}
-            >
-              {t("teams.unblockAll")}
-            </Button>
-            {/* Chiffres de l'« Aperçu de l'Équipe Dirigeante » du tableau de bord. */}
-            <Button variant="outlined" startIcon={<EditOutlinedIcon />} onClick={() => navigate("/leadership-stats")}>
-              {t("leadershipStats.open")}
-            </Button>
+            <Menu anchorEl={accountsMenu} open={!!accountsMenu} onClose={() => setAccountsMenu(null)}>
+              <MenuItem disabled={blockableCount === 0} onClick={() => { setAccountsMenu(null); setBulkError(null); setBulkTarget(false); }} sx={{ color: "error.main" }}>
+                <ListItemIcon><BlockOutlinedIcon fontSize="small" color="error" /></ListItemIcon>
+                <ListItemText>{t("teams.blockAll")}</ListItemText>
+              </MenuItem>
+              <MenuItem disabled={unblockableCount === 0} onClick={() => { setAccountsMenu(null); setBulkError(null); setBulkTarget(true); }}>
+                <ListItemIcon><CheckCircleOutlineIcon fontSize="small" color="success" /></ListItemIcon>
+                <ListItemText>{t("teams.unblockAll")}</ListItemText>
+              </MenuItem>
+              <MenuItem onClick={() => { setAccountsMenu(null); navigate("/leadership-stats"); }}>
+                <ListItemIcon><EditOutlinedIcon fontSize="small" /></ListItemIcon>
+                <ListItemText>{t("leadershipStats.open")}</ListItemText>
+              </MenuItem>
+            </Menu>
             <Button variant="contained" startIcon={<AddOutlinedIcon />} onClick={openDeptDialog}>
-              {t("departments.newDepartment")}
+              {t("teamsExplorer.newUnit")}
             </Button>
           </Stack>
         )}
@@ -443,9 +496,7 @@ export default function TeamsPage() {
       )}
 
       {/* Côté dirigeant : la liste des départements (déplacée du tableau de bord). */}
-      {user?.role === "COMPANY_ADMIN" && (
-        <DepartmentsOverviewTable departments={departments} members={members} evaluations={evaluations} />
-      )}
+
       {/* Côté manager d'une direction à services : la consolidation par service (déplacée du tableau de bord). */}
       {user?.role === "MANAGER" && managerServices.length > 0 && (
         <DepartmentsOverviewTable
@@ -475,7 +526,26 @@ export default function TeamsPage() {
         </Alert>
       )}
 
-      {orderedDepartments.map((dept) => {
+      {user?.role === "COMPANY_ADMIN" && (
+        <TeamsOrgExplorer
+          departments={departments}
+          members={members}
+          lastByUser={lastByUser}
+          overview={<DepartmentsOverviewTable departments={departments} members={members} evaluations={evaluations} />}
+          unassigned={unassignedSection}
+          unassignedCount={unassignedMembers.length}
+          canManage={canManage}
+          onOpenMember={setSummaryMember}
+          onEditDept={openEditDept}
+          onAddMember={openMemberDialog}
+          onResetPassword={handleResetPassword}
+          onRemove={(member, dept) => setMemberToRemove({ member, dept })}
+          onToggleActive={handleToggleActive}
+          onDelete={(m) => { setDeleteError(null); setMemberToDelete(m); }}
+        />
+      )}
+
+      {user?.role !== "COMPANY_ADMIN" && orderedDepartments.map((dept) => {
         // Le manager en tête de sa propre équipe, comme repère (ancienne liste
         // du tableau de bord), même s'il n'est pas rattaché au département.
         const headRecord =
@@ -711,62 +781,6 @@ export default function TeamsPage() {
 
       {/* Contrepartie du retrait : sans cet écran, un membre détaché
         * n'apparaîtrait plus nulle part et serait impossible à réaffecter. */}
-      {canCreateDepartment && unassignedMembers.length > 0 && (
-        <Paper elevation={0} sx={{ p: 2, border: "1px solid", borderColor: "divider" }}>
-          <Typography variant="subtitle1" fontWeight={700}>
-            {t("teams.unassignedTitle")}
-          </Typography>
-          <Typography variant="caption" color="text.secondary">
-            {t("teams.unassignedHint")}
-          </Typography>
-          <Table size="small" sx={{ mt: 1 }}>
-            <TableHead>
-              <TableRow>
-                <TableCell>{t("companies.name")}</TableCell>
-                <TableCell>{t("common.position")}</TableCell>
-                <TableCell>{t("common.role")}</TableCell>
-                <TableCell sx={{ width: 240 }}>{t("teams.assignToTeam")}</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {unassignedMembers.map((m) => (
-                <TableRow key={m.id} hover>
-                  <TableCell>
-                    <Stack direction="row" spacing={1.5} alignItems="center">
-                      <Avatar src={m.avatar ?? undefined} sx={{ width: 32, height: 32, fontSize: 14, bgcolor: "primary.main" }}>
-                        {(m.full_name || m.email).charAt(0).toUpperCase()}
-                      </Avatar>
-                      <span>{m.full_name || m.email}</span>
-                    </Stack>
-                  </TableCell>
-                  <TableCell>{m.position}</TableCell>
-                  <TableCell>{t(`common.roles.${m.role}`)}</TableCell>
-                  <TableCell>
-                    <TextField
-                      select
-                      size="small"
-                      fullWidth
-                      value=""
-                      label={t("teams.assignToTeam")}
-                      onChange={(e) => {
-                        const dept = departments.find((d) => d.id === Number(e.target.value));
-                        if (dept) handleAssignToTeam(m, dept);
-                      }}
-                    >
-                      {departments.map((d) => (
-                        <MenuItem key={d.id} value={d.id}>
-                          {d.name}
-                        </MenuItem>
-                      ))}
-                    </TextField>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Paper>
-      )}
-
       <Dialog open={bulkTarget !== null} onClose={() => setBulkTarget(null)} fullWidth maxWidth="xs">
         <DialogTitle>{t(bulkTarget ? "teams.bulkUnblockTitle" : "teams.bulkBlockTitle")}</DialogTitle>
         <DialogContent>
@@ -1112,32 +1126,4 @@ export default function TeamsPage() {
       />
     </Stack>
   );
-}
-
-/**
- * Membres d'un service rangés selon la ligne hiérarchique : chacun juste sous
- * son chef direct quand ce chef est dans la liste, avec son niveau (0 = rattaché
- * au chef du service ou à quelqu'un d'ailleurs). Une promotion se lit ainsi
- * dans la liste : d'anciens collègues passent sous la personne promue.
- */
-function byReportingLine<T extends { id: number; manager: number | null; full_name: string; email: string }>(people: T[]): (T & { level: number })[] {
-  const ids = new Set(people.map((p) => p.id));
-  const children = new Map<number | null, T[]>();
-  people.forEach((p) => {
-    const key = p.manager !== null && ids.has(p.manager) && p.manager !== p.id ? p.manager : null;
-    children.set(key, [...(children.get(key) ?? []), p]);
-  });
-  const out: (T & { level: number })[] = [];
-  const seen = new Set<number>();
-  const walk = (key: number | null, level: number) => {
-    (children.get(key) ?? []).forEach((p) => {
-      if (seen.has(p.id)) return;
-      seen.add(p.id);
-      out.push({ ...p, level });
-      walk(p.id, level + 1);
-    });
-  };
-  walk(null, 0);
-  people.forEach((p) => { if (!seen.has(p.id)) out.push({ ...p, level: 0 }); });
-  return out;
 }

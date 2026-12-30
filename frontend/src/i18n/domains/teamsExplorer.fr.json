@@ -1,0 +1,28 @@
+{
+  "teamsExplorer": {
+    "search": "Personne, poste ou service…",
+    "wholeOrg": "Toute l'organisation",
+    "orgHint": "Choisissez une direction ou un service à gauche pour voir son équipe.",
+    "unassigned": "Sans équipe",
+    "unassignedBanner_one": "{{count}} personne n'est rattachée à aucune équipe.",
+    "unassignedBanner_other": "{{count}} personnes ne sont rattachées à aucune équipe.",
+    "assign": "Affecter",
+    "head": "Chef",
+    "vacant": "Poste vacant",
+    "notEvaluated": "Non évalué",
+    "people_one": "{{count}} personne",
+    "people_other": "{{count}} personnes",
+    "services": "Services",
+    "directMembers": "Équipe ({{count}})",
+    "empty": "Personne n'est encore rattaché directement à cette unité.",
+    "editStructure": "Modifier",
+    "addPerson": "Ajouter une personne",
+    "basedOn_one": "sur {{count}} personne évaluée",
+    "basedOn_other": "sur {{count}} personnes évaluées",
+    "results_one": "{{count}} personne trouvée",
+    "results_other": "{{count}} personnes trouvées",
+    "noResult": "Aucune personne ne correspond. Les services correspondants restent affichés à gauche.",
+    "accounts": "Comptes",
+    "newUnit": "Nouvelle direction ou service"
+  }
+}
