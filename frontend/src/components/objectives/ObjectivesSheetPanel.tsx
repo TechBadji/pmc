@@ -101,6 +101,8 @@ export default function ObjectivesSheetPanel({
   evaluations,
   canEdit,
   companyName,
+  selfOnly = false,
+  currentUserId,
 }: {
   mode: "employee" | "team";
   people: UserRecord[];
@@ -109,11 +111,17 @@ export default function ObjectivesSheetPanel({
   evaluations: Evaluation[];
   canEdit: boolean;
   companyName: string;
+  /** Collaborateur simple : sa seule fiche, présentée « Moi-même ». */
+  selfOnly?: boolean;
+  currentUserId?: number;
 }) {
   const { t } = useTranslation();
   const tRef = useRef(t as unknown as Translate);
   tRef.current = t as unknown as Translate;
-  const [personId, setPersonId] = useState<number | "">("");
+  const [personId, setPersonId] = useState<number | "">(selfOnly && currentUserId ? currentUserId : "");
+  useEffect(() => {
+    if (selfOnly && currentUserId) setPersonId(currentUserId);
+  }, [selfOnly, currentUserId]);
   const [teamId, setTeamId] = useState<number | "">("");
   const [campaignId, setCampaignId] = useState<number | "">("");
   const [rows, setRows] = useState<PerformanceObjective[]>([]);
@@ -420,15 +428,15 @@ export default function ObjectivesSheetPanel({
           <TextField
             select
             size="small"
-            label={t("talents.person")}
+            label={selfOnly ? t("selfAssessment.person") : t("talents.person")}
             value={personId}
             onChange={(e) => setPersonId(Number(e.target.value))}
             sx={{ minWidth: 260 }}
           >
-            {people.map((p) => (
+            {(selfOnly ? people.filter((p) => p.id === currentUserId) : people).map((p) => (
               <MenuItem key={p.id} value={p.id}>
-                {p.full_name || p.email}
-                {p.department_name ? ` — ${p.department_name}` : ""}
+                {selfOnly ? t("selfAssessment.myself", { name: p.full_name || p.email }) : p.full_name || p.email}
+                {!selfOnly && p.department_name ? ` — ${p.department_name}` : ""}
               </MenuItem>
             ))}
           </TextField>

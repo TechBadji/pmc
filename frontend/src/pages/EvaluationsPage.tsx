@@ -473,6 +473,8 @@ export default function EvaluationsPage() {
           evaluations={evaluations}
           canEdit={(user?.role === "COMPANY_ADMIN" || user?.role === "MANAGER") && !peerReadOnly}
           companyName={user?.company_name ?? ""}
+          selfOnly={selfMode}
+          currentUserId={user?.id}
         />
       )}
 

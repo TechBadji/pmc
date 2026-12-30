@@ -18,7 +18,8 @@
       "scoreRange": "« {{name}} » : la note doit être comprise entre 1 et 5.",
       "objectiveNegative": "Objectif « {{name}} » : le réalisé estimé ne peut pas être négatif.",
       "commentTooLong": "Le commentaire dépasse 4 000 caractères ({{count}}).",
-      "nothingToSubmit": "Notez au moins une compétence avant de soumettre."
+      "nothingToSubmit": "Notez au moins une compétence avant de soumettre.",
+      "scoreRequired": "« {{name}} » : donnez-vous une note avant de soumettre."
     }
   },
   "skillScale": {
@@ -79,6 +80,7 @@
     "summaryFinal": "Note finale",
     "formHint": "Auto-éval. : {{value}}",
     "reopen": "Rouvrir pour modifier",
-    "reopenedOk": "Auto-évaluation rouverte : modifiez-la puis soumettez-la de nouveau."
+    "reopenedOk": "Auto-évaluation rouverte : modifiez-la puis soumettez-la de nouveau.",
+    "myself": "Moi-même ({{name}})"
   }
 }

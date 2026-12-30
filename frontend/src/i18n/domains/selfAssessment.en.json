@@ -18,7 +18,8 @@
       "scoreRange": "“{{name}}”: the score must be between 1 and 5.",
       "objectiveNegative": "Objective “{{name}}”: the estimated result cannot be negative.",
       "commentTooLong": "The comment exceeds 4,000 characters ({{count}}).",
-      "nothingToSubmit": "Score at least one skill before submitting."
+      "nothingToSubmit": "Score at least one skill before submitting.",
+      "scoreRequired": "“{{name}}”: give yourself a score before submitting."
     }
   },
   "skillScale": {
@@ -79,6 +80,7 @@
     "summaryFinal": "Final score",
     "formHint": "Self: {{value}}",
     "reopen": "Reopen to edit",
-    "reopenedOk": "Self-assessment reopened: edit it, then submit it again."
+    "reopenedOk": "Self-assessment reopened: edit it, then submit it again.",
+    "myself": "Myself ({{name}})"
   }
 }

@@ -380,6 +380,22 @@ class ManagerialSelfAssessmentViewSet(CompanyScopedQuerySetMixin, viewsets.Model
         )
 
 
+def self_assessment_items(user):
+    """Compétences sur lesquelles un collaborateur s'auto-évalue : référentiel de son
+    poste, à défaut celui de son département (même règle que le formulaire d'évaluation)."""
+    from apps.skills.models import SkillMatrix
+
+    items = []
+    for kind in ("HARD", "SOFT"):
+        matrices = SkillMatrix.objects.filter(company_id=user.company_id, type=kind)
+        matrix = matrices.filter(name=user.position).first() if user.position else None
+        if matrix is None and user.department_id:
+            matrix = matrices.filter(department_id=user.department_id).first()
+        if matrix is not None:
+            items.extend(matrix.items.all())
+    return items
+
+
 class EmployeeSelfAssessmentViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.CreateModelMixin,
                                     mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """Auto-évaluation du collaborateur. Chacun n'écrit que la sienne ; en
@@ -422,8 +438,12 @@ class EmployeeSelfAssessmentViewSet(mixins.ListModelMixin, mixins.RetrieveModelM
             raise ValidationError("Votre auto-évaluation a déjà été soumise.")
         if item.campaign.is_closed:
             raise ValidationError(f"La campagne « {item.campaign.name} » est clôturée : la soumission n'est plus possible.")
+        missing = [it.name for it in self_assessment_items(item.user) if str(it.id) not in (item.skill_scores or {})]
+        if missing:
+            listed = ", ".join(missing[:5]) + (f" et {len(missing) - 5} autre(s)" if len(missing) > 5 else "")
+            raise ValidationError(f"Donnez-vous une note sur chaque compétence avant de soumettre. Il manque : {listed}.")
         if not item.skill_scores:
-            raise ValidationError("Notez au moins une compétence avant de soumettre votre auto-évaluation.")
+            raise ValidationError("Aucun référentiel n'est rattaché à votre poste : prévenez votre manager ou les RH avant de soumettre.")
         item.submitted_at = timezone.now()
         item.save(update_fields=["submitted_at", "updated_at"])
         log_event(request.user, "self_assessment.submitted", f"a soumis son auto-évaluation ({item.campaign.name}) à son manager.", company=request.user.company)

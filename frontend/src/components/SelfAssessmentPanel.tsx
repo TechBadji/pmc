@@ -196,7 +196,9 @@ export default function SelfAssessmentPanel({
         `objective:${o.id}`,
       ]),
       [comment.length > 4000, t("validation.selfAssessment.commentTooLong", { count: comment.length }), "comment"],
-      [forSubmit && !items.some((it) => typeof skillValues[String(it.id)] === "number"), t("validation.selfAssessment.nothingToSubmit"), "skills"],
+      ...(forSubmit
+        ? items.map((it): [boolean, string, string] => [typeof skillValues[String(it.id)] !== "number", t("validation.selfAssessment.scoreRequired", { name: it.name }), `skill:${it.id}`])
+        : []),
     ]);
   }
 
@@ -374,6 +376,11 @@ export default function SelfAssessmentPanel({
             <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>
           ))}
         </TextField>
+        {selfMode && person && (
+          <TextField select size="small" label={t("selfAssessment.person")} value={person.id} sx={{ minWidth: 260 }}>
+            <MenuItem value={person.id}>{t("selfAssessment.myself", { name: person.full_name })}</MenuItem>
+          </TextField>
+        )}
         {!selfMode && (
           <TextField select size="small" label={t("selfAssessment.person")} value={personId} onChange={(e) => setPersonId(Number(e.target.value))} sx={{ minWidth: 260 }}>
             {[...people].sort((a, b) => a.full_name.localeCompare(b.full_name)).map((p) => (

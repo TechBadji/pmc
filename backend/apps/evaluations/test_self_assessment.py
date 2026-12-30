@@ -24,8 +24,9 @@ class EmployeeSelfAssessmentApiTests(TestCase):
         self.stranger = mk("ASTR", User.Role.MEMBER, theirs)
         self.camp = EvaluationCampaign.objects.create(company=co, name="S1", start_date=date(2020, 1, 1), end_date=date(2020, 6, 30))
         self.closed = EvaluationCampaign.objects.create(company=co, name="S0", start_date=date(2019, 1, 1), end_date=date(2019, 6, 30), is_closed=True)
-        matrix = SkillMatrix.objects.create(company=co, name="Analyste", type="HARD")
+        matrix = SkillMatrix.objects.create(company=co, name="Analyste", type="HARD", department=mine)
         self.item = SkillItem.objects.create(matrix=matrix, name="Excel", weight=1)
+        self.item2 = SkillItem.objects.create(matrix=matrix, name="Reporting", weight=1)
         foreign = SkillMatrix.objects.create(company=other, name="X", type="HARD")
         self.foreign_item = SkillItem.objects.create(matrix=foreign, name="Y", weight=1)
         ev = Evaluation.objects.create(user=self.member, campaign=self.camp, evaluator=self.manager)
@@ -39,6 +40,10 @@ class EmployeeSelfAssessmentApiTests(TestCase):
     def test_member_fills_and_submits_then_it_is_locked(self):
         r = self.post(self.member, {"campaign": self.camp.id, "skill_scores": {str(self.item.id): "3,5"}, "objective_scores": {str(self.obj.id): 80}})
         self.assertEqual(r.status_code, 201, r.data)
+        r2 = self.client.post(f"/api/self-assessments/{r.data['id']}/submit/", HTTP_HOST="localhost")
+        self.assertEqual(r2.status_code, 400)
+        self.assertIn("Reporting", str(r2.data))
+        self.client.patch(f"/api/self-assessments/{r.data['id']}/", {"skill_scores": {str(self.item.id): "3,5", str(self.item2.id): 4}}, format="json", HTTP_HOST="localhost")
         self.assertEqual(r.data["user"], self.member.id)
         self.assertEqual(r.data["skill_scores"], {str(self.item.id): 3.5})
         pk = r.data["id"]
@@ -76,8 +81,8 @@ class EmployeeSelfAssessmentApiTests(TestCase):
         self.assertEqual(self.post(self.member, {"campaign": self.camp.id}).status_code, 400)
 
     def test_visibility(self):
-        mine = self.post(self.member, {"campaign": self.camp.id, "skill_scores": {str(self.item.id): 3}}).data["id"]
-        theirs = self.post(self.stranger, {"campaign": self.camp.id, "skill_scores": {str(self.item.id): 3}}).data["id"]
+        mine = self.post(self.member, {"campaign": self.camp.id, "skill_scores": {str(self.item.id): 3, str(self.item2.id): 3}}).data["id"]
+        theirs = self.post(self.stranger, {"campaign": self.camp.id, "skill_scores": {str(self.item.id): 3, str(self.item2.id): 3}}).data["id"]
         # Brouillons : invisibles pour le manager et le CEO.
         for actor in (self.manager, self.ceo):
             self.client.force_authenticate(actor)
