@@ -142,7 +142,7 @@ export default function EvaluationsPage() {
     () =>
       selfMode
         ? scope.firstShown("evaluations", ["id3a", "employee", "self", "team", "monkey"] as const)
-        : scope.firstShown("evaluations", ["id3a", "employee", "self", "team", "managerial", "monkey", "feedback", "forward"] as const)
+        : scope.firstShown("evaluations", ["id3a", "employee", "team", "managerial", "monkey", "feedback", "forward"] as const)
   );
   const [departments, setDepartments] = useState<Department[]>([]);
 
@@ -437,7 +437,7 @@ export default function EvaluationsPage() {
         >
           {!scope.viewHidden("evaluations.id3a") && <ToggleButton value="id3a">{t("objectivesSheet.viewId3a")}</ToggleButton>}
           {!scope.viewHidden("evaluations.employee") && <ToggleButton value="employee">{t("objectivesSheet.viewEmployee")}</ToggleButton>}
-          {!peerReadOnly && !scope.viewHidden("evaluations.self") && <ToggleButton value="self">{t("objectivesSheet.viewSelfAssessment")}</ToggleButton>}
+          {!peerReadOnly && selfMode && !scope.viewHidden("evaluations.self") && <ToggleButton value="self">{t("objectivesSheet.viewSelfAssessment")}</ToggleButton>}
           {!scope.viewHidden("evaluations.team") && <ToggleButton value="team">{t("objectivesSheet.viewTeam")}</ToggleButton>}
           {!peerReadOnly && !selfMode && !scope.viewHidden("evaluations.managerial") && <ToggleButton value="managerial">{t("objectivesSheet.viewManagerial")}</ToggleButton>}
           {!peerReadOnly && !scope.viewHidden("evaluations.monkey") && <ToggleButton value="monkey">{t("objectivesSheet.viewMonkeyManagement")}</ToggleButton>}
@@ -480,7 +480,7 @@ export default function EvaluationsPage() {
         />
       )}
 
-      {view === "self" && (
+      {view === "self" && selfMode && (
         <SelfAssessmentPanel people={members} campaigns={campaigns} evaluations={evaluations} selfMode={selfMode} currentUserId={user?.id}
           me={user} canSelf={user?.role !== "COMPANY_ADMIN"} />
       )}
