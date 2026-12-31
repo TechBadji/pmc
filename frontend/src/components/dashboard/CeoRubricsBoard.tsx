@@ -640,27 +640,13 @@ export default function CeoRubricsBoard({ members: allMembers, evaluations: allE
         {!hasEvals ? (
           <Empty text={noData} />
         ) : (
-          <Box sx={{ display: "grid", gap: 2, alignItems: "center", gridTemplateColumns: { xs: "1fr", sm: "auto minmax(0, 1fr)", xl: "auto minmax(0, 1fr) 170px" } }}>
+          <Box sx={{ display: "grid", gap: 2, alignItems: "center", gridTemplateColumns: { xs: "1fr", sm: "auto minmax(0, 1fr)" } }}>
             <Box sx={{ bgcolor: NIGHT, borderRadius: 2.5, p: 2, display: "flex", justifyContent: "center" }}>
               <Ring value={pme} />
             </Box>
             <Box sx={{ border: `1px solid ${LINE}`, borderRadius: 2.5, p: 1 }}>
               <TrendChart points={trend} targetLabel={t("rubricsBoard.performance.target")} actualLabel={t("rubricsBoard.performance.actual")} />
             </Box>
-            <Stack spacing={1.25} sx={{ gridColumn: { sm: "1 / -1", xl: "auto" } }} direction={{ xs: "column", sm: "row", xl: "column" }}>
-              {([
-                ["rpe", `${rpe} %`],
-                ["topr", `${topr} %`],
-              ] as const).map(([k, v]) => (
-                <Box key={k} sx={{ flex: 1 }}>
-                  <Stack direction="row" alignItems="baseline" spacing={1}>
-                    <Typography sx={{ fontWeight: 800, color: INK, fontSize: 13 }}>{t(`rubricsBoard.performance.${k}`)}</Typography>
-                    <Typography sx={{ fontWeight: 800, color: ACCENT, fontSize: 18, ...NUM }}>{v}</Typography>
-                  </Stack>
-                  <Typography variant="caption" sx={{ color: MUTED, lineHeight: 1.3, display: "block" }}>{t(`rubricsBoard.performance.${k}Label`)}</Typography>
-                </Box>
-              ))}
-            </Stack>
           </Box>
         )}
       </Tile>
