@@ -320,9 +320,9 @@ const fmt = (v: number, d = 1) => v.toFixed(d).replace(".", ",");
 
 /** Cadre commun des graphiques ID-3A, ID-TPD et 9 Box : même hauteur, graphique centré,
  * pour que les trois carrés et les indices dessous tombent à la même ligne. */
-function ChartFrame({ large, children }: { large: boolean; children: ReactNode }) {
+function ChartFrame({ large, aspect = 1, children }: { large: boolean; aspect?: number; children: ReactNode }) {
   return (
-    <Box sx={{ height: large ? 640 : 380, display: "flex", justifyContent: "center", "& > *": { height: "100%", width: "auto", maxWidth: "100%", aspectRatio: "1", flex: "0 1 auto", display: "flex", flexDirection: "column" }, "& svg": { flex: "1 1 0", minHeight: 0, width: "100%" } }}>
+    <Box sx={{ height: large ? 640 : 380, display: "flex", justifyContent: "center", "& > *": { height: "100%", width: "auto", maxWidth: "100%", aspectRatio: String(aspect), flex: "0 1 auto", display: "flex", flexDirection: "column" }, "& svg": { flex: "1 1 0", minHeight: 0, width: "100%" } }}>
       {children}
     </Box>
   );
@@ -906,7 +906,7 @@ export default function CeoRubricsBoard({ members: allMembers, evaluations: allE
           <Empty text={noData} />
         ) : (
           <Stack spacing={1.25}>
-            <ChartFrame large={wide("ninebox")}>
+            <ChartFrame large={wide("ninebox")} aspect={1.18}>
             <NineBoxMiniBoard
               large={wide("ninebox")}
               people={talents.filter((x) => x.prog !== null).map((x) => ({ id: x.e.user, name: x.e.user_name, avatar: x.e.user_avatar, perf: x.perf, prog: x.prog! }))}
