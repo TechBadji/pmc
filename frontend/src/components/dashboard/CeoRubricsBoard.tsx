@@ -84,6 +84,8 @@ interface BoardCtx {
   endDrag: () => void;
   toggleWide: (id: TileId) => void;
   close: (id: TileId) => void;
+  /** Libellé de la campagne en cours, rappelé en pied de chaque tuile. */
+  campaignLabel?: string;
 }
 const BoardContext = createContext<BoardCtx | null>(null);
 
@@ -175,8 +177,10 @@ function Tile({ id, title, to, span, show = true, children }: { id: TileId; titl
         </Stack>
       </Box>
       <Box sx={{ flex: 1, minWidth: 0 }}>{children}</Box>
-      {to && (
-        <Stack direction="row" justifyContent="flex-end" sx={{ mt: 1.5 }}>
+      {(to || board.campaignLabel) && (
+        <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1} sx={{ mt: 1.5 }}>
+          <Typography sx={{ fontSize: 11, color: MUTED, fontWeight: 600 }}>{board.campaignLabel ?? ""}</Typography>
+          {to && (
           <ButtonBase
             onClick={() => navigate(to)}
             sx={{
@@ -192,6 +196,7 @@ function Tile({ id, title, to, span, show = true, children }: { id: TileId; titl
             {t("rubricsBoard.seeMore")}
             <ArrowForwardRoundedIcon sx={{ fontSize: 16 }} />
           </ButtonBase>
+          )}
         </Stack>
       )}
     </Paper>
@@ -343,7 +348,7 @@ function Ratios({ items }: { items: { key: string; label: string; hint: string; 
 export interface DirectionScope { managerId: number; rootId: number; deptIds: number[]; name: string }
 
 export default function CeoRubricsBoard({ members: allMembers, evaluations: allEvaluations, direction }: { departments?: Department[]; members: UserRecord[]; evaluations: Evaluation[]; direction?: DirectionScope | null }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const user = useAppSelector((s) => s.auth.user);
   // Tableau de bord d'une direction : toutes les tuiles se recalculent sur ses seules personnes.
   const members = useMemo(
@@ -410,6 +415,12 @@ export default function CeoRubricsBoard({ members: allMembers, evaluations: allE
   }, []);
 
   const surveyNow = surveyCampaigns[0];
+  // « Campagne Déc. 2026 » : mois abrégé et année de la campagne en cours.
+  if (surveyNow) {
+    const d = new Date(`${surveyNow.start_date}T00:00:00`);
+    const month = d.toLocaleDateString(i18n.language?.startsWith("en") ? "en-GB" : "fr-FR", { month: "short" });
+    board.campaignLabel = `${t("rubricsBoard.campaign")} ${month.charAt(0).toUpperCase()}${month.slice(1)} ${d.getFullYear()}`;
+  }
   useEffect(() => {
     if (!surveyNow) return;
     apiClient.get<EnpsResults>("/enps-responses/results/", { params: { campaign: surveyNow.id }, silent: true }).then((r) => setEnps(r.data)).catch(() => setEnps(null));

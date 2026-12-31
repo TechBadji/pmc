@@ -1,5 +1,6 @@
 {
   "rubricsBoard": {
+    "campaign": "Campaign",
     "seeMore": "See more",
     "noData": "No data yet",
     "notPublished": "{{n}} respondent(s): published from {{min}}",
