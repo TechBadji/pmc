@@ -1100,7 +1100,7 @@ export default function ID3AMatrixPage() {
         className="pmc-no-print"
         sx={{
           flexWrap: "wrap", alignSelf: "flex-start",
-          "& .MuiToggleButton-root": { px: 2, height: 40, fontWeight: 700, borderColor: "primary.main", color: "primary.main", textTransform: "none" },
+          "& .MuiToggleButton-root": { px: 2, height: 40, fontWeight: 700, borderColor: "primary.main", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.04em" },
           "& .Mui-selected": { bgcolor: "primary.main", color: "#fff !important", "&:hover": { bgcolor: "primary.dark" } },
         }}
       >
