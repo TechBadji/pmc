@@ -242,14 +242,17 @@ export default function EvaluationsPage() {
   const evaluatedCount = evaluationForSelectedCampaign.size;
   const completionPct = members.length > 0 ? Math.round((evaluatedCount / members.length) * 100) : 0;
 
-  // Non-évalués d'abord sur la période sélectionnée, pour ne pas avoir à
-  // parcourir les pages à la recherche des badges "Non évalué" — tri stable,
-  // l'ordre relatif au sein de chaque groupe est préservé.
+  // Classement par performance sur la période sélectionnée : Altitude décroissante
+  // (à égalité, ordre alphabétique), puis les non-évalués en fin de liste — le
+  // bouton « Évaluer le suivant » continue de les retrouver.
   const sortedMembers = useMemo(() => {
     if (selectedCampaignId === "") return members;
+    const alt = (id: number) => Number(evaluationForSelectedCampaign.get(id)?.altitude_percentage ?? 0);
+    const evaluated = members
+      .filter((m) => evaluationForSelectedCampaign.has(m.id))
+      .sort((a, b) => alt(b.id) - alt(a.id) || a.full_name.localeCompare(b.full_name));
     const unevaluated = members.filter((m) => !evaluationForSelectedCampaign.has(m.id));
-    const evaluated = members.filter((m) => evaluationForSelectedCampaign.has(m.id));
-    return [...unevaluated, ...evaluated];
+    return [...evaluated, ...unevaluated];
   }, [members, evaluationForSelectedCampaign, selectedCampaignId]);
 
   const nextUnevaluated = sortedMembers.find((m) => !evaluationForSelectedCampaign.has(m.id)) ?? null;
