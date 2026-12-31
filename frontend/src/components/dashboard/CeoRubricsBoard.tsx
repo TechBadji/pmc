@@ -334,9 +334,9 @@ function Ratios({ items }: { items: { key: string; label: string; hint: string; 
       {items.map((it) => (
         <Box key={it.key} sx={{ textAlign: "center", minWidth: 0 }}>
           <Tooltip title={it.hint} placement="top" arrow>
-            <Typography sx={{ fontSize: 10.5, fontWeight: 800, color: MUTED, cursor: "help", textDecoration: "underline dotted", textUnderlineOffset: 3, lineHeight: 1.25, minHeight: "2.5em", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>{it.label}</Typography>
+            <Typography sx={{ fontSize: 9.5, fontWeight: 800, color: MUTED, cursor: "help", textDecoration: "underline dotted", textUnderlineOffset: 3, lineHeight: 1.25, minHeight: "2.5em", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>{it.label}</Typography>
           </Tooltip>
-          <Typography sx={{ fontSize: 16, fontWeight: 800, color: it.color ?? INK, ...NUM }}>{it.value}</Typography>
+          <Typography sx={{ fontSize: 14, fontWeight: 800, color: it.color ?? INK, ...NUM }}>{it.value}</Typography>
         </Box>
       ))}
     </Box>
