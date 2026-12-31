@@ -466,10 +466,17 @@ export function TeamSpiderGraph({
                   {name.charAt(0).toUpperCase()}
                 </text>
               )}
-              <rect x={p.x - 42} y={p.y + 25} width={84} height={16} rx={3} fill="#fdf6c8" stroke="#d8d2a8" />
-              <text x={p.x} y={p.y + 37} textAnchor="middle" fontSize={10} fontWeight={700} fill={BOARD_TEXT}>
-                {name.length > 14 ? `${name.slice(0, 13)}…` : name}
-              </text>
+              {(() => {
+                // Étiquette à la mesure du nom : ~5,9 px par caractère en gras 10 px, plus une marge.
+                const shown = name.length > 14 ? `${name.slice(0, 13)}…` : name;
+                const lw = Math.max(24, shown.length * 5.9 + 8);
+                return (
+                  <>
+                    <rect x={p.x - lw / 2} y={p.y + 25} width={lw} height={16} rx={3} fill="#fdf6c8" stroke="#d8d2a8" />
+                    <text x={p.x} y={p.y + 37} textAnchor="middle" fontSize={10} fontWeight={700} fill={BOARD_TEXT}>{shown}</text>
+                  </>
+                );
+              })()}
             </g>
           );
         })}
