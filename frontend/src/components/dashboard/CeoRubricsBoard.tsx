@@ -318,13 +318,23 @@ interface Placed { id: number; name: string; avatar: string | null; x: number; y
 const clamp01 = (v: number, inset = 0.06) => Math.min(1 - inset, Math.max(inset, v));
 const fmt = (v: number, d = 1) => v.toFixed(d).replace(".", ",");
 
+/** Cadre commun des graphiques ID-3A, ID-TPD et 9 Box : même hauteur, graphique centré,
+ * pour que les trois carrés et les indices dessous tombent à la même ligne. */
+function ChartFrame({ large, children }: { large: boolean; children: ReactNode }) {
+  return (
+    <Box sx={{ height: large ? 560 : 290, display: "flex", justifyContent: "center", "& > *": { height: "100%", width: "auto", maxWidth: "100%", aspectRatio: "1", flex: "0 1 auto" }, "& svg": { height: "100%", width: "100%" } }}>
+      {children}
+    </Box>
+  );
+}
+
 function Ratios({ items }: { items: { key: string; label: string; hint: string; value: string; color?: string }[] }) {
   return (
     <Box sx={{ display: "grid", gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))`, gap: 1, pt: 1.25, borderTop: `1px solid ${LINE}` }}>
       {items.map((it) => (
         <Box key={it.key} sx={{ textAlign: "center", minWidth: 0 }}>
           <Tooltip title={it.hint} placement="top" arrow>
-            <Typography sx={{ fontSize: 10.5, fontWeight: 800, color: MUTED, cursor: "help", textDecoration: "underline dotted", textUnderlineOffset: 3, lineHeight: 1.25 }}>{it.label}</Typography>
+            <Typography sx={{ fontSize: 10.5, fontWeight: 800, color: MUTED, cursor: "help", textDecoration: "underline dotted", textUnderlineOffset: 3, lineHeight: 1.25, minHeight: "2.5em", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>{it.label}</Typography>
           </Tooltip>
           <Typography sx={{ fontSize: 16, fontWeight: 800, color: it.color ?? INK, ...NUM }}>{it.value}</Typography>
         </Box>
@@ -582,6 +592,9 @@ export default function CeoRubricsBoard({ members: allMembers, evaluations: allE
     { key: "slowing", value: share(inCells("20")), color: "#D9B42C" },
     { key: "risk", value: share(inCells("00", "10", "01")), color: BAD },
   ].map((r) => ({ ...r, label: t(`rubricsBoard.ninebox.ratio.${r.key}`), hint: t(`rubricsBoard.ninebox.ratio.${r.key}Hint`) }));
+  const id3aRatios = ([["pme", `${pme.toFixed(0)} %`], ["rpe", `${rpe} %`], ["topr", `${topr} %`]] as const).map(([k, v]) => ({
+    key: k, value: v, label: t(`rubricsBoard.performance.${k}`), hint: t(`rubricsBoard.performance.${k}Label`),
+  }));
   const noData = t("rubricsBoard.noData");
   const notPub = (s?: { respondents: number; min_respondents: number }) => (s ? t("rubricsBoard.notPublished", { n: s.respondents, min: s.min_respondents }) : noData);
 
@@ -859,20 +872,13 @@ export default function CeoRubricsBoard({ members: allMembers, evaluations: allE
           <Empty text={noData} />
         ) : (
           <Stack spacing={1.25}>
+            <ChartFrame large={wide("id3a")}>
             <Id3aMiniBoard
               large={wide("id3a")}
               people={nowDirectors.map((e) => ({ id: e.user, name: e.user_name, avatar: e.user_avatar, hsi: Number(e.hsi), ssi: Number(e.ssi), altitude: Number(e.altitude_percentage) }))}
             />
-            <Stack direction="row" spacing={3} justifyContent="center">
-              {([["pme", `${pme.toFixed(0)} %`], ["rpe", `${rpe} %`], ["topr", `${topr} %`]] as const).map(([k, v]) => (
-                <Box key={k}>
-                  <Tooltip title={t(`rubricsBoard.performance.${k}Label`)} placement="top" arrow>
-                    <Typography sx={{ fontSize: 11, fontWeight: 800, color: MUTED, cursor: "help", textDecoration: "underline dotted", textUnderlineOffset: 3 }}>{t(`rubricsBoard.performance.${k}`)}</Typography>
-                  </Tooltip>
-                  <Typography sx={{ fontSize: 16, fontWeight: 800, color: INK, ...NUM }}>{v}</Typography>
-                </Box>
-              ))}
-            </Stack>
+            </ChartFrame>
+            <Ratios items={id3aRatios} />
           </Stack>
         )}
       </Tile>
@@ -883,10 +889,12 @@ export default function CeoRubricsBoard({ members: allMembers, evaluations: allE
           <Empty text={noData} />
         ) : (
           <Stack spacing={1.25}>
+            <ChartFrame large={wide("tpd")}>
             <TpdMiniBoard
               large={wide("tpd")}
               people={talents.filter((x) => x.prog !== null).map((x) => ({ id: x.e.user, name: x.e.user_name, avatar: x.e.user_avatar, perf: x.perf, prog: x.prog! }))}
             />
+            </ChartFrame>
             <Ratios items={tpdRatios} />
           </Stack>
         )}
@@ -898,10 +906,12 @@ export default function CeoRubricsBoard({ members: allMembers, evaluations: allE
           <Empty text={noData} />
         ) : (
           <Stack spacing={1.25}>
+            <ChartFrame large={wide("ninebox")}>
             <NineBoxMiniBoard
               large={wide("ninebox")}
               people={talents.filter((x) => x.prog !== null).map((x) => ({ id: x.e.user, name: x.e.user_name, avatar: x.e.user_avatar, perf: x.perf, prog: x.prog! }))}
             />
+            </ChartFrame>
             <Ratios items={boxRatios} />
           </Stack>
         )}
