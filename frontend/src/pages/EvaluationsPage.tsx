@@ -437,7 +437,7 @@ export default function EvaluationsPage() {
         >
           {!scope.viewHidden("evaluations.id3a") && <ToggleButton value="id3a">{t("objectivesSheet.viewId3a")}</ToggleButton>}
           {!scope.viewHidden("evaluations.employee") && <ToggleButton value="employee">{t("objectivesSheet.viewEmployee")}</ToggleButton>}
-          {!peerReadOnly && !scope.viewHidden("evaluations.self") && <ToggleButton value="self">{t("objectivesSheet.viewSelfAssessment")}</ToggleButton>}
+          {!peerReadOnly && user?.role !== "COMPANY_ADMIN" && !scope.viewHidden("evaluations.self") && <ToggleButton value="self">{t("objectivesSheet.viewSelfAssessment")}</ToggleButton>}
           {!scope.viewHidden("evaluations.team") && <ToggleButton value="team">{t("objectivesSheet.viewTeam")}</ToggleButton>}
           {!peerReadOnly && !selfMode && !scope.viewHidden("evaluations.managerial") && <ToggleButton value="managerial">{t("objectivesSheet.viewManagerial")}</ToggleButton>}
           {!peerReadOnly && !scope.viewHidden("evaluations.monkey") && <ToggleButton value="monkey">{t("objectivesSheet.viewMonkeyManagement")}</ToggleButton>}
@@ -480,7 +480,7 @@ export default function EvaluationsPage() {
         />
       )}
 
-      {view === "self" && (
+      {view === "self" && user?.role !== "COMPANY_ADMIN" && (
         <SelfAssessmentPanel people={members} campaigns={campaigns} evaluations={evaluations} selfMode={selfMode} currentUserId={user?.id}
           me={user} canSelf={selfMode} />
       )}

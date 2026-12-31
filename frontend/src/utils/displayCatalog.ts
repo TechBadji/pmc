@@ -67,7 +67,7 @@ export function catalogFor(role: ScopedRole) {
     path: item.path,
     labelKey: item.labelKey,
     views: ((VIEWS_BY_PATH[item.path as ScopedPath] ?? []) as readonly { key: ScopedView; labelKey: string }[]).filter(
-      (v) => role !== "MEMBER" || !MANAGEMENT_ONLY_VIEWS.has(v.key)
+      (v) => (role !== "MEMBER" || !MANAGEMENT_ONLY_VIEWS.has(v.key)) && (role !== "COMPANY_ADMIN" || v.key !== "evaluations.self")
     ),
   }));
 }
