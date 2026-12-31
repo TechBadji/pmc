@@ -36,7 +36,7 @@ import type { Department, Evaluation, Paginated, PerformanceRating, UserRecord }
 import PersonOption, { rankPeopleByHierarchy } from "@/components/PersonOption";
 import StatCard from "@/components/StatCard";
 import TpdVisioBoard from "@/components/talents/TpdVisioBoard";
-import { departmentScopeNames, orderedDepartmentOptions } from "@/utils/departments";
+import { departmentHeadId, departmentScopeNames, orderedDepartmentOptions } from "@/utils/departments";
 import { CHART_NEUTRALS, QUADRANT_EDGE, QUADRANT_TINTS, performanceColors } from "@/theme";
 
 /**
@@ -855,6 +855,11 @@ export default function TalentsDashboardPage() {
     () => departmentScopeNames(departmentRecords, departmentFilter),
     [departmentRecords, departmentFilter]
   );
+  /** Le chef de l'unité filtrée n'apparaît pas : seuls ses collaborateurs sont montrés. */
+  const departmentHead = useMemo(
+    () => departmentHeadId(departmentRecords, departmentFilter),
+    [departmentRecords, departmentFilter]
+  );
 
   /** Directeurs de l'entreprise, avec les départements qu'ils dirigent —
    * rappelés sous leur nom pour lever toute homonymie. Un directeur portant
@@ -904,6 +909,7 @@ export default function TalentsDashboardPage() {
       if (index === -1) return;
       const evaluation = sorted[index];
       if (departmentScope.length && !departmentScope.includes(evaluation.user_department ?? "")) return;
+      if (departmentHead != null && evaluation.user === departmentHead) return;
       const baselineEvaluation =
         fromCampaignId === ""
           ? index > 0
@@ -939,7 +945,7 @@ export default function TalentsDashboardPage() {
           (focusedPersonId === "" || p.userId === focusedPersonId)
       )
       .sort((a, b) => b.performance - a.performance);
-  }, [evaluations, campaigns, campaignId, fromCampaignId, departmentScope, ratingFilter, personFilter, focusedPersonId]);
+  }, [evaluations, campaigns, campaignId, fromCampaignId, departmentScope, departmentHead, ratingFilter, personFilter, focusedPersonId]);
 
   const people = useMemo(() => {
     const byId = new Map<number, { id: number; name: string; position: string }>();

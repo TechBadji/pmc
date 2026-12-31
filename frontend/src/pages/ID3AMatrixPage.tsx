@@ -56,7 +56,7 @@ import { useAppSelector } from "@/app/hooks";
 import PageHeader from "@/components/layout/PageHeader";
 import type { Department, Evaluation, Paginated, PerformanceRating } from "@/api/types";
 import PersonOption, { rankPeopleByHierarchy } from "@/components/PersonOption";
-import { departmentScopeNames, orderedDepartmentOptions } from "@/utils/departments";
+import { departmentHeadId, departmentScopeNames, orderedDepartmentOptions } from "@/utils/departments";
 import StatCard from "@/components/StatCard";
 import { CHART_NEUTRALS, performanceColors } from "@/theme";
 
@@ -892,6 +892,11 @@ export default function ID3AMatrixPage() {
     () => departmentScopeNames(departmentRecords, departmentFilter),
     [departmentRecords, departmentFilter]
   );
+  /** Le chef de l'unité filtrée n'apparaît pas : seuls ses collaborateurs sont montrés. */
+  const departmentHead = useMemo(
+    () => departmentHeadId(departmentRecords, departmentFilter),
+    [departmentRecords, departmentFilter]
+  );
 
   const scopedEvaluations = useMemo(
     () =>
@@ -902,6 +907,7 @@ export default function ID3AMatrixPage() {
         if (showDirectorFilter && directorFilter !== "" && e.user !== directorFilter) return false;
         if (memberFilter !== "" && e.user !== memberFilter) return false;
         if (departmentScope.length && !departmentScope.includes(e.user_department ?? "")) return false;
+        if (departmentHead != null && e.user === departmentHead) return false;
         if (ratingFilter.length > 0 && !ratingFilter.includes(e.performance_rating)) return false;
         return true;
       }),
@@ -911,6 +917,7 @@ export default function ID3AMatrixPage() {
       directorFilter,
       memberFilter,
       departmentScope,
+      departmentHead,
       ratingFilter,
       showDirectorFilter,
       canFilterLeadership,

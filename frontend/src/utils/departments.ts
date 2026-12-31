@@ -112,6 +112,15 @@ export function departmentScopeNames(records: Department[], selected: string): s
 }
 
 /**
+ * Chef du département ou de la direction choisi dans un filtre : il est retiré
+ * des graphiques filtrés, qui ne montrent que ses collaborateurs.
+ */
+export function departmentHeadId(records: Department[], selected: string): number | null {
+  if (!selected) return null;
+  return records.find((d) => d.name === selected)?.manager ?? null;
+}
+
+/**
  * Membres d'un service rangés selon la ligne hiérarchique : chacun juste sous
  * son chef direct quand ce chef est dans la liste, avec son niveau (0 = rattaché
  * au chef du service ou à quelqu'un d'ailleurs). Une promotion se lit ainsi
