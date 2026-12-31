@@ -231,7 +231,7 @@ export default function ManagerDevelopmentPlan({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scope.kind, scope.id]);
 
-  const categories = scope.kind === "user" ? CATEGORIES : CATEGORIES.filter((c) => c !== "PERFORMANCE");
+  const categories = CATEGORIES;
 
   function group(category: DevCategory, priorityOrder: number): PriorityGroup {
     return groups[key(category, priorityOrder)] ?? emptyGroup();
@@ -534,7 +534,7 @@ export default function ManagerDevelopmentPlan({
           <TableBody>
             {renderCategory("SOFT_SKILLS", SOFT_SKILLS_COLOR, t("managerDevPlan.softSkills"))}
             {renderCategory("HARD_SKILLS", HARD_SKILLS_COLOR, t("managerDevPlan.hardSkills"))}
-            {scope.kind === "user" && renderCategory("PERFORMANCE", PERFORMANCE_COLOR, t("managerDevPlan.performance"))}
+            {renderCategory("PERFORMANCE", PERFORMANCE_COLOR, t("managerDevPlan.performance"))}
           </TableBody>
         </Table>
       </TableContainer>
