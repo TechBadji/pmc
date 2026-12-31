@@ -738,8 +738,8 @@ export default function CeoRubricsBoard({ members: allMembers, evaluations: allE
           <Empty text={t("rubricsBoard.relationship.empty")} />
         ) : (
           <Stack alignItems="center">
-            <Box sx={{ width: "100%", maxWidth: wide("relationship") ? 520 : 260, "& svg": { width: "100%", height: "auto" } }}>
-              <TeamSpiderGraph members={graphMembers} relationships={links} centerId={ceoId} size={wide("relationship") ? 520 : 260} showLegend={false} />
+            <Box sx={{ width: "calc(100% + 24px)", mx: -1.5, mt: -1.5, maxWidth: wide("relationship") ? 620 : "none", "& svg": { width: "100%", height: "auto" } }}>
+              <TeamSpiderGraph members={graphMembers} relationships={links} centerId={ceoId} size={wide("relationship") ? 620 : 340} showLegend={false} />
             </Box>
             <Stack direction="row" spacing={1.25} flexWrap="wrap" justifyContent="center" useFlexGap>
               {(Object.keys(RELATION_COLORS) as Quality[]).map((q) => (
