@@ -27,7 +27,7 @@ def tier_color(a):
 
 def tier_legend_html():
     """Légende « Lecture du contour » en balisage Paragraph."""
-    return " · ".join(f'<font color="{c}"><b>{label}</b></font>' for label, c in TIERS)
+    return " · ".join(f'<font color="{c}"><b>{label}</b></font>' for label, c in reversed(TIERS))
 
 
 def fmt(v):

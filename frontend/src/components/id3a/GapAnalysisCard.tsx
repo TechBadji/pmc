@@ -227,7 +227,7 @@ export default function GapAnalysisCard({ evaluation }: { evaluation: Evaluation
               </Box>
               <Box sx={{ borderTop: "1px solid", borderColor: "divider", mt: 2, pt: 1.5 }}>
                 <Typography sx={{ fontWeight: 800, color: NAVY, fontSize: 12 }}>{t("gapAnalysis.legendTitle")}</Typography>
-                {TIERS.map((k) => (
+                {[...TIERS].reverse().map((k) => (
                   <Stack key={k} direction="row" spacing={1} alignItems="center" sx={{ mt: 0.5 }}>
                     <Box sx={{ width: 12, height: 12, borderRadius: "50%", border: `2.5px solid ${performanceColors[k]}`, flexShrink: 0 }} />
                     <Typography variant="caption" color="text.secondary">{t(`gapAnalysis.tier.${k}`)}</Typography>
