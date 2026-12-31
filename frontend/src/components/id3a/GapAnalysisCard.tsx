@@ -48,6 +48,19 @@ function Photo({ cx, cy, r, src, name, color, id }: { cx: number; cy: number; r:
   );
 }
 
+/** Trait d'écart fléché : part de l'objectif, la pointe arrive sur le réalisé. */
+function GapArrow({ x1, y1, x2, y2 }: { x1: number; y1: number; x2: number; y2: number }) {
+  const d = Math.hypot(x2 - x1, y2 - y1);
+  if (d < 1) return null;
+  const ux = (x2 - x1) / d, uy = (y2 - y1) / d, head = Math.min(10, d * 0.6);
+  return (
+    <>
+      <line x1={x1} y1={y1} x2={x2 - ux * head} y2={y2 - uy * head} />
+      <polygon stroke="none" points={`${x2},${y2} ${x2 - ux * head - uy * 5},${y2 - uy * head + ux * 5} ${x2 - ux * head + uy * 5},${y2 - uy * head - ux * 5}`} />
+    </>
+  );
+}
+
 export default function GapAnalysisCard({ evaluation }: { evaluation: Evaluation }) {
   const { t } = useTranslation();
   const font = useTheme().typography.fontFamily;
@@ -127,9 +140,8 @@ export default function GapAnalysisCard({ evaluation }: { evaluation: Evaluation
 
               {/* GAP HSI : accolade verticale à gauche */}
               <g stroke={gapHsi < 0 ? RED : GREEN} strokeWidth={2} fill={gapHsi < 0 ? RED : GREEN}>
-                <line x1={bracketX} y1={oy} x2={bracketX} y2={ry} />
                 <circle cx={bracketX} cy={oy} r={3} />
-                <circle cx={bracketX} cy={ry} r={3} />
+                <GapArrow x1={bracketX} y1={oy} x2={bracketX} y2={ry} />
               </g>
               <text x={bracketX + 8} y={oy + (objAbove ? -5 : 13)} fontSize={10} fontWeight={700} fill={objColor}>
                 {fmt(hso)}
@@ -145,9 +157,8 @@ export default function GapAnalysisCard({ evaluation }: { evaluation: Evaluation
 
               {/* GAP SSI : accolade horizontale en bas */}
               <g stroke={gapSsi < 0 ? RED : GREEN} strokeWidth={2} fill={gapSsi < 0 ? RED : GREEN}>
-                <line x1={ox} y1={bracketY} x2={rx} y2={bracketY} />
                 <circle cx={ox} cy={bracketY} r={3} />
-                <circle cx={rx} cy={bracketY} r={3} />
+                <GapArrow x1={ox} y1={bracketY} x2={rx} y2={bracketY} />
               </g>
               <text x={(ox + rx) / 2} y={bracketY - 24} textAnchor="middle" fontSize={11} fontWeight={800} fill={gapSsi < 0 ? RED : GREEN}>
                 GAP SSI : {signed(gapSsi)} pt
@@ -158,21 +169,6 @@ export default function GapAnalysisCard({ evaluation }: { evaluation: Evaluation
               <text x={ox} y={bracketY - 8} textAnchor={rx < ox ? "start" : "end"} fontSize={10} fontWeight={700} fill={objColor}>
                 {fmt(ssio)}
               </text>
-
-              {/* Flèche Objectif → Réalisé, dans le sens de la progression */}
-              {(() => {
-                const dx = rx - ox, dy = ry - oy, d = Math.hypot(dx, dy);
-                if (d < 2 * r + 14) return null;
-                const ux = dx / d, uy = dy / d, g = r + 6;
-                const x1 = ox + ux * g, y1 = oy + uy * g, x2 = rx - ux * g, y2 = ry - uy * g;
-                const c = gapAlt < 0 || (gapHsi < 0 && gapSsi < 0) ? RED : GREEN;
-                return (
-                  <g stroke={c} fill={c}>
-                    <line x1={x1} y1={y1} x2={x2 - ux * 8} y2={y2 - uy * 8} strokeWidth={2.5} />
-                    <polygon stroke="none" points={`${x2},${y2} ${x2 - ux * 11 - uy * 6},${y2 - uy * 11 + ux * 6} ${x2 - ux * 11 + uy * 6},${y2 - uy * 11 - ux * 6}`} />
-                  </g>
-                );
-              })()}
 
               {/* Les deux profils : pourcentage au-dessus, comme la matrice ; détail en bulle au survol */}
               {[

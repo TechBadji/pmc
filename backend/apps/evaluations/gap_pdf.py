@@ -130,9 +130,20 @@ class GapFigure(Flowable):
             c.setStrokeColor(col)
             c.setFillColor(col)
             c.setLineWidth(1.3)
-            c.line(x1, y1, x2, y2)
             c.circle(x1, y1, 0.8 * mm, stroke=0, fill=1)
-            c.circle(x2, y2, 0.8 * mm, stroke=0, fill=1)
+            # Trait d'écart fléché : de l'objectif vers le réalisé.
+            d = ((x2 - x1) ** 2 + (y2 - y1) ** 2) ** 0.5
+            if d < 0.3 * mm:
+                continue
+            ux, uy = (x2 - x1) / d, (y2 - y1) / d
+            head = min(2.6 * mm, d * 0.6)
+            c.line(x1, y1, x2 - ux * head, y2 - uy * head)
+            p = c.beginPath()
+            p.moveTo(x2, y2)
+            p.lineTo(x2 - ux * head - uy * 1.3 * mm, y2 - uy * head + ux * 1.3 * mm)
+            p.lineTo(x2 - ux * head + uy * 1.3 * mm, y2 - uy * head - ux * 1.3 * mm)
+            p.close()
+            c.drawPath(p, stroke=0, fill=1)
         c.setFont(F_BOLD, 6.5)
         obj_above = oy >= ry
         c.setFillColor(obj)
@@ -153,25 +164,7 @@ class GapFigure(Flowable):
         c.setFillColor(obj)
         (c.drawString if left_real else c.drawRightString)(ox, by + 2 * mm, fmt(ssio))
 
-        # Flèche Objectif → Réalisé, dans le sens de la progression
         r = 5.5 * mm
-        dx, dy = rx - ox, ry - oy
-        d = (dx * dx + dy * dy) ** 0.5
-        if d > 2 * r + 4 * mm:
-            ux, uy, g = dx / d, dy / d, r + 1.6 * mm
-            x1, y1, x2, y2 = ox + ux * g, oy + uy * g, rx - ux * g, ry - uy * g
-            col = RED if ga < 0 or (gh < 0 and gs < 0) else GREEN
-            c.setStrokeColor(col)
-            c.setFillColor(col)
-            c.setLineWidth(1.5)
-            c.line(x1, y1, x2 - ux * 2 * mm, y2 - uy * 2 * mm)
-            p = c.beginPath()
-            p.moveTo(x2, y2)
-            p.lineTo(x2 - ux * 3 * mm - uy * 1.6 * mm, y2 - uy * 3 * mm + ux * 1.6 * mm)
-            p.lineTo(x2 - ux * 3 * mm + uy * 1.6 * mm, y2 - uy * 3 * mm - ux * 1.6 * mm)
-            p.close()
-            c.drawPath(p, stroke=0, fill=1)
-
         # Portraits : pourcentage au-dessus (comme la matrice), Obj. / Réal. en dessous
         profiles = ((ox, oy, obj, "Obj.", ALTITUDE_TARGET), (rx, ry, real, "Réal.", alt))
         for x, y, col, _label, _a in profiles:
