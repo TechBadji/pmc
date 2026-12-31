@@ -532,8 +532,8 @@ export default function EvaluationsPage() {
           )}
           {teamAverages && (
             <>
-              <StatCard label="THSI" value={teamAverages.thsi ?? "—"} color="#2E5AAC" />
-              <StatCard label="TSSI" value={teamAverages.tsi ?? "—"} color="#3F9142" />
+              <StatCard label={t("evaluations.thsi")} value={teamAverages.thsi ?? "—"} color="#2E5AAC" />
+              <StatCard label={t("evaluations.tssi")} value={teamAverages.tsi ?? "—"} color="#3F9142" />
               <StatCard label={t("evaluations.tap")} value={teamAverages.tap != null ? `${Number(teamAverages.tap).toFixed(0)}%` : "—"} color="#2E8FCB" />
               <StatCard label={t("evaluations.tppr")} value={`${teamAverages.tppr.toFixed(0)}%`} color="#4caf50" />
               <StatCard label={t("evaluations.tospr")} value={`${teamAverages.tospr.toFixed(0)}%`} color="#0ca30c" />

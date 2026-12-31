@@ -520,8 +520,8 @@
     "noEvaluationYet": "Aucune évaluation n'a encore été saisie pour {{name}}.",
     "noEvaluationForPeriod": "Aucune évaluation pour {{name}} sur cette période.",
     "noSkillHistory": "Aucun historique pour cette compétence.",
-    "tppr": "TPR — Équipe ≥ 90 %",
-    "tospr": "TOPR — Équipe > 100 %",
+    "tppr": "TPR (part de l'équipe à 90 % ou plus)",
+    "tospr": "TOPR (part de l'équipe au-delà de 100 %)",
     "completionLabel": "Évalués sur la période",
     "rateNext": "Noter le suivant : {{name}}",
     "notEvaluated": "Non évalué",
@@ -536,7 +536,9 @@
     "deleteForbidden": "Vous n'avez pas le droit de supprimer cette évaluation : seuls le CEO et le manager de la personne le peuvent.",
     "deleteFailed": "La suppression a échoué. Vérifiez votre connexion et réessayez.",
     "edit": "Modifier l'évaluation",
-    "tap": "TAP — Performance moyenne d'équipe"
+    "tap": "TAP (performance moyenne de l'équipe)",
+    "thsi": "THSI (indice moyen des Hard Skills de l'équipe)",
+    "tssi": "TSSI (indice moyen des Soft Skills de l'équipe)"
   },
   "evaluationCampaigns": {
     "title": "Campagnes d'évaluation",
