@@ -215,16 +215,19 @@ export default function EvaluationsPage() {
   const evaluationForSelectedCampaign = useMemo(() => {
     const map = new Map<number, Evaluation>();
     if (selectedCampaignId !== "") {
+      // Seules les personnes de la liste affichée comptent (sinon le taux
+      // d'avancement mêlait les évaluations de toute l'entreprise).
+      const shown = new Set(members.map((m) => m.id));
       evaluations.forEach((e) => {
-        if (e.campaign === selectedCampaignId) map.set(e.user, e);
+        if (e.campaign === selectedCampaignId && shown.has(e.user)) map.set(e.user, e);
       });
     }
     return map;
-  }, [evaluations, selectedCampaignId]);
+  }, [evaluations, selectedCampaignId, members]);
 
-  // Moyennes d'équipe sur la période sélectionnée — THSI/TSSI (indices moyens)
-  // et TPPR/TOPR (taux d'équipe >= 90 % / > 100 %), même définition que
-  // TAP/TPR/TOPR côté CEO mais restreinte à l'équipe du manager.
+  // Moyennes d'équipe sur la période sélectionnée — THSI/TSSI (indices moyens),
+  // TAP (Altitude moyenne), TPR/TOPR (part de l'équipe >= 90 % / > 100 %) :
+  // mêmes définitions que côté CEO, restreintes aux personnes affichées.
   const teamAverages = useMemo(() => {
     const evals = Array.from(evaluationForSelectedCampaign.values());
     if (!evals.length) return null;
@@ -232,6 +235,7 @@ export default function EvaluationsPage() {
     return {
       thsi: average(evals.map((e) => Number(e.hsi))),
       tsi: average(evals.map((e) => Number(e.ssi))),
+      tap: average(altitudes),
       tppr: (altitudes.filter((v) => v >= 90).length / altitudes.length) * 100,
       tospr: (altitudes.filter((v) => v > 100).length / altitudes.length) * 100,
     };
@@ -530,6 +534,7 @@ export default function EvaluationsPage() {
             <>
               <StatCard label="THSI" value={teamAverages.thsi ?? "—"} color="#2E5AAC" />
               <StatCard label="TSSI" value={teamAverages.tsi ?? "—"} color="#3F9142" />
+              <StatCard label={t("evaluations.tap")} value={teamAverages.tap != null ? `${Number(teamAverages.tap).toFixed(0)}%` : "—"} color="#2E8FCB" />
               <StatCard label={t("evaluations.tppr")} value={`${teamAverages.tppr.toFixed(0)}%`} color="#4caf50" />
               <StatCard label={t("evaluations.tospr")} value={`${teamAverages.tospr.toFixed(0)}%`} color="#0ca30c" />
             </>

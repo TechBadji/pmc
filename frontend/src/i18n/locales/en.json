@@ -520,7 +520,7 @@
     "noEvaluationYet": "No evaluation has been recorded yet for {{name}}.",
     "noEvaluationForPeriod": "No evaluation for {{name}} in this period.",
     "noSkillHistory": "No history for this skill yet.",
-    "tppr": "TPPR — Team ≥ 90%",
+    "tppr": "TPR — Team ≥ 90%",
     "tospr": "TOPR — Team > 100%",
     "completionLabel": "Evaluated this period",
     "rateNext": "Rate next: {{name}}",
@@ -535,7 +535,8 @@
     "deleteAction": "Delete permanently",
     "deleteForbidden": "You are not allowed to delete this evaluation: only the CEO and the person's manager can.",
     "deleteFailed": "Deletion failed. Check your connection and try again.",
-    "edit": "Edit evaluation"
+    "edit": "Edit evaluation",
+    "tap": "TAP — Team average performance"
   },
   "evaluationCampaigns": {
     "title": "Evaluation campaigns",
