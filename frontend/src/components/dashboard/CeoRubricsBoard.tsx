@@ -238,33 +238,56 @@ function Ring({ value, size = 150 }: { value: number; size?: number }) {
   );
 }
 
-/** Réalisé vs objectif par campagne, style cabinet : colonnes (dernière campagne en bleu nuit, les autres en gris-bleu),
+/** Réalisé vs objectif par campagne : courbe lissée sur un aplat dégradé (dernière campagne marquée en bleu nuit),
  * objectif 100 % en pointillé annoté, valeurs au-dessus, écart à l'objectif et évolution sur la période en bulles. */
 function TrendChart({ points, targetLabel, actualLabel }: { points: { label: string; actual: number }[]; targetLabel: string; actualLabel: string }) {
   const W = 340, H = 178, left = 8, right = 62, top = 30, bottom = 24;
   const hi = Math.max(110, ...points.map((p) => p.actual)) * 1.08;
   const y = (v: number) => top + ((hi - Math.max(0, v)) / hi) * (H - top - bottom);
   const slot = (W - left - right) / Math.max(1, points.length);
-  const bw = Math.min(38, slot * 0.58);
   const cx = (i: number) => left + slot * i + slot / 2;
   const last = points[points.length - 1];
   const gap = last ? last.actual - 100 : 0;
   const evo = points.length > 1 ? last.actual - points[0].actual : null;
   const pts = (v: number) => `${v >= 0 ? "+" : "−"}${fmt(Math.abs(v), 0)} pts`;
   const base = y(0);
+  // Courbe lissée (Catmull-Rom convertie en Bézier) passant par chaque campagne.
+  const xy = points.map((p, i) => [cx(i), y(p.actual)] as const);
+  const curve = xy.reduce((d, [x, yy], i) => {
+    if (i === 0) return `M ${x} ${yy}`;
+    const p0 = xy[i - 2] ?? xy[i - 1], p1 = xy[i - 1], p3 = xy[i + 1] ?? [x, yy];
+    const c1x = p1[0] + (x - p0[0]) / 6, c1y = p1[1] + (yy - p0[1]) / 6;
+    const c2x = x - (p3[0] - p1[0]) / 6, c2y = yy - (p3[1] - p1[1]) / 6;
+    return `${d} C ${c1x} ${c1y} ${c2x} ${c2y} ${x} ${yy}`;
+  }, "");
   return (
     <Box>
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: "block", maxHeight: 200, fontFamily: "inherit" }} role="img" aria-label={`${actualLabel} / ${targetLabel}`}>
         <line x1={left} x2={W - right + 4} y1={base} y2={base} stroke={LINE} strokeWidth={1.2} />
         <line x1={left} x2={W - right + 4} y1={y(100)} y2={y(100)} stroke={BAD} strokeWidth={1.4} strokeDasharray="4 3" />
+        <defs>
+          <linearGradient id="rbTrendFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={ACCENT} stopOpacity={0.45} />
+            <stop offset="100%" stopColor={ACCENT} stopOpacity={0.02} />
+          </linearGradient>
+          <linearGradient id="rbTrendLine" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#8FB3D9" />
+            <stop offset="100%" stopColor={NIGHT} />
+          </linearGradient>
+        </defs>
+        {points.length > 1 && (
+          <>
+            <path d={`${curve} L ${cx(points.length - 1)} ${base} L ${cx(0)} ${base} Z`} fill="url(#rbTrendFill)" />
+            <path d={curve} fill="none" stroke="url(#rbTrendLine)" strokeWidth={2.6} strokeLinecap="round" />
+          </>
+        )}
         {points.map((p, i) => {
           const isLast = i === points.length - 1;
           const top_ = y(p.actual);
           return (
             <g key={p.label}>
-              <rect x={cx(i) - bw / 2} y={top_} width={bw} height={Math.max(1, base - top_)} rx={2}
-                fill={isLast ? NIGHT : "#B8C7D9"} />
-              <text x={cx(i)} y={top_ - 5} textAnchor="middle" fontSize={11} fontWeight={800} stroke="var(--rb-paper, #fff)" strokeWidth={4} paintOrder="stroke" style={{ ...NUM, fill: isLast ? NIGHT : MUTED }}>{fmt(p.actual, 0)} %</text>
+              <circle cx={cx(i)} cy={top_} r={isLast ? 5 : 3.5} fill="#fff" stroke={isLast ? NIGHT : "#8FB3D9"} strokeWidth={2.2} />
+              <text x={cx(i)} y={top_ - 9} textAnchor="middle" fontSize={11} fontWeight={800} stroke="var(--rb-paper, #fff)" strokeWidth={4} paintOrder="stroke" style={{ ...NUM, fill: isLast ? NIGHT : MUTED }}>{fmt(p.actual, 0)} %</text>
               <text x={cx(i)} y={H - 8} textAnchor="middle" fontSize={10} fontWeight={isLast ? 800 : 600} style={{ fill: isLast ? INK : MUTED }}>{p.label}</text>
             </g>
           );
@@ -273,7 +296,7 @@ function TrendChart({ points, targetLabel, actualLabel }: { points: { label: str
         <text x={W - right + 8} y={y(100) + 14} fontSize={9.5} fontWeight={700} style={{ fill: BAD, ...NUM }}>100 %</text>
         {last && (
           <g>
-            <line x1={cx(points.length - 1) + bw / 2 + 3} x2={cx(points.length - 1) + bw / 2 + 3} y1={y(100)} y2={y(last.actual)} stroke={gap >= 0 ? GOOD : BAD} strokeWidth={1.2} />
+            <line x1={cx(points.length - 1) + 9} x2={cx(points.length - 1) + 9} y1={y(100)} y2={y(last.actual)} stroke={gap >= 0 ? GOOD : BAD} strokeWidth={1.2} />
             <rect x={W - right + 6} y={y(100) + 20} width={50} height={16} rx={8} fill={gap >= 0 ? GOOD : BAD} />
             <text x={W - right + 31} y={y(100) + 31.5} textAnchor="middle" fontSize={9.5} fontWeight={800} style={{ fill: "#fff", ...NUM }}>{pts(gap)}</text>
           </g>
@@ -285,7 +308,7 @@ function TrendChart({ points, targetLabel, actualLabel }: { points: { label: str
         )}
       </svg>
       <Stack direction="row" spacing={2} justifyContent="center" sx={{ mt: 0.25 }}>
-        {[{ c: NIGHT, l: actualLabel, dash: false }, { c: BAD, l: targetLabel, dash: true }].map((k) => (
+        {[{ c: ACCENT, l: actualLabel, dash: false }, { c: BAD, l: targetLabel, dash: true }].map((k) => (
           <Stack key={k.l} direction="row" spacing={0.75} alignItems="center">
             <Box sx={{ width: 16, height: k.dash ? 0 : 8, borderTop: k.dash ? `2px dashed ${k.c}` : "none", bgcolor: k.dash ? "transparent" : k.c, borderRadius: 0.5 }} />
             <Typography variant="caption" sx={{ color: MUTED, fontWeight: 600 }}>{k.l}</Typography>
@@ -626,7 +649,6 @@ export default function CeoRubricsBoard({ members: allMembers, evaluations: allE
             </Box>
             <Stack spacing={1.25} sx={{ gridColumn: { sm: "1 / -1", xl: "auto" } }} direction={{ xs: "column", sm: "row", xl: "column" }}>
               {([
-                ["pme", `${pme.toFixed(0)} %`],
                 ["rpe", `${rpe} %`],
                 ["topr", `${topr} %`],
               ] as const).map(([k, v]) => (
