@@ -56,13 +56,13 @@ export default function NineBoxMiniBoard({ people, large = false }: { people: Ni
 
   return (
     <Box>
-      <Box sx={{ display: "flex", alignItems: "stretch", gap: 0.5 }}>
+      <Box sx={{ display: "flex", alignItems: "stretch", gap: 0.5, flex: 1, minHeight: 0 }}>
         <Box sx={{ width: large ? 30 : 18, flexShrink: 0, bgcolor: "#12275c", color: "#fff", borderRadius: 1, display: "flex", alignItems: "center", justifyContent: "center", my: "12%" }}>
           <Typography sx={{ writingMode: "vertical-rl", transform: "rotate(180deg)", fontSize: large ? 11 : 8.5, fontWeight: 700, letterSpacing: 0.8 }}>
             {t("talents.progressionAxis")}
           </Typography>
         </Box>
-        <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Box sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
           <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: "block", overflow: "visible" }} role="img" aria-label={t("talents.boxesTitle")}>
             {[0, 1, 2].map((col) =>
               [0, 1, 2].map((row) => {
@@ -133,7 +133,7 @@ export default function NineBoxMiniBoard({ people, large = false }: { people: Ni
               );
             })}
           </svg>
-          <Box sx={{ bgcolor: "#3F9142", color: "#fff", borderRadius: 1, textAlign: "center", py: 0.25, mt: 0.5, width: "50%", mx: "auto" }}>
+          <Box sx={{ bgcolor: "#3F9142", color: "#fff", borderRadius: 1, textAlign: "center", py: 0.25, mt: 2, width: "50%", mx: "auto" }}>
             <Typography sx={{ fontSize: large ? 11 : 8.5, fontWeight: 700, letterSpacing: 0.8 }}>{t("talents.performanceAxis")}</Typography>
           </Box>
         </Box>

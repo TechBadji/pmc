@@ -322,7 +322,7 @@ const fmt = (v: number, d = 1) => v.toFixed(d).replace(".", ",");
  * pour que les trois carrés et les indices dessous tombent à la même ligne. */
 function ChartFrame({ large, children }: { large: boolean; children: ReactNode }) {
   return (
-    <Box sx={{ height: large ? 640 : 380, display: "flex", justifyContent: "center", "& > *": { height: "100%", width: "auto", maxWidth: "100%", aspectRatio: "1", flex: "0 1 auto" }, "& svg": { height: "100%", width: "100%" } }}>
+    <Box sx={{ height: large ? 640 : 380, display: "flex", justifyContent: "center", "& > *": { height: "100%", width: "auto", maxWidth: "100%", aspectRatio: "1", flex: "0 1 auto", display: "flex", flexDirection: "column" }, "& svg": { flex: "1 1 0", minHeight: 0, width: "100%" } }}>
       {children}
     </Box>
   );
