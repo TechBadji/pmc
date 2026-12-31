@@ -432,7 +432,7 @@ export default function EvaluationsPage() {
           sx={{
             height: 40,
             "& .MuiToggleButton-root": { px: 1.5, fontSize: 12.5, fontWeight: 700, borderColor: "primary.main", color: "primary.main" },
-            "& .Mui-selected": { bgcolor: "primary.main", color: "#fff !important", "&:hover": { bgcolor: "primary.dark" } },
+            "& .MuiToggleButton-root.Mui-selected, & .MuiToggleButton-root.Mui-selected:hover": { bgcolor: "primary.main", color: "#fff !important" },
           }}
         >
           {!scope.viewHidden("evaluations.id3a") && <ToggleButton value="id3a">{t("objectivesSheet.viewId3a")}</ToggleButton>}

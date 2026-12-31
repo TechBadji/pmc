@@ -1101,7 +1101,7 @@ export default function ID3AMatrixPage() {
         sx={{
           flexWrap: "wrap", alignSelf: "flex-start",
           "& .MuiToggleButton-root": { px: 2, height: 40, fontWeight: 700, borderColor: "primary.main", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.04em" },
-          "& .Mui-selected": { bgcolor: "primary.main", color: "#fff !important", "&:hover": { bgcolor: "primary.dark" } },
+          "& .MuiToggleButton-root.Mui-selected, & .MuiToggleButton-root.Mui-selected:hover": { bgcolor: "primary.main", color: "#fff !important" },
         }}
       >
         {isCompanyAdmin && <ToggleButton value="/skills">{t("id3aMatrix.sub.referential")}</ToggleButton>}

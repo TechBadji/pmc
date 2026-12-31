@@ -242,7 +242,7 @@ export default function ActionPlansPage() {
             sx={{
               height: 40,
               "& .MuiToggleButton-root": { px: 2, fontWeight: 700, borderColor: "primary.main", color: "primary.main" },
-              "& .Mui-selected": { bgcolor: "primary.main", color: "#fff !important", "&:hover": { bgcolor: "primary.dark" } },
+              "& .MuiToggleButton-root.Mui-selected, & .MuiToggleButton-root.Mui-selected:hover": { bgcolor: "primary.main", color: "#fff !important" },
             }}
           >
             {!displayScope.viewHidden("actionplans.individual") && (
