@@ -246,13 +246,12 @@ function Ring({ value, size = 150 }: { value: number; size?: number }) {
 /** Réalisé vs objectif par campagne : courbe lissée sur un aplat dégradé (dernière campagne marquée en bleu nuit),
  * objectif 100 % en pointillé annoté, valeurs au-dessus, écart à l'objectif et évolution sur la période en bulles. */
 function TrendChart({ points, targetLabel, actualLabel }: { points: { label: string; actual: number }[]; targetLabel: string; actualLabel: string }) {
-  const W = 340, H = 178, left = 8, right = 62, top = 30, bottom = 24;
+  const W = 340, H = 178, left = 8, right = 14, top = 30, bottom = 24;
   const hi = Math.max(110, ...points.map((p) => p.actual)) * 1.08;
   const y = (v: number) => top + ((hi - Math.max(0, v)) / hi) * (H - top - bottom);
   const slot = (W - left - right) / Math.max(1, points.length);
   const cx = (i: number) => left + slot * i + slot / 2;
   const last = points[points.length - 1];
-  const gap = last ? last.actual - 100 : 0;
   const evo = points.length > 1 ? last.actual - points[0].actual : null;
   const pts = (v: number) => `${v >= 0 ? "+" : "−"}${fmt(Math.abs(v), 0)} pts`;
   const base = y(0);
@@ -269,7 +268,6 @@ function TrendChart({ points, targetLabel, actualLabel }: { points: { label: str
     <Box>
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: "block", maxHeight: 200, fontFamily: "inherit" }} role="img" aria-label={`${actualLabel} / ${targetLabel}`}>
         <line x1={left} x2={W - right + 4} y1={base} y2={base} stroke={LINE} strokeWidth={1.2} />
-        <line x1={left} x2={W - right + 4} y1={y(100)} y2={y(100)} stroke={BAD} strokeWidth={1.4} strokeDasharray="4 3" />
         <defs>
           <linearGradient id="rbTrendFill" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={ACCENT} stopOpacity={0.45} />
@@ -297,15 +295,6 @@ function TrendChart({ points, targetLabel, actualLabel }: { points: { label: str
             </g>
           );
         })}
-        <text x={W - right + 8} y={y(100) + 3.5} fontSize={9.5} fontWeight={800} style={{ fill: BAD }}>{targetLabel}</text>
-        <text x={W - right + 8} y={y(100) + 14} fontSize={9.5} fontWeight={700} style={{ fill: BAD, ...NUM }}>100 %</text>
-        {last && (
-          <g>
-            <line x1={cx(points.length - 1) + 9} x2={cx(points.length - 1) + 9} y1={y(100)} y2={y(last.actual)} stroke={gap >= 0 ? GOOD : BAD} strokeWidth={1.2} />
-            <rect x={W - right + 6} y={y(100) + 20} width={50} height={16} rx={8} fill={gap >= 0 ? GOOD : BAD} />
-            <text x={W - right + 31} y={y(100) + 31.5} textAnchor="middle" fontSize={9.5} fontWeight={800} style={{ fill: "#fff", ...NUM }}>{pts(gap)}</text>
-          </g>
-        )}
         {evo !== null && (
           <text x={left} y={12} fontSize={10} fontWeight={700} style={{ fill: MUTED }}>
             {points[0].label} → {last.label} : <tspan style={{ fill: evo >= 0 ? GOOD : BAD, fontWeight: 800 } as never}>{pts(evo)}</tspan>
@@ -313,7 +302,7 @@ function TrendChart({ points, targetLabel, actualLabel }: { points: { label: str
         )}
       </svg>
       <Stack direction="row" spacing={2} justifyContent="center" sx={{ mt: 0.25 }}>
-        {[{ c: ACCENT, l: actualLabel, dash: false }, { c: BAD, l: targetLabel, dash: true }].map((k) => (
+        {[{ c: ACCENT, l: actualLabel, dash: false }].map((k) => (
           <Stack key={k.l} direction="row" spacing={0.75} alignItems="center">
             <Box sx={{ width: 16, height: k.dash ? 0 : 8, borderTop: k.dash ? `2px dashed ${k.c}` : "none", bgcolor: k.dash ? "transparent" : k.c, borderRadius: 0.5 }} />
             <Typography variant="caption" sx={{ color: MUTED, fontWeight: 600 }}>{k.l}</Typography>
