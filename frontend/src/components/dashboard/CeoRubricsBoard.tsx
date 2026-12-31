@@ -417,7 +417,7 @@ export default function CeoRubricsBoard({ members: allMembers, evaluations: allE
 
   // PSI : la campagne la plus récente qui a des résultats publiés (la dernière
   // ouverte n'en a souvent pas encore), et la précédente pour l'évolution.
-  const [psiCampaign, setPsiCampaign] = useState<EvaluationCampaign | null>(null);
+  const [, setPsiCampaign] = useState<EvaluationCampaign | null>(null);
   const [psiPrevCampaign, setPsiPrevCampaign] = useState<EvaluationCampaign | null>(null);
   useEffect(() => {
     if (!surveyCampaigns.length) return;
@@ -750,7 +750,7 @@ export default function CeoRubricsBoard({ members: allMembers, evaluations: allE
           <Empty text={psiCo ? notPub(psiCo) : noData} />
         ) : (
           <Stack spacing={1.25}>
-            <Typography variant="caption" sx={{ color: MUTED, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.06em" }}>{t("rubricsBoard.psi.global")}{psiCampaign ? ` · ${psiCampaign.name}` : ""}</Typography>
+            <Typography variant="caption" sx={{ color: MUTED, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.06em" }}>{t("rubricsBoard.psi.global")}</Typography>
             <Stack direction="row" alignItems="baseline" spacing={0.5} sx={{ mt: "0 !important" }}>
               <Typography sx={{ fontWeight: 800, fontSize: 40, lineHeight: 1, color: INK, ...NUM }}>{fmt(psiScore, 2)}</Typography>
               <Typography sx={{ color: MUTED, fontWeight: 700 }}>/5</Typography>
